@@ -30,6 +30,9 @@ ocean-skill: caching aligned results in /Users/you/Library/Caches/ocean-skill/ca
    Keyed on source definition/variable/selection, NOT file contents — clear it after rerunning a model in place.)
 ```
 
+(A catalog built with `osk.build.ensure_catalog` clears the cache itself when it sees the
+model output change.)
+
 > **In-session repeats were already free.** `Comparison.aligned` memoizes in memory,
 > so calling `.plot()` twice on the same object never recomputed anything. What the
 > disk cache adds is reuse *across processes* — a restarted kernel, a rerun script, a
@@ -166,6 +169,9 @@ or, for a single call, `refresh=True` (recompute and overwrite) or `cache=False`
 (bypass disk entirely). Changing the variable, depth, sources, or regrid method — or
 redefining a catalog entry — all change the key on their own; those need no special
 handling.
+
+A catalog built with `osk.build.ensure_catalog` does this clear for you: it notices when
+the model files change and calls `osk.cache.clear()` as it rebuilds the catalog.
 
 ### Scored comparisons are bigger entries
 

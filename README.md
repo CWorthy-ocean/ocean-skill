@@ -1205,6 +1205,40 @@ URL here — the `engine="scipy"` is what actually reads the classic file.
 `osk.find(variable="mld_by_sigma_theta")` now finds it, and `"mld_by_sigma_theta"` is the
 name the pair-spec above reads it by.
 
+### A model run's catalog, kept current
+
+A notebook that reads a model run should work the first time you open it and again
+after the run is redone, without remembering to rebuild anything by hand.
+`build.ensure_catalog` does that: it builds the catalog if there is none, and rebuilds
+it when the model output has changed.
+
+```python
+osk.build.ensure_catalog(
+    {"his": "Iceland2_MARBL_2024_his.*.nc", "bgc": "Iceland2_MARBL_2024_bgc.*.nc"},
+    root=model_dir, grid=grid_file, out="catalogs/iceland2.yaml",
+)
+```
+
+The first call runs `build_kerchunk` and then `build_catalog`, and records what it
+built from (each file's path, size and modification time, the grid file, and the
+arguments) in `catalogs/iceland2.yaml.sources.json`. Later calls compare against that
+record. If nothing changed it prints one line (`up to date (N files across K streams)`)
+and stops. If a file was added, removed or rewritten, or the grid or the arguments
+changed, it says which, rebuilds the references and the catalog, and calls
+`osk.cache.clear()`. The cache is keyed on the catalog definition rather than the data,
+so without that clear a model rerun in place would serve stale comparisons. It also
+clears when it finds a catalog with no record (hand-built, or an interrupted build),
+but never on a first build or an up-to-date call. A file that looks unfinished (a run
+still writing it) is skipped and no record is written, so the next call rebuilds.
+
+The kerchunk references go in `refs/<catalog name>/` next to the catalog's directory
+unless you pass `refs_dir=`. `verbose=False` silences its own lines and the build's
+prints and warnings; errors still raise. Both the references and the record hold
+absolute local paths, so a project that commits its `catalogs/` should gitignore `refs/`
+and `catalogs/*.sources.json`. Two calls on the same `out` at once are not guarded
+against. When you want control over each half, `build_kerchunk` and `build_catalog`
+remain the two-step path.
+
 ### ROMS forcing files (roms-tools)
 
 A run's [roms-tools](https://roms-tools.readthedocs.io) forcing files can be catalogued

@@ -45,6 +45,14 @@ return value is exactly what :func:`build_catalog` takes, so the two compose::
         storage_options={"simplecache": {"same_names": True}},
     )
 
+:func:`ensure_catalog` — both of the above, run only when the output changed. For a
+notebook that should build the catalog the first time and rebuild it only if the model
+was rerun (it also clears :mod:`ocean_skill.cache`, which is keyed on the catalog, not
+the data)::
+
+    ensure_catalog({"his": "run_his.*.nc", "bgc": "run_bgc.*.nc"},
+                   root=run_dir, grid=GRID, out="catalogs/run.yaml")
+
 Catalog authoring is expected to become its own project eventually; this is the minimum
 that keeps ocean-skill self-sufficient.
 """
@@ -79,6 +87,7 @@ __all__ = [
     "build_kerchunk",
     "detect_concat",
     "discover_opendap_files",
+    "ensure_catalog",
     "guess_feature_type",
     "join_boundary_sides",
     "make_kerchunk",
@@ -3982,20 +3991,31 @@ def _forcing_time_layout(
     return dim, loadable
 
 
-def _forcing_stamps(files) -> list[dict[str, Any]]:
+_FORCING_REMOTE = (
+    "ref= needs local forcing files, got {f}: a reference's freshness is "
+    "judged from each file's size and modification time."
+)
+
+
+def _file_stamps(files, *, what: str = "") -> list[dict[str, Any]]:
     """Each file's resolved path, size and mtime, in the order given.
 
     What a reference built over ``files`` was true of: a file that is touched or
     replaced no longer matches, and neither does a different set. The order is kept
     because the files are concatenated in it.
+
+    ``what`` is the error text for a remote file, with ``{f}`` standing for it; the
+    default says freshness is judged from size and modification time, so the files
+    must be local.
     """
+    what = what or (
+        "freshness is judged from each file's size and modification time, so the "
+        "files must be local; got {f}"
+    )
     stamps = []
     for f in files:
         if _is_remote(f):
-            raise ValueError(
-                f"ref= needs local forcing files, got {f}: a reference's freshness is "
-                "judged from each file's size and modification time."
-            )
+            raise ValueError(what.format(f=f))
         path = Path(f).expanduser().resolve()
         st = path.stat()
         stamps.append(
@@ -4004,16 +4024,20 @@ def _forcing_stamps(files) -> list[dict[str, Any]]:
     return stamps
 
 
-def _forcing_sidecar(ref: Path) -> dict[str, Any] | None:
-    """Return what ``<ref>.sources.json`` records, or ``None`` if none is usable.
+def _read_sidecar(
+    target: Path, also_needs: Sequence[Path] = ()
+) -> dict[str, Any] | None:
+    """Return what ``<target>.sources.json`` records, or ``None`` if none is usable.
 
-    ``None`` too when ``ref`` itself is missing: a sidecar without its reference
-    vouches for nothing.
+    ``None`` too when ``target`` or any path in ``also_needs`` is missing: a sidecar
+    without what it describes vouches for nothing.
     """
     import json
 
-    side = Path(str(ref) + ".sources.json")
-    if not (ref.exists() and side.is_file()):
+    side = Path(str(target) + ".sources.json")
+    if not (target.exists() and all(Path(p).exists() for p in also_needs)):
+        return None
+    if not side.is_file():
         return None
     try:
         state = json.loads(side.read_text())
@@ -4031,8 +4055,10 @@ def _forcing_layout(
     a set whose reference is up to date is never opened. Otherwise ``first`` is, once.
     """
     if ref is not None:
-        state = _forcing_sidecar(_local_path(ref))
-        if state is not None and state.get("files") == _forcing_stamps(files):
+        state = _read_sidecar(_local_path(ref))
+        if state is not None and state.get("files") == _file_stamps(
+            files, what=_FORCING_REMOTE
+        ):
             loadable = tuple(state.get("loadable_variables") or ())
             if ("month" if climatology else time_name) in loadable:
                 return str(state["concat_dim"]), loadable
@@ -4088,7 +4114,7 @@ def _forcing_reference(
     import json
 
     ref = _local_path(ref)
-    stamps = _forcing_stamps(files)
+    stamps = _file_stamps(files, what=_FORCING_REMOTE)
     want = {
         "files": stamps,
         "concat_dim": concat_dim,
@@ -4097,7 +4123,7 @@ def _forcing_reference(
         # recorded only when given, so a reference built without it stays fresh
         **({"subchunk": dict(subchunk)} if subchunk else {}),
     }
-    if _forcing_sidecar(ref) == want:
+    if _read_sidecar(ref) == want:
         return ref
     side = Path(str(ref) + ".sources.json")
     side.unlink(missing_ok=True)
@@ -4987,6 +5013,19 @@ def _resolve_files(spec, root: str | Path | None) -> list[Path]:
     return sorted(Path(f) for f in spec)
 
 
+def _resolve_streams(streams: dict[str, Any], root) -> dict[str, list[Path]]:
+    """:func:`_resolve_files` per stream; ``FileNotFoundError`` if one matches none."""
+    resolved = {name: _resolve_files(spec, root) for name, spec in streams.items()}
+    empty = [name for name, files in resolved.items() if not files]
+    if empty:
+        where = f" under {root}" if root is not None else ""
+        raise FileNotFoundError(
+            f"no files matched for stream(s) {empty}{where}: "
+            f"{ {k: str(streams[k]) for k in empty} }"
+        )
+    return resolved
+
+
 def build_kerchunk(
     streams: dict[str, Any],
     *,
@@ -5045,20 +5084,225 @@ def build_kerchunk(
         axis length, say) than the rest.
     """
     out_dir = Path(out_dir).expanduser()
-    resolved = {name: _resolve_files(spec, root) for name, spec in streams.items()}
-    empty = [name for name, files in resolved.items() if not files]
-    if empty:
-        where = f" under {root}" if root is not None else ""
-        raise FileNotFoundError(
-            f"no files matched for stream(s) {empty}{where}: "
-            f"{ {k: str(streams[k]) for k in empty} }"
-        )
+    resolved = _resolve_streams(streams, root)
     return {
         name: make_kerchunk(
             files, out_dir / f"{name}.parquet", grid=grid, **kerchunk_kwargs
         )
         for name, files in resolved.items()
     }
+
+
+def ensure_catalog(
+    streams: dict[str, Any],
+    *,
+    out: str | Path,
+    root: str | Path | None = None,
+    grid: str | Path | None = None,
+    refs_dir: str | Path | None = None,
+    title: str | None = None,
+    description: str | None = None,
+    catalog_kwargs: dict[str, Any] | None = None,
+    verbose: bool = True,
+    **kerchunk_kwargs: Any,
+) -> Path:
+    """Build the references and catalog for a model run, only if its output changed.
+
+    One call for a notebook: the first time it runs :func:`build_kerchunk` and
+    :func:`build_catalog`; later calls return at once while the files are as they were
+    and rebuild when they are not::
+
+        ensure_catalog(
+            {"his": "Iceland2_MARBL_2024_his.*.nc",
+             "bgc": "Iceland2_MARBL_2024_bgc.*.nc"},
+            root=model_dir, grid=grid_file, out="catalogs/iceland2.yaml",
+        )
+
+    Freshness is judged from each file's resolved path, size and modification time
+    (so the files must be local), the grid file's, and the arguments of the call
+    (``title``, ``description``, ``catalog_kwargs``, ``kerchunk_kwargs`` and where the
+    references go). A file added, removed or rewritten, a stream added or removed, or
+    any argument changed triggers a rebuild; a missing catalog or reference does too.
+    What was built from is recorded in ``<out>.sources.json`` next to the catalog
+    (catalog discovery globs only ``*.yaml``, so it is never mistaken for one). It is
+    removed before a rebuild and written, atomically, only after the rebuild
+    succeeds, so a crash never leaves a record vouching for a broken build.
+
+    A rebuild of a catalog that already existed also clears :mod:`ocean_skill.cache`.
+    The cache is keyed on the catalog's definition, not on the data behind it, so a
+    model that was rerun to the same file names would otherwise serve the old
+    comparisons. The first build from nothing and an up-to-date call never clear it.
+
+    If a file looks unfinished (a run still writing; see :func:`build_kerchunk`), the
+    build proceeds without it, a message names it, and no record is written, so the
+    next call rebuilds. Pass ``min_age=`` (seconds) to treat recently modified files
+    as unfinished.
+
+    Parameters
+    ----------
+    streams
+        Entry name -> files, as for :func:`build_kerchunk`.
+    out
+        The catalog YAML to write.
+    root, grid
+        As for :func:`build_kerchunk`.
+    refs_dir
+        Where the references go. Default ``<out's parent's parent>/refs/<out stem>``,
+        so ``catalogs/iceland2.yaml`` gives ``refs/iceland2/``; the per-catalog
+        folder keeps generic stream names (``his``) from colliding.
+    title, description
+        Passed to :func:`build_catalog`.
+    catalog_kwargs
+        Further keyword arguments for :func:`build_catalog`.
+    verbose
+        ``False`` silences the messages here and also what the builds print or warn
+        (vocabulary summary, skipped unfinished files, duplicate records). Exceptions
+        still propagate.
+    **kerchunk_kwargs
+        Forwarded to :func:`build_kerchunk`.
+
+    Returns
+    -------
+    pathlib.Path
+        ``out``.
+
+    Notes
+    -----
+    Concurrent calls on the same ``out`` are not guarded against.
+    """
+    import io
+    import json
+
+    out = Path(out).expanduser()
+    refs_dir = (
+        Path(refs_dir).expanduser()
+        if refs_dir is not None
+        else out.parent.parent / "refs" / out.stem
+    ).resolve()
+    resolved = _resolve_streams(streams, root)
+
+    def say(msg: str) -> None:
+        if verbose:
+            print(f"{out}: {msg}")
+
+    def norm(d):
+        return json.loads(json.dumps(d or {}, sort_keys=True, default=repr))
+
+    stamps = {name: _file_stamps(files) for name, files in resolved.items()}
+    want = {
+        "streams": stamps,
+        "grid": _file_stamps([grid])[0] if grid is not None else None,
+        "refs": {name: str(refs_dir / f"{name}.parquet") for name in stamps},
+        "title": title,
+        "description": description,
+        "catalog_kwargs": norm(catalog_kwargs),
+        "kerchunk_kwargs": norm(kerchunk_kwargs),
+    }
+    side = Path(str(out) + ".sources.json")
+    old = _read_sidecar(out, also_needs=[Path(p) for p in want["refs"].values()])
+    n_files = sum(len(v) for v in stamps.values())
+    if old == want:
+        say(f"up to date ({n_files} files across {len(stamps)} streams)")
+        return out
+
+    if not out.exists():
+        say("building (no catalog yet)")
+    else:
+        raw = None
+        if old is None:
+            try:
+                raw = json.loads(side.read_text())
+                if not isinstance(raw, dict):
+                    raw = None
+            except (OSError, ValueError):
+                raw = None
+        prev = old if old is not None else raw
+        changes = _sources_diff(prev, want, grid) if prev is not None else []
+        if prev is None:
+            say("rebuilding (no record of what it was built from)")
+        elif not changes:
+            # the record still matches; what it describes is gone (a deleted ref)
+            say("rebuilding (a reference it points at is missing)")
+        else:
+            say("rebuilding, the model output changed:")
+            if verbose:
+                for line in changes:
+                    print(f"{out}: {line}")
+
+    existed = out.exists() or side.exists()
+    side.unlink(missing_ok=True)
+    _, unfinished = _partition_unfinished(
+        [Path(s["path"]) for v in stamps.values() for s in v],
+        min_age=kerchunk_kwargs.get("min_age", 0.0),
+    )
+
+    with contextlib.ExitStack() as stack:
+        if not verbose:
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            stack.enter_context(warnings.catch_warnings())
+            warnings.simplefilter("ignore")
+        refs = build_kerchunk(
+            streams, root=root, grid=grid, out_dir=refs_dir, **kerchunk_kwargs
+        )
+        build_catalog(
+            refs, out, title=title, description=description, **(catalog_kwargs or {})
+        )
+
+    if existed:
+        from ocean_skill import cache
+
+        n = cache.clear()
+        say(
+            f"cleared {n} cached comparison entries "
+            "(the cache is keyed on the catalog, not the data)"
+        )
+
+    if unfinished:
+        for path, why in unfinished.items():
+            say(f"{path} looks unfinished ({why}); the next call will rebuild")
+    else:
+        tmp = side.with_name(side.name + ".tmp")
+        tmp.write_text(json.dumps(want, indent=1))
+        os.replace(tmp, side)
+    return out
+
+
+def _sources_diff(old: dict, want: dict, grid) -> list[str]:
+    """Human-readable differences between a recorded sidecar and ``want``."""
+    lines: list[str] = []
+    old_streams = old.get("streams") if isinstance(old.get("streams"), dict) else {}
+    new_streams = want["streams"]
+    for name in new_streams:
+        if name not in old_streams:
+            lines.append(f"  stream added: {name}")
+    for name in old_streams:
+        if name not in new_streams:
+            lines.append(f"  stream removed: {name}")
+    for name, new in new_streams.items():
+        if name not in old_streams:
+            continue
+        try:
+            before = {s["path"]: (s["size"], s["mtime_ns"]) for s in old_streams[name]}
+        except (TypeError, KeyError):
+            lines.append(f"  {name}: record unreadable")
+            continue
+        after = {s["path"]: (s["size"], s["mtime_ns"]) for s in new}
+        for p, stamp in after.items():
+            if p not in before:
+                lines.append(f"  {name}: added {p}")
+            elif before[p] != stamp:
+                lines.append(f"  {name}: rewritten {p}")
+        for p in before:
+            if p not in after:
+                lines.append(f"  {name}: removed {p}")
+    if old.get("grid") != want["grid"]:
+        lines.append(f"  grid changed: {grid}")
+    if any(
+        old.get(k) != want[k]
+        for k in ("refs", "title", "description", "catalog_kwargs", "kerchunk_kwargs")
+    ):
+        lines.append("  build arguments changed")
+    return lines
 
 
 def add_catalog(

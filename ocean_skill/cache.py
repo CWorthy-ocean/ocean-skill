@@ -769,6 +769,9 @@ def clear(kind: str | None = None) -> int:
     why identity-keyed entries cannot notice that themselves. Clears every kind
     unless one is named.
 
+    :func:`ocean_skill.build.ensure_catalog` calls this automatically when it rebuilds
+    a catalog whose model output changed.
+
     Downloaded source files are not one of :data:`KINDS`, so even a plain ``clear()``
     never touches them, and ``clear("obs")``, like any name outside :data:`KINDS`,
     raises :class:`ValueError` rather than guessing. A download is a copy of a remote
