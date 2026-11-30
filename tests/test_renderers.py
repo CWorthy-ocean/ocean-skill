@@ -296,6 +296,9 @@ def test_a_one_comparison_set_plots_as_a_single_row_not_a_grid(monkeypatch):
     class _C:
         family = "field_row"
 
+        def _require_drawable(self):  # ComparisonSet.plot asks each comparison
+            pass
+
         def __init__(self, reference, label):
             self.test_name, self.reference_name, self.label = (
                 "second_2wks",
@@ -338,6 +341,9 @@ class _StackedC:
 
     family = "field_row"
     family_reason = "field"
+
+    def _require_drawable(self):  # ComparisonSet.plot asks each comparison
+        pass
 
     def __init__(self, reference, label):
         self.test_name, self.reference_name, self.label = "GOM_bgc", reference, label
@@ -531,7 +537,9 @@ def test_row_colorbars_span_their_panels_and_share_one_thickness():
     aligned = {"test": test, "reference": ref, "difference": test - ref}
     fig = render(
         PlotSpec(
-            family="field_row", items=[{"aligned": aligned}], options={"title": "row"}
+            family="field_row",
+            items=[{"aligned": aligned}],
+            options={"title": "row", "colorbar_kwargs": {"orientation": "horizontal"}},
         )
     )
     bars = _colorbar_axes(fig)

@@ -47,7 +47,7 @@ from ocean_skill.plot.typography import PT_PER_CSS_PX
 hv = pytest.importorskip("holoviews")
 pytest.importorskip("hvplot")
 
-from test_section_contours_holoviews import (  # noqa: E402
+from tests.test_section_contours_holoviews import (  # noqa: E402
     _exact,
     _row_item,
     _section_field,

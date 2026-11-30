@@ -45,6 +45,65 @@ SUITE_FILES = {
 PACMED_SUITES = tuple(SUITE_FILES)
 
 
+def _section_titles(name: str) -> list[str]:
+    """Return the ``section:`` divider titles of a shipped suite, in order.
+
+    The drawing cases run one *section* at a time (``run_suite(only=<title>)``), each as
+    its own test: a whole PACMED suite is one serial run of up to ~8 minutes, so as a
+    single test it was the floor under the whole suite's wall time however many cores
+    ran it. Sections are independent parts of the report (see ``--only``), so the
+    pieces spread over xdist workers and the longest is a couple of minutes.
+    """
+    import yaml
+
+    doc = yaml.safe_load(SUITE_FILES[name].read_text())
+    return [
+        " ".join(str(page["title"]).split())
+        for page in doc["pages"]
+        if isinstance(page, dict) and "section" in page
+    ]
+
+
+def _parts(name: str) -> list[list[str]]:
+    """Return a shipped suite's parts: each a list of section titles to draw together.
+
+    A ``Summary`` section summarizes the comparison pages drawn before it, so alone it
+    has nothing to summarize ("no compare page produced results"). It runs with the
+    section before it.
+    """
+    parts: list[list[str]] = []
+    for title in _section_titles(name):
+        if "summary" in title.lower() and parts:
+            parts[-1].append(title)
+        else:
+            parts.append([title])
+    return parts
+
+
+def _only(titles: list[str]) -> list[str]:
+    """``titles`` as ``only=`` globs that each match that section and nothing else."""
+    import glob
+
+    return [glob.escape(t) for t in titles]
+
+
+#: ``(suite, part)`` for every part of every shipped suite, as test parameters.
+SUITE_PARTS = [
+    pytest.param(name, titles, id=f"{name}::{' + '.join(titles)}")
+    for name in PACMED_SUITES
+    for titles in _parts(name)
+]
+
+#: The references that *follow* the test's months on purpose, by suite and section: the
+#: ESPER boundary strip against the MLD-interpolated climatology for the same calendar
+#: month. Nothing else in a shipped suite may follow a climatology.
+EXPECTED_FOLLOWS: dict[tuple[str, str], set[tuple[str, str]]] = {
+    ("model-comparison", "B. Input differences"): {
+        ("pyesper_bry_bgc_strip", "mld_bry_bgc_strip")
+    },
+}
+
+
 @dataclass(frozen=True)
 class KnownProblem:
     """A genuine package bug the guarded run reports, tracked until it is fixed.
@@ -313,28 +372,75 @@ def test_every_page_of_a_suite_expands_on_the_fixture(localized, name):
     assert not broken, "\n".join(["pages that will be skipped:", *broken])
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize("name", PACMED_SUITES)
-def test_a_plain_run_draws_every_page(localized, name):
-    """No flags: every page is attempted, a page that cannot draw says why."""
-    result = run_suite(localized(name))
+def test_the_sections_cover_every_page_of_a_suite(localized, name):
+    """The per-section drawing cases below leave no page undrawn.
+
+    A page that sits before the first ``section:`` divider, or a title the ``only=``
+    glob reads differently, would be drawn by no part at all.
+    """
+    path = localized(name)
+    whole = run_suite(path, list_only=True)
+    pages = [p.title for p in whole.pages if p.kind != "section"]
+    parts = [
+        p.title
+        for titles in _parts(name)
+        for p in run_suite(
+            path, list_only=True, refresh=False, only=_only(titles)
+        ).pages
+        if p.kind != "section"
+    ]
+    assert sorted(parts) == sorted(pages)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("name", "titles"), SUITE_PARTS)
+def test_a_plain_run_draws_every_page(localized, name, titles, monkeypatch):
+    """No flags: every page is attempted, a page that cannot draw says why.
+
+    The same run also checks that no page of a shipped suite *follows* a climatology
+    (one drawing of the suite serves both claims; drawing it twice cost ~8 minutes for
+    model-comparison alone). Following only starts where a comparison could not be
+    formed before, so no page may lay a reference out along the test's months --
+    except model-comparison's boundary BGC strip pages, which are written to (ESPER
+    against the MLD climatology's month).
+    """
+    from ocean_skill.comparison import Comparison
+
+    followed: list[tuple[str, str]] = []
+    real = Comparison._follow_steps
+
+    def spy(self):
+        steps = real(self)
+        if steps is not None:
+            followed.append((self.test_name, self.reference_name))
+        return steps
+
+    monkeypatch.setattr(Comparison, "_follow_steps", spy)
+    result = run_suite(localized(name), only=_only(titles))
     failures = _failures(result)
     assert not failures, "\n".join(["pages that did not draw:", *failures])
     assert result.pdf is not None and result.pdf.exists()
+    expected = EXPECTED_FOLLOWS.get((name, titles[0]), set())
+    assert set(followed) == expected, (
+        f"{name}: references that follow the test: {sorted(set(followed))}"
+    )
 
 
 @pytest.mark.slow
 @pytest.mark.skipif(
     not HAS_GUARDRAILS, reason="run_suite has no smoke/self_check/strict yet"
 )
-@pytest.mark.parametrize("name", PACMED_SUITES)
-def test_the_guarded_run_finds_no_problems(localized, name):
+@pytest.mark.parametrize(("name", "titles"), SUITE_PARTS)
+def test_the_guarded_run_finds_no_problems(localized, name, titles):
     """``smoke=2, self_check=True, strict=True`` is the run to make before an HPC one.
 
     Anything in :data:`KNOWN_PROBLEMS` is a package bug being tracked: it must still
     happen (a stale entry fails here) and is not counted against the suite.
     """
-    result = run_suite(localized(name), smoke=2, self_check=True, strict=True)
+    result = run_suite(
+        localized(name), smoke=2, self_check=True, strict=True, only=_only(titles)
+    )
     known = [k for k in KNOWN_PROBLEMS if k.suite == name]
     unknown = [p for p in result.problems if not any(k.matches(name, p) for k in known)]
     stale = [k for k in known if not any(k.matches(name, p) for p in result.problems)]

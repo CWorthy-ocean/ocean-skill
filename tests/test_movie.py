@@ -680,10 +680,12 @@ def test_an_explicit_labels_titles_every_interactive_movie_frame(frames):
     from bokeh.plotting import figure
 
     def titles(**options):
-        movie = _hv(_interactive(frames, **options))
+        # the frames' own pair draws as a layout of three maps (test, reference,
+        # difference), each its own slider-driven HoloMap
         return [
             f.title.text
-            for el in _frames(movie)
+            for holomap in _holomaps(_interactive(frames, **options))
+            for el in _frames(holomap)
             for f in hv.render(el, backend="bokeh").select({"type": figure})
         ]
 

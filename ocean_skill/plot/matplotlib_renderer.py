@@ -898,6 +898,7 @@ def _clear_colorbar_labels(fig, renderer) -> bool:
     fig_w, fig_h = fig.bbox.width, fig.bbox.height
     px_per_pt = fig.dpi / 72.0
     changed = False
+    moved: dict = {}  # bar -> pixels it was brought toward its own panel
     for cax in caxes:
         horizontal = cax._osk_cbar_horizontal
         axis = cax.xaxis if horizontal else cax.yaxis
@@ -960,6 +961,7 @@ def _clear_colorbar_labels(fig, renderer) -> bool:
                 move = min(room, overlap)
                 cax.set_position([pos.x0 - move / fig_w, pos.y0, pos.width, pos.height])
             overlap -= move
+            moved[cax] = move
         if overlap > 0:
             # and what is left out of the bar's own thickness, never below half of it
             pos = cax.get_position()
@@ -998,7 +1000,40 @@ def _clear_colorbar_labels(fig, renderer) -> bool:
                 for t in group:
                     t.set_fontsize(min(t.get_fontsize(), new_size))
         changed = True
+    _level_moved_colorbars(fig, moved)
     return changed
+
+
+def _level_moved_colorbars(fig, moved: dict) -> None:
+    """Give every bar of an orientation the same gap after some of them were moved.
+
+    :func:`_align_colorbars` levels the gap between each bar and its panels, one value
+    per orientation; moving only the bars whose labelling ran into a neighbor would
+    leave the others with a different one (a field grid's far-right bar, which has the
+    figure's edge to clear, ends up with half the gap of the bars beside it). The rest
+    follow by the same distance -- toward their own panel, so their clearance only
+    grows.
+    """
+    for horizontal in (True, False):
+        group = [c for c in fig.axes if getattr(c, "_osk_cbar_parents", None)]
+        group = [c for c in group if c._osk_cbar_horizontal is horizontal]
+        target = max((moved.get(c, 0.0) for c in group), default=0.0)
+        if target <= 0:
+            continue
+        fig_w, fig_h = fig.bbox.width, fig.bbox.height
+        for cax in group:
+            extra = target - moved.get(cax, 0.0)
+            if extra <= 0:
+                continue
+            pos = cax.get_position()
+            if horizontal:
+                cax.set_position(
+                    [pos.x0, pos.y0 + extra / fig_h, pos.width, pos.height]
+                )
+            else:
+                cax.set_position(
+                    [pos.x0 - extra / fig_w, pos.y0, pos.width, pos.height]
+                )
 
 
 def _level_row_gaps(fig, axes) -> None:

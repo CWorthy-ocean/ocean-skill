@@ -35,11 +35,6 @@ import ocean_skill as osk
 from ocean_skill import align as A
 from ocean_skill import catalog
 from ocean_skill.comparison import compare
-from tests.test_suite_smoke_fixture import (  # noqa: F401  (pacmed is a fixture)
-    PACMED_SUITES,
-    localized,
-    pacmed,
-)
 
 VAR = "sea_water_potential_temperature"
 LON = np.array([200.0, 200.5, 201.0])
@@ -516,47 +511,3 @@ def test_a_climatology_slab_follows_the_months_of_a_dated_slab(install):
             atol=1e-9,
         )
         assert comp.metrics()["bias"] == pytest.approx(0.5)
-
-
-# -- no shipped suite page changes ---------------------------------------------------
-#
-# Following only starts where a comparison could not be formed before, so no page of the
-# suites that ship with the package may follow -- except model-comparison's boundary
-# BGC strip pages, which are written to (ESPER against the MLD climatology's month): each either names its month itself
-# (``reference: {month: ...}``), reduces the climatology's own axis, or has no
-# climatology. This runs the PACMED suites (the ones that read climatologies) on the
-# synthetic PACMED and fails if any comparison lays a reference out along the test's
-# months.
-
-
-@pytest.mark.slow
-@pytest.mark.parametrize("name", PACMED_SUITES)
-def test_no_page_of_a_shipped_suite_follows_a_climatology(
-    localized,  # noqa: F811
-    name,
-    monkeypatch,
-):
-    from ocean_skill.comparison import Comparison
-    from ocean_skill.suites.run import run_suite
-
-    followed: list[tuple[str, str]] = []
-    real = Comparison._follow_steps
-
-    def spy(self):
-        steps = real(self)
-        if steps is not None:
-            followed.append((self.test_name, self.reference_name))
-        return steps
-
-    monkeypatch.setattr(Comparison, "_follow_steps", spy)
-    run_suite(localized(name))
-    # model-comparison follows on purpose, and only there: the ESPER boundary strip
-    # against the MLD-interpolated climatology for the same calendar month.
-    expected = (
-        {("pyesper_bry_bgc_strip", "mld_bry_bgc_strip")}
-        if name == "model-comparison"
-        else set()
-    )
-    assert set(followed) == expected, (
-        f"{name}: references that follow the test: {sorted(set(followed))}"
-    )
