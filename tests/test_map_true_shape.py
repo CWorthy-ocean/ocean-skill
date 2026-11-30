@@ -17,6 +17,7 @@ import xarray as xr
 
 from ocean_skill.plot.registry import render
 from ocean_skill.plot.spec import PlotSpec
+from tests._projection import central_longitude
 
 #: a 4 deg x 2 deg window at 60N: truer shape is cos(60) * 4 / 2 = 1.0, not 2.0
 LON60, LAT60 = (-154.0, -150.0), (59.0, 61.0)
@@ -190,7 +191,7 @@ def test_a_dateline_straddling_map_keeps_its_180_centred_frame_and_true_shape():
     lat = np.linspace(50.0, 70.0, 21)  # lat0 = 60
     field = _field((lon[0], lon[-1]), (lat[0], lat[-1]), shape=(21, 21))
     _, ax = _static_map(field)
-    assert ax.projection.proj4_params["lon_0"] == 180.0
+    assert central_longitude(ax.projection) == 180.0
     assert ax.get_aspect() == pytest.approx(2.0, rel=0.01)
     # 20 deg of longitude at 60N is 10 deg of latitude long, so half as wide as tall
     assert _shape(ax) == pytest.approx(0.5, rel=0.05)

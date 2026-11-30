@@ -5,8 +5,8 @@ PROJ 9.8 made ``+proj=eqc`` ellipsoidal (`OSGeo/PROJ#4656
 :class:`~cartopy.crs.PlateCarree` still assumes the old spherical ``eqc`` and
 un-scales degrees by the sphere's own radius (`SciTools/cartopy#2645
 <https://github.com/SciTools/cartopy/issues/2645>`_) -- fixed in cartopy by
-`#2653 <https://github.com/SciTools/cartopy/pull/2653>`_, merged 2026-08-27
-but not yet in a release (milestone 0.26). Any environment with cartopy <=
+`#2653 <https://github.com/SciTools/cartopy/pull/2653>`_, released in cartopy
+0.26 (a core dependency requires it). Any environment with cartopy <=
 0.25 and PROJ >= 9.8 mis-transforms *every* point that goes through
 :class:`~cartopy.crs.PlateCarree` -- roughly 0.2 degrees of latitude at
 mid-latitudes -- with no error, no NaN, nothing to catch in a normal test:
@@ -77,9 +77,9 @@ def projection_skew() -> str | None:
         "every geographic map drawn from this environment is skewed the "
         "same way. Cause: PROJ >= 9.8 made 'eqc' ellipsoidal "
         "(OSGeo/PROJ#4656), which cartopy <= 0.25's PlateCarree does not "
-        "account for (SciTools/cartopy#2645). Fix by running "
-        '`conda install "proj<9.8"` (or, once released, upgrading to '
-        "cartopy >= 0.26, which carries the fix in SciTools/cartopy#2653)."
+        "account for (SciTools/cartopy#2645). Fix by upgrading to "
+        "cartopy >= 0.26, which carries the fix in SciTools/cartopy#2653 "
+        '(or, if that is not possible, `conda install "proj<9.8"`).'
     )
 
 

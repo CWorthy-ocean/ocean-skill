@@ -727,6 +727,8 @@ class Field:
         score
             Local mode only: ``"z"`` (default) or ``"departure"`` -- see below.
 
+        Notes
+        -----
         Runs over every dim the prepared field still has, not just the horizontal
         ones -- a field faceted over time or depth reports the facet coordinate
         the extremum fell on as part of the answer, the same way :attr:`family`
@@ -1600,7 +1602,7 @@ class Field:
             ``color_by``, ``marker_by``, ``labels``, ``title``, ``domain``,
             ``robust``, ``figsize``, ``save``, and the ``*_kwargs`` styling
             dicts (``title_kwargs``, ``colorbar_kwargs``, ``legend_kwargs``,
-            and the rest). See ``docs/plot_styling_reference.md`` for the full
+            and the rest). See ``docs/guide/plot-styling.md`` for the full
             list.
 
         Which of the five is decided by the prepared data's own shape, never an
@@ -1725,8 +1727,10 @@ class Field:
             the same option families as :meth:`plot` (``title``, ``domain``,
             ``robust``, ``figsize``, the ``*_kwargs`` styling dicts, including
             movie-only ``frame_label_kwargs``). See
-            ``docs/plot_styling_reference.md`` for the full list.
+            ``docs/guide/plot-styling.md`` for the full list.
 
+        Notes
+        -----
         The same axis :meth:`plot` turns into panels becomes the frames here, so the two
         are one field read two ways::
 
@@ -1749,7 +1753,7 @@ class Field:
         ``save`` names the file and its extension picks the format — ``.mp4`` (needs
         ffmpeg) or ``.gif`` (needs nothing extra) statically, ``.html`` interactively.
         See :func:`ocean_skill.plot.matplotlib_renderer.facet_movie` for the rest, and
-        ``docs/movies.md`` for the whole picture.
+        ``docs/guide/plots.md`` for the whole picture.
 
         A field the reduction left as a *single map* has no axis to play, and says so
         rather than writing a one-frame movie. A field reduced to a *point* (see
@@ -1816,7 +1820,7 @@ class Field:
         **kwargs
             Plot options forwarded to
             :func:`ocean_skill.plot.map_locations.map_locations`. See
-            ``docs/plot_styling_reference.md`` for the general styling families.
+            ``docs/guide/plot-styling.md`` for the general styling families.
 
         From the request (``select``) and catalog metadata alone — nothing is
         opened, so this costs the same whether :meth:`plot`/:meth:`movie` have
@@ -1851,7 +1855,7 @@ class Field:
             :meth:`plot`.
         **plot_kwargs
             Forwarded to :meth:`plot` -- see its own ``**kwargs`` entry and
-            ``docs/plot_styling_reference.md``.
+            ``docs/guide/plot-styling.md``.
 
         The same layout :meth:`ocean_skill.comparison.ComparisonSet.save` writes to,
         minus the metrics table — there is no reference here, so there is nothing to
@@ -2186,7 +2190,7 @@ class FieldSet:
             ``color_by``, ``marker_by``, ``labels``, ``title``, ``domain``,
             ``robust``, ``figsize``, ``save``, ``secondary_y``/``secondary_x``,
             ``encode`` (e.g. ``{"color": "source"}``), and the ``*_kwargs``
-            styling dicts. See ``docs/plot_styling_reference.md`` for the full
+            styling dicts. See ``docs/guide/plot-styling.md`` for the full
             list.
         contours
             Sections and maps. A :class:`FieldSet` (or a list of fields) of the same
@@ -2461,7 +2465,7 @@ class FieldSet:
         **kwargs
             Plot options forwarded to
             :func:`ocean_skill.plot.map_locations.map_locations`. See
-            ``docs/plot_styling_reference.md`` for the general styling families.
+            ``docs/guide/plot-styling.md`` for the general styling families.
 
         From each member's request and catalog metadata alone — nothing is
         opened. Members sharing one point/region draw once, not once per
@@ -2496,7 +2500,7 @@ class FieldSet:
             :meth:`plot`.
         **plot_kwargs
             Forwarded to :meth:`plot` -- see its own ``**kwargs`` entry and
-            ``docs/plot_styling_reference.md``.
+            ``docs/guide/plot-styling.md``.
 
         The same layout :meth:`Field.save` writes to, minus the metrics table -- there
         is no reference for any member here either.
@@ -2576,7 +2580,7 @@ class Cross:
             Plot options forwarded to the renderer: the same option families as
             :meth:`Field.plot` (``title``, ``domain``, ``robust``, ``figsize``,
             ``save``, the ``*_kwargs`` styling dicts). See
-            ``docs/plot_styling_reference.md`` for the full list.
+            ``docs/guide/plot-styling.md`` for the full list.
 
         Each direction must itself already draw as a section (see
         :attr:`Field.family`) -- a ``select=``/``aggregate=`` that collapses
@@ -2627,7 +2631,7 @@ class Cross:
             :meth:`plot`.
         **plot_kwargs
             Forwarded to :meth:`plot` -- see its own ``**kwargs`` entry and
-            ``docs/plot_styling_reference.md``.
+            ``docs/guide/plot-styling.md``.
 
         The same layout :meth:`Field.save` writes to, minus the metrics table --
         there is no reference for either direction here either.
@@ -2858,6 +2862,8 @@ def field(
         default cutoff; a ``{"T": hours}`` dict sets that cutoff explicitly. See
         :func:`ocean_skill.comparison._normalize_detide_side`.
 
+    Notes
+    -----
     The counterpart of :func:`ocean_skill.comparison.compare` for the case where there
     is nothing to compare against — a run shown on its own, most usefully as a series
     of panels over time::
@@ -2927,7 +2933,7 @@ def field(
             select={"lon": -144.25, "lat": 49.98},
         )
         run.plot()                       # 2 variables: one panel, salinity on a
-                                          # secondary y-axis (docs/plot_styling_reference.md)
+                                          # secondary y-axis (docs/guide/plot-styling.md)
         run.plot(secondary_y=False)      # ...or two stacked panels instead
         run.plot(renderer="holoviews")   # same figure, interactive
 

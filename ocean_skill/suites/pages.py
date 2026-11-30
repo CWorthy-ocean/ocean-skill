@@ -650,7 +650,7 @@ def _inject_compare_window(kwargs: dict[str, Any], t0: str, t1: str) -> None:
     (a whole-run mean, e.g. the GLODAP page), and a ``{"test": ..., "reference":
     ...}`` pair-spec whose test lane has no time key of its own (everything else
     -- a flat, non-paired select with no time key -- is left alone rather than
-    guessed at; see ``docs/suites.md``). Must run *before* the caller resolves a
+    guessed at; see ``docs/guide/suites.md``). Must run *before* the caller resolves a
     literal ``"latest"`` in the test lane, for the same reason as
     :func:`_inject_field_window`.
     """
@@ -680,7 +680,7 @@ def _inject_compare_window(kwargs: dict[str, Any], t0: str, t1: str) -> None:
 # that step does -- see ``time: latest`` and the whole-run window injected just above)
 # or *closed* (see :func:`_is_closed`) -- provably unaffected by the run growing or its
 # last step being replaced. Anything else keeps ``cache=False``, exactly as every page
-# does today. See "Caching" in ``docs/suites.md``.
+# does today. See "Caching" in ``docs/guide/suites.md``.
 
 
 def _steps_selected(lane: Any, index: Any) -> Any:
@@ -2715,7 +2715,7 @@ def build(
     page's own ``qc``/``detide``/``label`` (or anything else :func:`~ocean_skill
     .field.field` accepts) pass straight through the same way; only ``cache`` is
     reserved, since that is the suite's own to set (``cache:``/``cache_dir:``, or
-    a page's own open-window rule -- see ``docs/suites.md``).
+    a page's own open-window rule -- see ``docs/guide/suites.md``).
 
     A ``compare`` page with ``draw:`` other than ``plot`` (see
     :data:`COMPARE_DRAWS`) is drawn by that :class:`~ocean_skill.comparison

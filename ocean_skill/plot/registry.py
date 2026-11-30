@@ -29,6 +29,20 @@ _LAZY = {
 }
 
 
+def _require_interactive() -> None:
+    """Raise a clear install hint when the ``interactive`` extra is missing."""
+    # find_spec, not import: checking must not pay for importing the whole stack.
+    from importlib.util import find_spec
+
+    for mod in ("holoviews", "hvplot", "bokeh", "geoviews", "panel"):
+        if find_spec(mod) is None:
+            raise ImportError(
+                f"the interactive renderer needs {mod!r} (and the rest of the "
+                'interactive stack) -- install it with `pip install "ocean-skill'
+                '[interactive]"`, or install this project from conda-forge.'
+            )
+
+
 def register_renderer(name: str, fn: Callable) -> None:
     """Register a renderer callable under ``name``."""
     _RENDERERS[name] = fn
@@ -44,6 +58,8 @@ def get_renderer(name: str) -> Callable:
     if name not in _RENDERERS and name in _LAZY:
         import importlib
 
+        if name == "holoviews":
+            _require_interactive()
         importlib.import_module(_LAZY[name])
     try:
         return _RENDERERS[name]
@@ -58,6 +74,7 @@ def side_by_side(spec, **kwargs: Any):
     figure on the left as an image pane, the live holoviews object on the right. Useful
     for showing that a renderer swap changes nothing but the backend.
     """
+    _require_interactive()
     import panel as pn
 
     pn.extension()

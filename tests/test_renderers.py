@@ -1147,6 +1147,10 @@ def test_skill_map_panels_are_not_squeezed(skill_item):
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")  # _warn_if_cramped must not fire
+        # ...but a library's own deprecation is not what this checks: cmocean 3.0.3,
+        # imported lazily on this first draw, trips matplotlib 3.11's ListedColormap(N=)
+        # deprecation.
+        warnings.simplefilter("ignore", DeprecationWarning)
         fig = render(_skill_spec(skill_item))
     fig.canvas.draw()
     fig_w = fig.get_size_inches()[0]

@@ -14,7 +14,7 @@ Three layers:
 * the fixture itself looks like what it stands for (cheap, always run);
 * each suite expands, and every page's sources resolve (``--list``);
 * each suite draws -- once plainly, once with ``smoke=2, self_check=True, strict=True``
-  (the guardrails of ``docs/suites.md``), which must come back with no problems.
+  (the guardrails of ``docs/guide/suites.md``), which must come back with no problems.
 
 The drawing cases are ``slow`` (``pytest -m slow``): they refresh the kerchunk
 references and draw every page of a suite.

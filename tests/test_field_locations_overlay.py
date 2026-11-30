@@ -25,6 +25,7 @@ import xarray as xr
 from ocean_skill.plot.locations import HOVER_FIELDS, _seam_split, style_for
 from ocean_skill.plot.registry import render
 from ocean_skill.plot.spec import PlotSpec
+from tests._projection import central_longitude
 
 PLAIN_META = {
     "geospatial_lon_min": -100.0,
@@ -204,7 +205,7 @@ def test_static_straddling_map_centres_on_180_and_items_land_where_they_belong()
     ccrs = pytest.importorskip("cartopy.crs")
     fig = _static(STRADDLER, STRADDLE_ITEMS)
     ax = _map_axes(fig)
-    assert ax.projection.proj4_params["lon_0"] == 180.0
+    assert central_longitude(ax.projection) == 180.0
 
     fig.canvas.draw()
     (points,) = _points(ax)

@@ -18,14 +18,14 @@
 # to keep one directory per run) with report.pdf -- page 1 a cover describing the
 # simulation (see run_info: below) -- figures/*.png, metrics/*.csv, a copy of this file,
 # manifest.json, and a refs/ copy of the kerchunk reference as it was when the report
-# was drawn. See docs/suites.md for the full grammar, including section: pages.
+# was drawn. See docs/guide/suites.md for the full grammar, including section: pages.
 #
 # Before you run it:
 #   (a) The Holte & Talley catalog entry must expose `month` as a dimension. Rebuild
 #       it with the reader chain
 #           .set_coords(["lat", "lon", "month"]).swap_dims(
 #               {"iLAT": "lat", "iLON": "lon", "iMONTH": "month"})
-#       (see the README's Holte & Talley recipe). Without it the mixed layer depth
+#       (see the Holte & Talley recipe in docs/guide/catalogs.md). Without it the mixed layer depth
 #       page is skipped.
 #   (b) The chlorophyll page reads Copernicus Marine, so log in once first:
 #           copernicusmarine login

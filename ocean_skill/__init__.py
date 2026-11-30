@@ -62,6 +62,7 @@ The public API is intentionally small:
 
 import importlib as _importlib
 import types as _types
+from importlib import metadata as _metadata
 
 from ocean_skill import build, cache, catalog, outputs, qc  # noqa: F401
 from ocean_skill import mld as _mld  # noqa: F401  (registers CALCULATORS["mld"])
@@ -95,7 +96,10 @@ from ocean_skill.run_health import health
 from ocean_skill.sources import read
 from ocean_skill.xy import TS, XY
 
-__version__ = "0.0.1"
+try:
+    __version__ = _metadata.version("ocean-skill")
+except _metadata.PackageNotFoundError:  # not installed (e.g. run from a bare checkout)
+    __version__ = "9999"
 
 
 # ``osk.plot(...)`` draws several comparisons or fields on one figure (see

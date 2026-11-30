@@ -1,59 +1,166 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=77", "setuptools-scm>=8", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ocean-skill"
-version = "0.0.1"
-description = "Modular, composable model–data validation and analysis for ocean models."
+dynamic = ["version"]
+description = "Model–data validation for ocean models: align model output with observations, compute skill metrics, and plot the comparison."
 readme = "README.md"
-requires-python = ">=3.11"
-license = { text = "Apache-2.0" }
-authors = [{ name = "Kristen Thyng" }]
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Kristen Thyng", email = "kristen.thyng@cworthy.org" }]
+# Keywords and classifiers are what PyPI search and its filters match on.
+keywords = [
+    "ocean",
+    "oceanography",
+    "ocean model",
+    "model validation",
+    "model evaluation",
+    "model-data comparison",
+    "skill assessment",
+    "skill metrics",
+    "biogeochemistry",
+    "ROMS",
+    "observations",
+    "xarray",
+    "intake",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "License :: OSI Approved :: Apache Software License",
-    "Programming Language :: Python :: 3.11",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Oceanography",
+    "Topic :: Scientific/Engineering :: Visualization",
 ]
 
-# Minimal, pip-friendly core so `import ocean_skill` works without the full conda
-# scientific stack. The heavy geoscience libraries (xesmf, xgcm, cartopy, intake,
-# xskillscore, ...) live in environment.yml, which is the source of truth for a working
-# dev/analysis environment. Modules defer imports of those libraries into function
-# bodies so the package imports cleanly with only these installed.
+# `pip install ocean-skill` gives a working core: reading, aligning, metrics, static
+# plots, and the reference readers (virtualizarr and friends). Interactive plots, tides
+# and Copernicus access are extras. The heavy geoscience libraries are still imported
+# inside function bodies, so the package imports quickly.
+#
+# Two libraries cannot come from pip and are not listed anywhere here: xesmf (regridding
+# gridded data onto another grid; its esmpy dependency is conda-only) and pyfes (tidal
+# harmonic analysis; sdist-only on PyPI, so pip would have to compile it). Both are in
+# environment.yml and in the conda-forge package; the code raises an install hint when
+# one is missing. Lower bounds are given only where the code needs a feature.
 dependencies = [
     "numpy",
     "pandas",
-    "matplotlib",  # ocean_skill.plot's static renderer, and its tab10/tab20 palettes
-    "pyyaml>=6.0",
-    "pydantic>=2",
-    "platformdirs",
-    "pooch",
+    "scipy",  # interpolation in ocean_skill.align; also xarray's scipy netCDF3 engine
+    "xarray",
+    "dask",
+    "netcdf4",
+    "h5netcdf",
     "zarr",  # storage format for the aligned-result cache (ocean_skill.cache)
+    "fsspec",
+    "aiohttp",  # fsspec's http(s):// filesystem needs this for remote reads
+    "requests",  # some fsspec/pooch remote-fetch paths use this instead
+    "intake>=2",  # the Take2 API (intake.readers) that the catalogs are built on
+    "intake-erddap",
+    "cf_pandas",  # intake-erddap hard-imports this; it is not pulled in as a dependency
+    # Imported with ocean_skill: the vocabulary registers its criteria with cf-xarray,
+    # and the units registry is cf_xarray.units' (see ocean_skill/vocab/).
+    "cf_xarray",
     # Units: one shared pint registry so gridded (xarray) and point/timeseries
     # (pandas) data are directly comparable -- see ocean_skill.units.
     "pint",
     "pint-xarray",
     "pint-pandas",
-    # Imported with ocean_skill: the vocabulary registers its criteria with
-    # cf-xarray, and the units registry is cf_xarray.units' (see ocean_skill/vocab/).
-    "cf_xarray",
+    "pydantic>=2",  # v2 API (model_validate, field_validator) in config and suites
+    "pyyaml>=6.0",
+    "platformdirs",
+    "pooch",
+    # Plotting (static renderer, and the shared colormaps)
+    "matplotlib",  # also supplies contourpy, used by the section contours
+    "pillow",  # suite report pages (PDF/JPEG assembly)
+    "cartopy>=0.26",  # 0.26 fixes the PROJ >= 9.8 'eqc' skew (SciTools/cartopy#2653)
+    "pyproj",
+    "shapely",
+    "cmocean",
+    "xcmocean",
+    # Grids, metrics, interpolation
+    "xgcm",
+    "xskillscore",
+    "gsw",  # TEOS-10 density for the MLD criteria and the XY/TS density contours
+    "verde",  # spline fit through scattered station metrics (map_metrics)
+    # Reference-data readers: virtual (kerchunk) references over netCDF output
+    "virtualizarr>=2.8.0",  # 2.8.0 adds the native netCDF3 parser, which reads CDF-5
+    "kerchunk",
+    "obstore",
+    "obspec-utils",
+    "h5py",  # virtualizarr's HDF parser
+    "fastparquet",  # parquet kerchunk references
+    "ujson",
+]
+
+[project.optional-dependencies]
+# Interactive (holoviews/bokeh) renderer and its widgets.
+interactive = [
+    "holoviews",
+    "hvplot",
+    "bokeh",
+    "geoviews",  # cartopy coastlines for the interactive maps
+    "datashader",  # rasterizes big meshes for the interactive movie
+    "panel",  # hosts static + interactive side by side
+    "anywidget",
+]
+# PL33 tidal low-pass filter (ocean_skill.detide). Tidal harmonic analysis needs pyfes,
+# which is conda-only -- see the note on dependencies.
+tides = ["oceans"]
+copernicus = ["copernicusmarine"]
+# psutil is optional at runtime (per-page memory in the suite log) so it is only here.
+all = [
+    "ocean-skill[interactive,tides,copernicus]",
+    "psutil",
+]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "pytest-xdist",
+    "pre-commit",
+    "check-manifest",
+    # release notes: `towncrier build --draft` previews docs/changes/ fragments
+    "towncrier>=26.9",
+    "ruff==0.17.5",  # keep in step with .pre-commit-config.yaml and environment.yml
+    "xroms",  # only for a test that cross-checks classic-ROMS depths (importorskip)
+]
+docs = [
+    "sphinx",
+    "myst-parser",
+    "sphinx-book-theme",
+    "sphinx-design",
+    "sphinx-copybutton",
+    "sphinxcontrib-programoutput",  # renders the CLIs' --help into the docs
 ]
 
 [project.scripts]
 ocean-skill-run = "ocean_skill.suites.run:main"
 ocean-skill-suite = "ocean_skill.suites.new:main"
 
-[project.optional-dependencies]
-test = ["pytest", "pytest-cov", "pytest-xdist"]
-
 [project.urls]
-Homepage = "https://github.com/"   # TODO: set when a remote exists
+Homepage = "https://github.com/CWorthy-ocean/ocean-skill"
+Documentation = "https://ocean-metrics.readthedocs.io"
+Source = "https://github.com/CWorthy-ocean/ocean-skill"
+Issues = "https://github.com/CWorthy-ocean/ocean-skill/issues"
+Changelog = "https://ocean-metrics.readthedocs.io/en/latest/releases.html"
+
+[tool.setuptools_scm]
+fallback_version = "9999"
 
 [tool.setuptools.packages.find]
 include = ["ocean_skill*"]
+exclude = ["tests", "tests.*", "docs", "docs.*", "examples", "examples.*", "ci", "ci.*"]
 
 [tool.setuptools.package-data]
 # Ship the packaged reference catalogs. ocean_skill/catalogs/ is data, not a package
@@ -69,24 +176,139 @@ include = ["ocean_skill*"]
 # (ocean_skill.suites has an __init__.py), so they ship as its package data.
 "ocean_skill.suites" = ["templates/*.yaml"]
 
+# check-manifest builds a clean sdist from a git-free copy of the tree, so files that
+# setuptools_scm's VCS file finder would normally pick up (it needs .git) are reported
+# missing unless MANIFEST.in covers them. These are dev-only files intentionally left
+# out of the sdist (MANIFEST.in prunes docs/ and examples/): docs (with the release-note
+# fragments in docs/changes/), CI and release tooling, lint/coverage config, the conda
+# dev environment, and agent instructions. tests/ is deliberately shipped (MANIFEST.in).
+[tool.check-manifest]
+ignore = [
+    ".git-blame-ignore-revs",
+    ".github/**",
+    ".gitignore",
+    ".pre-commit-config.yaml",
+    ".readthedocs.yaml",
+    "AGENTS.md",
+    "CITATION.cff",
+    "CLAUDE.md",
+    "ci/**",
+    "codecov.yml",
+    "coverage.toml",
+    "docs/**",
+    "environment.yml",
+    "examples/**",
+]
+
+# --- pytest ---
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+# Default run skips the slow (render-heavy) files for fast local iteration.
+# Full suite: `pytest -m ""` (empty selector overrides the addopts filter).
+# Slow-only:  `pytest -m slow`
+# ``--dist worksteal``: xdist's default ``load`` hands each worker one contiguous chunk of
+# the collection up front, so every test of a slow file lands on one worker (the PACMED
+# suite tests all ran on a single core while nine workers sat idle: 22 minutes for a
+# suite whose tests total 46 CPU-minutes). Work stealing lets an idle worker take
+# queued tests from a busy one.
+addopts = '--strict-markers --tb=short -n auto --dist worksteal -m "not slow"'
+markers = [
+    "unit: fast, isolated unit tests",
+    "integration: end-to-end tests across modules",
+    "slow: long-running tests (real data, regridding, heavy rendering)",
+    "network: requires network access (downloads, ERDDAP)",
+    "adaptive_coastline: uses cartopy's real extent-based coastline scale (opts out of conftest's coarse_auto_coastlines)",
+]
+
+# Release notes: fragments in docs/changes/, named +<name>.<type>.md (or
+# <PR number>.<type>.md), assembled into docs/releases.md by
+# finalize_release_notes.yaml: ci/number_fragments.py renames each +<name> to
+# the PR that added it, then `towncrier build --version <tag>`.
+[tool.towncrier]
+# The one place the fragment folder is named; ci/number_fragments.py reads it.
+directory = "docs/changes"
+filename = "docs/releases.md"
+# Must end in .md: towncrier picks Markdown or RST output by this extension.
+template = "ci/towncrier_template.md"
+title_format = "## {version}"
+# Numbered fragments must use a PR number; +<name> fragments are exempt.
+issue_pattern = "\\d+"
+# Any ignore list, even an empty one, makes `towncrier build` fail on a
+# misnamed file in docs/changes/ instead of silently leaving it out of the release.
+# (README.md is always ignored.)
+ignore = []
+issue_format = "[#{issue}](https://github.com/CWorthy-ocean/ocean-skill/pull/{issue})"
+
+[[tool.towncrier.type]]
+directory = "breaking"
+name = "Breaking Changes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "breaking-python"
+name = "Python API Changes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "output"
+name = "Changes to Output"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "deprecation"
+name = "Deprecations"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "feature"
+name = "New Features"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "bugfix"
+name = "Bug Fixes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "improvement"
+name = "Improvements"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "misc"
+name = "Miscellaneous"
+showcontent = true
+
 # --- ruff: linter + formatter (mirrors cstar-forge / roms-tools house style) ---
 [tool.ruff]
 line-length = 88
-target-version = "py311"
+target-version = "py312"
 fix = true
+show-fixes = true
 # _taylor.py is vendored upstream code (public domain); keep it byte-close to
-# its source so it stays diffable against the gist.
-extend-exclude = ["docs", "ocean_skill/plot/_taylor.py"]
+# its source so it stays diffable against the gist. .claude holds agent worktrees,
+# which live under the repo root.
+extend-exclude = ["docs", "ocean_skill/plot/_taylor.py", ".claude"]
 
 [tool.ruff.lint]
 # I=isort, E/W=pycodestyle, F=pyflakes, D=pydocstyle, RUF=ruff, UP=pyupgrade.
-extend-select = ["I", "E", "W", "F", "D", "RUF", "UP"]
+# `select`, not `extend-select`: extend-select adds to ruff's default rule set, which
+# changed in 0.17 (it now includes BLE, C4, SIM, TRY, ...), so the selection would move
+# with every ruff release. This list is the whole selection.
+select = ["I", "E", "W", "F", "D", "RUF", "UP"]
 # Missing-docstring codes are non-blocking (encouraged, not mandated), matching
 # cstar-forge. D203/D213 conflict with pep257 defaults. RUF001/002/003 flag "ambiguous"
 # unicode (–, −, ×, σ, µ, °) which is intentional in scientific docstrings/comments.
+# E501/D205/D401 and RUF043/RUF059 match roms-tools and C-Star (long lines, summary
+# formatting, regex metacharacters in pytest.raises(match=), unused unpacked names).
 ignore = [
     "D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107", "D203", "D213",
     "RUF001", "RUF002", "RUF003",
+    "E501", "D205", "D401", "RUF043", "RUF059",
 ]
 
 [tool.ruff.lint.pydocstyle]

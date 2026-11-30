@@ -847,8 +847,10 @@ def map_locations(
         ``legend``, ``colors`` (recolour the legend groups; see
         :func:`~ocean_skill.plot.locations.legend_groups`), and the rest of the
         ``"locations"`` family's styling options.
-        See ``docs/plot_styling_reference.md`` for the full list.
+        See ``docs/guide/plot-styling.md`` for the full list.
 
+    Notes
+    -----
     ::
 
         osk.map_locations()                       # everything discoverable

@@ -662,7 +662,7 @@ class XY:
             its scale), ``colors``, ``ncols``, ``xlim``/``ylim``, ``marker_size``,
             ``alpha``, ``save`` and the ``*_kwargs`` styling dicts -- every one is
             documented under "Forwarded keyword arguments" below, and in
-            ``docs/plot_styling_reference.md``.
+            ``docs/guide/plot-styling.md``.
 
         Reads each member the first time it is needed. A member that cannot be read is
         dropped with a warning (see :meth:`_items`); ``ValueError`` if none can.

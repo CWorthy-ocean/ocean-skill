@@ -134,7 +134,7 @@ latitude or kilometres of distance from where the path runs, or force ``"distanc
 ``*_kwargs`` styling dicts (``title_kwargs``, ``colorbar_kwargs``,
 ``gridline_kwargs``, ``legend_kwargs``, ...), each merging onto a built-in
 default and unpacked straight into one matplotlib/cartopy call. See
-``docs/plot_styling_reference.md`` for the full, per-family list with
+``docs/guide/plot-styling.md`` for the full, per-family list with
 defaults and examples.
 """
 

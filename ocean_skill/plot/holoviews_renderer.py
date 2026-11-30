@@ -97,7 +97,7 @@ _DELEGATED = {"taylor", "paired"}
 _MOVIES = {"field_movie", "facet_movie"}
 
 #: Style parameters that only mean something to the static renderer (see
-#: docs/plot_styling_reference.md) — each maps onto a matplotlib/cartopy call bokeh
+#: docs/guide/plot-styling.md) — each maps onto a matplotlib/cartopy call bokeh
 #: has no equivalent for. Passing one here has no effect; render() warns once rather
 #: than silently absorbing them with no signal at all. ``title`` and ``metric_keys``
 #: are NOT here -- both renderers honor them the same way (see _field_row/_field_grid).
@@ -159,6 +159,17 @@ SOLO_PANEL_WIDTH_PX = 680
 
 #: The Target diagram's frame, square because its guide rings must stay circular.
 TARGET_FRAME_PX = (400, 400)
+
+
+def _contours_single_color() -> dict[str, Any]:
+    """Options that keep a Contours element to its one ``color``.
+
+    Holoviews before 1.23 colours a Contours element by its first value dimension
+    unless ``color_index=None``; 1.23 dropped the option and the single ``color`` wins.
+    """
+    hv = _extension()
+    allowed = hv.Store.options(backend="bokeh")["Contours"].groups["plot"].allowed_keywords
+    return {"color_index": None} if "color_index" in allowed else {}
 
 
 def _canvas_factor(size=None, zoom: float = 1.0) -> float:
@@ -893,10 +904,8 @@ def _line_elements(paths, *, x, y, style, name, units, label_size) -> list:
         return []
     layers = [
         hv.Contours(lines, kdims=[x, y], vdims=["level", "text"]).opts(
-            # color_index=None: a Contours element colours by its first value dimension
-            # unless told not to, and these are one colour
             color=style.color,
-            color_index=None,
+            **_contours_single_color(),
             line_width=style.width,
             line_dash=style.dash,
             show_legend=False,
@@ -5790,7 +5799,7 @@ def _frame_map(keys: list[str], draw, *, frame_dim: str | None = None):
     full quadmesh, so building and embedding all of them costs a fraction of what it
     would for the raw mesh. The cost that remains is display time and page size, both
     proportional to frame count; ``every=`` and the static renderer's mp4 are the levers
-    for a movie long enough for that to matter (see docs/movies.md).
+    for a movie long enough for that to matter (see docs/guide/plots.md).
     """
     import holoviews as hv
 
@@ -7515,11 +7524,9 @@ def _xy_density(hv, grid, dims):
     """
     sigma = hv.Dimension("sigma", label="sigma-0 [kg m-3]")
     image = hv.Image((grid.x, grid.y, grid.sigma), list(dims), sigma)
-    # color_index=None: a Contours element colours its lines by its first value
-    # dimension (the level) through a colormap unless told not to
     return hv.operation.contours(image, levels=list(grid.levels)).opts(
         color=_XY_DENSITY_COLOR,
-        color_index=None,
+        **_contours_single_color(),
         line_width=0.8,
         tools=["hover"],
         show_legend=False,

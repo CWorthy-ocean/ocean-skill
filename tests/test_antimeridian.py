@@ -17,6 +17,7 @@ import pytest
 import xarray as xr
 
 from ocean_skill import align as A
+from tests._projection import central_longitude
 
 
 def _pacific_test(ny=24, nx=40):
@@ -460,9 +461,9 @@ def test_static_maps_centre_on_180_for_a_straddling_field():
 
     aligned = A.align(_pacific_test(), _global_reference(), method="bilinear")
     proj = _map_projection(aligned)
-    assert proj.proj4_params["lon_0"] == 180.0
+    assert central_longitude(proj) == 180.0
     # a ±180 field keeps the default frame
-    assert _map_projection(_global_reference()).proj4_params["lon_0"] == 0.0
+    assert central_longitude(_map_projection(_global_reference())) == 0.0
     assert isinstance(proj, ccrs.PlateCarree)
 
 
@@ -472,7 +473,7 @@ def test_interactive_maps_centre_on_180_for_a_straddling_field():
 
     aligned = A.align(_pacific_test(), _global_reference(), method="bilinear")
     proj = _output_projection(aligned["test"])
-    assert proj is not None and proj.proj4_params["lon_0"] == 180.0
+    assert proj is not None and central_longitude(proj) == 180.0
     # a ±180 field keeps hvplot's own default (None)
     assert _output_projection(_global_reference()) is None
 
@@ -513,9 +514,9 @@ def test_both_renderers_centre_on_180_when_a_straddler_is_stored_in_180():
     assert float(field.lon.max()) <= 180.0  # the exact condition the old test needed
     assert A.natural_convention(field) == "0-360"
 
-    assert _map_projection(field).proj4_params["lon_0"] == 180.0
+    assert central_longitude(_map_projection(field)) == 180.0
     proj = _output_projection(field)
-    assert proj is not None and proj.proj4_params["lon_0"] == 180.0
+    assert proj is not None and central_longitude(proj) == 180.0
 
 
 # -- interactive movies: web tiles cannot show a straddling domain whole -------------

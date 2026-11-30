@@ -773,7 +773,7 @@ def test_field_map_grid_vmin_vmax_pin_every_panel(shared, renderer):
     options = {"shared_limits": shared, "vmin": 0.0, "vmax": 20.0}
     (limits,) = _render_limits("field_map_grid", items, renderer, **options)
     assert len(limits) == len(items)
-    assert limits == pytest.approx([(0.0, 20.0)] * len(items))
+    assert np.asarray(limits) == pytest.approx(np.full((len(items), 2), (0.0, 20.0)))
 
 
 @pytest.mark.parametrize("renderer", ["matplotlib", "holoviews"])
@@ -783,7 +783,7 @@ def test_vmin_vmax_beat_a_variables_declared_range(renderer):
     items = [{"field": _outlier_map(outlier=9.0), "units": "mg m-3"}]
     items = [{**i, "standard_name": chl} for i in items]
     (limits,) = _render_limits("field_map_grid", items, renderer, vmin=1.0, vmax=20.0)
-    assert limits == pytest.approx([(1.0, 20.0)])
+    assert np.asarray(limits) == pytest.approx(np.array([[1.0, 20.0]]))
 
 
 @pytest.mark.parametrize("renderer", ["matplotlib", "holoviews"])

@@ -23,6 +23,7 @@ from ocean_skill.plot.locations import (
 )
 from ocean_skill.plot.registry import render
 from ocean_skill.plot.spec import PlotSpec
+from tests._projection import central_longitude
 
 
 def _hover(name):
@@ -209,7 +210,7 @@ def test_static_label_lands_at_the_anchor_on_a_180_centred_axes():
     pt = _sel("point", "SWP", lon=170.0, lat=-15.0)
     fig = _static(STRADDLER, [pt], legend="annotate")
     (ax,) = _map_axes(fig)
-    assert ax.projection.proj4_params["lon_0"] == 180.0
+    assert central_longitude(ax.projection) == 180.0
     fig.canvas.draw()
     (t,) = ax.texts
     expected = ax.transData.transform(

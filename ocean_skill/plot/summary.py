@@ -1606,8 +1606,9 @@ def taylor(
     ``colors``/``alpha``/``marker_scale`` all accept a ``{level: value}`` dict keyed by
     whichever field is grouping colour — ``color_by`` if given, else ``marker_by``, else
     each comparison's own label — so one call can style particular groups without
-    touching the rest: ``taylor(..., color_by="variable", alpha={"salt": 0.15},
-    marker_scale={"temp": 1.5})`` fades the salinity points and enlarges the
+    touching the rest:
+    ``taylor(..., color_by="variable", alpha={"salt": 0.15}, marker_scale={"temp": 1.5})``
+    fades the salinity points and enlarges the
     temperature ones, everything else left at its default. A level the dict doesn't
     name keeps its usual colour/opacity/size; a level that isn't one of the field's
     values raises rather than being silently ignored.
@@ -1661,8 +1662,8 @@ def taylor(
 
     ``level_labels={field: {level: text}}`` renames levels in this one figure's key
     (``color_by``/``marker_by``/``groups`` legends, including ``legend_style="grid"``)
-    without touching the records: ``{"time": {"MAMJJASON": "Mar–Nov"}, "variable":
-    {"alkalinity": "TA"}}``. A level key matches the raw record value or its default
+    without touching the records:
+    ``{"time": {"MAMJJASON": "Mar–Nov"}, "variable": {"alkalinity": "TA"}}``. A level key matches the raw record value or its default
     display spelling (``"temp"`` and ``"sea_water_temperature"`` both name the
     temperature level), ignoring case and spaces; unmatched levels keep their text.
     Per-point labels (``labels=``, ``legend_style="annotate"``) are not levels and are

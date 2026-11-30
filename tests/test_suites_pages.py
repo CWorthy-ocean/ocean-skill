@@ -300,7 +300,7 @@ def test_latest_page_is_cached_pinned_to_the_resolved_step():
 
 # -- window injection & the cache flag -------------------------------------------------
 #
-# The cache flag follows one rule (see "Caching" in docs/suites.md): cache whenever the
+# The cache flag follows one rule (see "Caching" in docs/guide/suites.md): cache whenever the
 # test lane's time selection is *pinned* to the run's own last step -- so its key
 # changes the moment that step does -- or *closed* against the run's current time axis:
 # selects at least one step, none of them the run's current last step, and would select
@@ -992,7 +992,7 @@ def test_then_series_window_reaching_latest_is_marked_uncached():
     )
     out = P.expand(suite)
     # The locator field's own page-level flag caches: "latest" is pinned to the
-    # resolved step (see "Caching" in docs/suites.md), so its key changes the
+    # resolved step (see "Caching" in docs/guide/suites.md), so its key changes the
     # moment that step does. The nested series step is a different question --
     # its own padded window reaches the run's current end, so *that* stays
     # uncached regardless of the outer page's own flag.

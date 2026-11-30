@@ -1,0 +1,252 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Cancel superseded PR runs; runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  MPLBACKEND: Agg
+
+jobs:
+  test:
+    name: test-${{ matrix.os }}-py${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      # Keep the other jobs running when one fails; otherwise the survivors are
+      # cancelled and their logs show a misleading exit code 143.
+      fail-fast: false
+      # Every Python on Ubuntu; macOS runs only the newest.
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.12", "3.13", "3.14"]
+        exclude:
+          - os: macos-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # setuptools_scm reads the version from git tags.
+          fetch-depth: 0
+
+      - name: Create conda environment
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          cache-downloads: true
+          cache-environment: true
+          micromamba-version: 'latest'
+          environment-file: environment.yml
+          create-args: |
+            python=${{ matrix.python-version }}
+          # The env-file hash must be in the key, or edits to environment.yml
+          # are silently ignored whenever a cached environment is restored.
+          cache-environment-key: micromamba-${{ matrix.python-version }}-${{ runner.os }}-${{ hashFiles('environment.yml') }}
+
+      - name: Micromamba info
+        shell: micromamba-shell {0}
+        run: micromamba info
+
+      # --no-deps: conda already installed every dependency; letting pip resolve
+      # them again could swap conda's compiled builds for PyPI wheels.
+      - name: Install ocean-skill
+        shell: micromamba-shell {0}
+        run: |
+          python -V
+          python -m pip install --no-deps -e .
+          python -m pip check
+
+      - name: Locate cartopy data directory
+        id: cartopy
+        shell: micromamba-shell {0}
+        run: echo "data_dir=$(python -c "import cartopy; print(cartopy.config['data_dir'])")" >> "$GITHUB_OUTPUT"
+
+      # Cartopy downloads Natural Earth coastlines on first use. Every job
+      # restores; only the main job per OS saves (Ubuntu 3.13 and the one macOS job),
+      # so a job that ran a subset cannot replace the cache with an incomplete
+      # snapshot. (The tests point
+      # ocean-skill's own download cache at a temp directory, so there is no
+      # pooch cache worth keeping.)
+      - name: Restore cartopy data cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.cartopy.outputs.data_dir }}
+          key: cartopy-${{ runner.os }}-${{ hashFiles('environment.yml') }}
+          restore-keys: |
+            cartopy-${{ runner.os }}-
+
+      # pytest-cov (not `coverage run`) so the xdist workers (-n auto, from
+      # pyproject.toml) are measured too. The default selection skips `slow`.
+      - name: Running tests
+        shell: micromamba-shell {0}
+        run: |
+          python -V
+          pytest tests --cov=ocean_skill --cov-config=coverage.toml --cov-branch --cov-report=xml --durations=25
+
+      - name: Save cartopy data cache
+        if: always() && (runner.os == 'macOS' || matrix.python-version == '3.13')
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.cartopy.outputs.data_dir }}
+          key: cartopy-${{ runner.os }}-${{ hashFiles('environment.yml') }}
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v5
+        continue-on-error: true
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage.xml
+          flags: test-${{ matrix.os }}-py${{ matrix.python-version }}
+          name: test-${{ matrix.os }}-py${{ matrix.python-version }}
+          fail_ci_if_error: false
+
+  test-slow:
+    name: test-slow-py${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # setuptools_scm reads the version from git tags.
+          fetch-depth: 0
+
+      - name: Create conda environment
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          cache-downloads: true
+          cache-environment: true
+          micromamba-version: 'latest'
+          environment-file: environment.yml
+          create-args: |
+            python=${{ matrix.python-version }}
+          # The env-file hash must be in the key, or edits to environment.yml
+          # are silently ignored whenever a cached environment is restored.
+          cache-environment-key: micromamba-${{ matrix.python-version }}-${{ runner.os }}-${{ hashFiles('environment.yml') }}
+
+      - name: Micromamba info
+        shell: micromamba-shell {0}
+        run: micromamba info
+
+      # --no-deps: conda already installed every dependency; letting pip resolve
+      # them again could swap conda's compiled builds for PyPI wheels.
+      - name: Install ocean-skill
+        shell: micromamba-shell {0}
+        run: |
+          python -V
+          python -m pip install --no-deps -e .
+          python -m pip check
+
+      - name: Locate cartopy data directory
+        id: cartopy
+        shell: micromamba-shell {0}
+        run: echo "data_dir=$(python -c "import cartopy; print(cartopy.config['data_dir'])")" >> "$GITHUB_OUTPUT"
+
+      # Cartopy downloads Natural Earth coastlines on first use. Every job
+      # restores; only the main job saves, so a job that ran a subset cannot
+      # replace the cache with an incomplete snapshot. (The tests point
+      # ocean-skill's own download cache at a temp directory, so there is no
+      # pooch cache worth keeping.)
+      - name: Restore cartopy data cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.cartopy.outputs.data_dir }}
+          key: cartopy-${{ runner.os }}-${{ hashFiles('environment.yml') }}
+          restore-keys: |
+            cartopy-${{ runner.os }}-
+
+      # The render-heavy tests the default selection leaves out.
+      - name: Running slow tests
+        shell: micromamba-shell {0}
+        run: |
+          python -V
+          pytest tests -m slow --cov=ocean_skill --cov-config=coverage.toml --cov-branch --cov-report=xml --durations=25
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v5
+        continue-on-error: true
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage.xml
+          flags: test-slow
+          name: test-slow-py${{ matrix.python-version }}
+          fail_ci_if_error: false
+
+  # What `pip install ocean-skill` gives: no conda, so no xesmf or pyfes, and none
+  # of the interactive extras. Checks that the package imports there and that the
+  # tests which need none of those still pass; it does not run the whole suite.
+  test-pip-core:
+    name: test-pip-core
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install ocean-skill with its dev tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Import every module
+        run: python ci/import_smoke.py
+
+      # These files need none of xesmf, pyfes, holoviews/bokeh/panel/geoviews,
+      # copernicusmarine, or the network. Add a file here only if it passes in
+      # this environment.
+      - name: Running tests that need only the core
+        run: |
+          pytest \
+            tests/test_catalog.py \
+            tests/test_vocabulary.py \
+            tests/test_vocabulary_file.py \
+            tests/test_units_display.py \
+            tests/test_metrics_registry.py \
+            tests/test_cf.py \
+            tests/test_package.py \
+            tests/test_modis_names.py \
+            tests/test_statistic_units.py \
+            tests/test_pair_spec.py \
+            tests/test_resolution.py \
+            tests/test_time_zone.py \
+            tests/test_depth_convention.py \
+            tests/test_qc.py \
+            tests/test_cache_definition_key.py
+
+  test-ci-scripts:
+    name: test-ci-scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install towncrier and pytest
+        # Same pin as changelog.yaml and finalize_release_notes.yaml.
+        run: python -m pip install "towncrier==26.9.0" pytest pytest-xdist
+
+      # pyproject.toml's addopts (-n auto, -m "not slow") apply here too; the
+      # ci/ tests need nothing from them and run fine under both.
+      - name: Test the release scripts
+        run: pytest ci/

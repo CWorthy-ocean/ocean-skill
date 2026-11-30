@@ -102,6 +102,19 @@ _INTERPOLATING = ("bilinear", "linear")
 _CONVENTION_TOL = 1e-6
 
 
+def _require_xesmf():
+    """Import :mod:`xesmf`, or raise a clear install hint (it is conda-only)."""
+    try:
+        import xesmf
+    except ImportError as exc:
+        raise ImportError(
+            "grid-to-grid regridding needs the 'xesmf' package, which pip cannot "
+            "provide -- install it with `conda install -c conda-forge xesmf`, or "
+            "install this project from conda-forge instead of pip."
+        ) from exc
+    return xesmf
+
+
 def _lon_name(obj) -> str | None:
     """Name of the longitude coordinate, via cf-xarray/vocab with a plain-name fallback.
 
@@ -2743,7 +2756,7 @@ def _weights_path(method: str, locstream_out: bool, src_grid, tgt_grid):
     guaranteed stable across releases. Two numerically identical grids always hit,
     from any source name; a grid that changed shape or values always misses.
     """
-    import xesmf as xe
+    xe = _require_xesmf()
 
     from ocean_skill import cache as _cache
 
@@ -2776,7 +2789,7 @@ def _build_regridder(src_grid, tgt_grid, method: str, locstream_out: bool):
     :func:`ocean_skill.cache.load`: warn, delete it, and rebuild from scratch rather
     than letting a bad cache entry break a pipeline that would otherwise have worked.
     """
-    import xesmf as xe
+    xe = _require_xesmf()
 
     from ocean_skill import cache as _cache
 

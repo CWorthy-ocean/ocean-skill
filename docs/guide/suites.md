@@ -1,17 +1,24 @@
 # Suites: a whole report from one YAML
 
-A suite is a YAML file that lists the pages of a report. Running it draws every page and
-writes one PDF, a PNG per figure, a metrics CSV and a `manifest.json` recording exactly
-what was drawn. No Python is needed to run one.
+A suite is a YAML file that lists the pages of a report. Each page is one `om.field`, `om.compare`, `om.summary`, `om.XY`/`om.TS`, `om.health`, `om.rivers` or `om.input_health` call written as YAML. Running it draws every page and writes one PDF, a PNG per figure, a metrics CSV and a `manifest.json` recording exactly what was drawn. No Python is needed.
+
+Two commands do the work:
+
+| Command | Does |
+|---|---|
+| `ocean-metrics-suite new` | writes a suite from a C-Star run folder, starting from a shipped template |
+| `ocean-metrics-run` | draws a suite: its pages, the PDF, the metrics |
+
+Both are listed with every option in the [CLI reference](../cli.md).
 
 ## The four reports
 
-The package ships four suites, as templates in `ocean_skill/suites/templates/`:
+The package ships four suites, as templates in `ocean_metrics/suites/templates/`:
 
 | Template | What it shows | Set up with |
 |---|---|---|
-| `input-check` | What the model was given: grid, initial conditions vs WOA23/GLODAP/satellite chlorophyll (maps and sections), each open boundary vs WOA23, surface forcing, salinity restoring, river inputs, and an integrity table of every input file. Reads no model output. | `ocean-skill-suite new` |
-| `mid-run-check` | A run still in progress: run health (impossible values, drift, steps, plankton spin-up), domain-mean time series, extreme values, the latest restart, and the latest month vs satellite chlorophyll, Holte & Talley MLD, WOA23 (maps and sections) and GLODAPv2. | `ocean-skill-suite new` |
+| `input-check` | What the model was given: grid, initial conditions vs WOA23/GLODAP/satellite chlorophyll (maps and sections), each open boundary vs WOA23, surface forcing, salinity restoring, river inputs, and an integrity table of every input file. Reads no model output. | `ocean-metrics-suite new` |
+| `mid-run-check` | A run still in progress: run health (impossible values, drift, steps, plankton spin-up), domain-mean time series, extreme values, the latest restart, and the latest month vs satellite chlorophyll, Holte & Talley MLD, WOA23 (maps and sections) and GLODAPv2. | `ocean-metrics-suite new` |
 | `final-report` | A finished run: the figures of the UCLA PACMED validation report (WOA23 tracers, MLD, T-S, sections, SSH, zonal currents, iron, chlorophyll, oxygen minimum, carbon). | by hand |
 | `model-comparison` | Two runs against each other: input differences, the start of the run, seasonal differences, per-cell skill maps, skill through time, each run vs WOA23. | by hand |
 
@@ -19,19 +26,19 @@ Each section of a report ends with a metrics table and Taylor and target diagram
 the templates folder with
 
 ```bash
-python -c "import ocean_skill.suites as w, pathlib; print(pathlib.Path(w.__file__).parent / 'templates')"
+python -c "import ocean_metrics.suites as w, pathlib; print(pathlib.Path(w.__file__).parent / 'templates')"
 ```
 
 ## Running a report
 
 ```bash
-ocean-skill-suite new input-check --run /path/to/cstar/run --name my_run \
+ocean-metrics-suite new input-check --run /path/to/cstar/run --name my_run \
     --output-dir /path/to/diagnostics -o input-check.yaml
-ocean-skill-run input-check.yaml --smoke 2 --self-check --strict
-ocean-skill-run input-check.yaml
+ocean-metrics-run input-check.yaml --smoke 2 --self-check --strict
+ocean-metrics-run input-check.yaml
 ```
 
-1. **`ocean-skill-suite new`** writes the suite from your C-Star run folder (see below).
+1. **`ocean-metrics-suite new`** writes the suite from your C-Star run folder (see below).
 2. **The test run** draws every page from a few time steps on a coarsened grid, in
    minutes, and lists anything that fails. Its report goes to `<name>-smoke-selfcheck/`,
    so it never replaces the real one.
@@ -44,11 +51,11 @@ ocean-skill-run input-check.yaml
 **Redraw one part.** Name a section (or page) title:
 
 ```bash
-ocean-skill-run input-check.yaml --only "River inputs"
+ocean-metrics-run input-check.yaml --only "River inputs"
 ```
 
 The part gets its own folder, here `input-check-only-river-inputs/`, and shares the
-cache with the full run. `ocean-skill-run input-check.yaml --list` prints the section
+cache with the full run. `ocean-metrics-run input-check.yaml --list` prints the section
 and page titles.
 
 **On a cluster** (Anvil and the like), run on a compute node, not the login node. In an
@@ -67,13 +74,15 @@ or as a batch job:
 #SBATCH -c 16
 #SBATCH --mem=32G
 #SBATCH -t 2:00:00
-ocean-skill-run input-check.yaml
+ocean-metrics-run input-check.yaml
 ```
+
+`ocean-metrics-run` is the console script for `python -m ocean_metrics.suites.run`. Where the script is not on the batch job's `PATH`, activate the environment in the job script, or call the module with that environment's Python: `python -m ocean_metrics.suites.run input-check.yaml`. `ocean-metrics-suite` is likewise `python -m ocean_metrics.suites.new`.
 
 **Before the first run:**
 
 - The observation catalogs (WOA23, GLODAPv2, Holte & Talley, ...) must be in a directory
-  under `catalog_search_paths:`. `ocean-skill-suite new` points it at the shared Anvil
+  under `catalog_search_paths:`. `ocean-metrics-suite new` points it at the shared Anvil
   directory; use `--shared-catalogs DIR` elsewhere.
 - Satellite chlorophyll, DUACS SSH and GLORYS read Copernicus Marine: run
   `copernicusmarine login` once.
@@ -84,10 +93,10 @@ ocean-skill-run input-check.yaml
 
 ## Setting up a suite
 
-### `ocean-skill-suite new` (input-check, mid-run-check)
+### `ocean-metrics-suite new` (input-check, mid-run-check)
 
 ```bash
-ocean-skill-suite new mid-run-check --run RUN --name NAME --output-dir DIR [-o FILE]
+ocean-metrics-suite new mid-run-check --run RUN --name NAME --output-dir DIR [-o FILE]
 ```
 
 It copies the template and fills in its setup block (between the `# >>> setup` and
@@ -124,10 +133,12 @@ Copy the template and edit its setup block: `output_dir`, `cache_dir`,
 written for the PACMED runs, so their regions and dates are the first things to change
 for another domain.
 
-To change a shipped report itself, edit its file in `ocean_skill/suites/templates/`;
-there is no second copy. Keep the setup markers so `ocean-skill-suite new` still works.
+To change a shipped report itself, edit its file in `ocean_metrics/suites/templates/`;
+there is no second copy. Keep the setup markers so `ocean-metrics-suite new` still works.
 
 ## Checking a suite
+
+Three guardrails catch a bug before hours of compute. They are meant to be used together on a first run, as in the example above. Put the suite path before `--smoke`, and its count right after it (`--smoke 3`), or the path is taken as the count.
 
 | Flag | |
 |---|---|
@@ -162,13 +173,11 @@ Each run replaces those files and leaves anything else in the folder alone
 simulation and lists its workplan, grid, forcing, code versions and parameters, found
 from the C-Star run folder (or `run_info:`).
 
----
-
-# Writing suites
+## Writing suites
 
 The rest of this page is the reference for editing a suite or writing a new one.
 
-## The suite file
+### The suite file
 
 ```yaml
 name: mid-run-check              # the report folder's name
@@ -186,7 +195,7 @@ run_info:                        # optional: what the cover page shows, if not f
   blueprint: runs/bp_resolved.yaml
   notes: {Purpose: "spin-up check"}
 
-refresh: {...}                   # catalog the model files before each run (below)
+refresh: {catalog: catalogs/my_run.yaml}   # catalog the model files before each run (below)
 
 defaults:                        # merged into every page; a page's own keys win
   test: my_run                   # the model source (one name)
@@ -201,7 +210,7 @@ pages:
     caption: "..."               # optional: text under the figure in the PDF
 ```
 
-## `refresh:` -- cataloging the model files
+### `refresh:`: cataloging the model files
 
 ```yaml
 refresh:
@@ -228,9 +237,9 @@ give the same time the later glob wins (a rerun segment replaces the original).
 the sides joined into one line. `kind: initial_conditions` reads like a restart, so it
 can be compared at a depth like model output. `variables:` limits what is kept.
 
-## Page kinds
+### Page kinds
 
-### `field:` -- model only
+#### The `field:` page
 
 ```yaml
 - title: "Surface temperature and salinity, latest"
@@ -239,11 +248,11 @@ can be compared at a depth like model output. `variables:` limits what is kept.
     select: {depth: surface, time: latest}
 ```
 
-Keys are `osk.field()`'s (`select`, `aggregate`, `source`, ...); `source` defaults to
+Keys are `om.field()`'s (`select`, `aggregate`, `source`, ...); `source` defaults to
 `defaults.test`. Several variables draw one map each in one figure. A list of sources
 overlays them (series, profiles).
 
-### `compare:` -- model vs. observations or another run
+#### The `compare:` page
 
 ```yaml
 - title: "Nitrate vs WOA23 -- {month.name} {month.year}"
@@ -256,7 +265,7 @@ overlays them (series, profiles).
     aggregate: {test: {time: mean}}
 ```
 
-Keys are `osk.compare()`'s; `test` defaults to `defaults.test`. A `{test: ..., reference:
+Keys are `om.compare()`'s; `test` defaults to `defaults.test`. A `{test: ..., reference:
 ...}` pair gives each side its own `select`/`aggregate`/`variables`. The figure is test |
 reference | difference, one row per comparison. Other keys:
 
@@ -265,7 +274,7 @@ reference | difference, one row per comparison. Other keys:
 - **`plot: {max_rows: N}`** (default 4): a taller grid is split into several figures.
 - **`plot: {panels: difference}`**: difference maps only, one shared colorbar.
 - **`over: time`**: per-cell skill maps (bias, RMSE, correlation, ...) instead of maps
-  of the fields; see [skill_maps.md](skill_maps.md).
+  of the fields; see [skill maps](plots.md#skill-maps).
 - **`times:`**: score per time bin, e.g. `{resample: 1YS, reduce: pool}` for one score
   per year from every step. A monthly climatology reference is matched to each step's
   calendar month.
@@ -277,7 +286,7 @@ reference | difference, one row per comparison. Other keys:
 
 A comparison that is all NaN once aligned (200 m on a shelf) is left out with a warning.
 
-### `summary:` -- metrics of the comparisons above
+#### The `summary:` page
 
 ```yaml
 - title: "Nutrients -- metrics"
@@ -289,7 +298,7 @@ A comparison that is all NaN once aligned (200 m on a shelf) is left out with a 
 page, `all` (default) every one so far. A table page also writes its numbers to
 `metrics/<name>_<title>.csv`.
 
-### `XY:` and `TS:` -- one variable against another
+#### The `XY:` and `TS:` pages
 
 ```yaml
 - title: "T-S diagrams"
@@ -305,7 +314,7 @@ One panel per region, one color per member. `XY:` takes `x:` and `y:` as well; `
 salinity against temperature with density contours. A member other than the model can get
 the run's dates with `window: run`.
 
-### `health:`, `rivers:` and `inputs:` -- diagnostics without observations
+#### The `health:`, `rivers:` and `inputs:` pages
 
 ```yaml
 - title: "Run health -- summary"
@@ -316,17 +325,17 @@ the run's dates with `window: run`.
   inputs: {sources: ["{surface}"], time: "{forcing_time}", max_steps: 200}
 ```
 
-- `health:` scans the model output (`osk.health`): values out of range, negative
+- `health:` scans the model output (`om.health`): values out of range, negative
   concentrations, NaNs, all-zero fields, copies, steps between restarts, drift in domain
   totals, plankton pools. Job-segment joins come from the C-Star workplan.
-- `rivers:` draws the river forcing (`osk.rivers`): where rivers enter, how big they are,
+- `rivers:` draws the river forcing (`om.rivers`): where rivers enter, how big they are,
   a sample of rivers through time, the most extreme concentrations.
-- `inputs:` tabulates every variable of the input files (`osk.input_health`): range and
+- `inputs:` tabulates every variable of the input files (`om.input_health`): range and
   where it occurs, values out of range, flags such as `all zero` or `copy of X`.
 
 Pages with the same source and time share one scan. The tables are also written as CSVs.
 
-### `section:` -- a divider
+#### The `section:` page
 
 ```yaml
 - title: "Nutrients vs WOA23"
@@ -337,12 +346,12 @@ Pages with the same source and time share one scan. The tables are also written 
 A heading and text, at the top of the PDF page of the figures after it. It is dropped when
 no page after it draws. `--only` with a section title draws the whole section.
 
-### Captions and figure titles
+#### Captions and figure titles
 
 `caption:` puts text under a figure in the PDF. `plot: {title: "..."}` replaces the
 figure's own title (`plot: {title: page}` uses the page title).
 
-## `for_each` and `{placeholders}`
+### `for_each` and `{placeholders}`
 
 ```yaml
 for_each:
@@ -357,7 +366,7 @@ the value's type, so a list stays a list. `month` has `.year`, `.month`, `.mm`, 
 `.window` (the month as a `{min, max}` time range); `depth` has `.label` (`100 m`); a
 mapping default reads by attribute (`{period.min}`).
 
-## Time
+### Time
 
 - **`time: latest`** is the newest step of `defaults.test`.
 - **A page with no time** gets the run's whole span written in as a fixed window, so
@@ -365,7 +374,7 @@ mapping default reads by attribute (`{period.min}`).
 - Figure titles show the time a page reduced to (`surface · 2013-12-31`) without it being
   in the page title.
 
-## `then:` and `contours:`
+### `then:` and `contours:`
 
 `then:` runs a short method chain on a `field:` page; the one in use finds an extreme and
 draws the time series at its location:
@@ -404,15 +413,15 @@ The overlay has to stand on the same facet axes as the map (a map faceted over m
 needs an overlay over the same months) but may sit on another grid. Movies and skill
 maps take no contours, and `plot: {panels: difference}` with `contours:` is an error.
 
-## Caching
+### Caching
 
-Pages reuse prepared fields from the disk cache (see [caching.md](caching.md)) when their
+Pages reuse prepared fields from the disk cache (see [caching](caching.md)) when their
 time window cannot change as the run grows: `time: latest`, the whole run, or a window
 that has already closed. A month still being written is recomputed every run. `cache:
 false` turns caching off for the whole suite, e.g. after model output was rewritten in
 place. `--list` marks each page `(cache)` or `(no-cache ...)`.
 
-## PDF layout
+### PDF layout
 
 Pages are US Letter. Consecutive figures share a page when they fit, and a page's figures
 are enlarged to fill it (up to 1.6x). A section heading goes at the top of the page with

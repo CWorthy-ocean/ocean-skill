@@ -511,6 +511,8 @@ class Extremum:
             run's latest step as uncached, the same rule an ordinary page's own
             ``time: latest`` already follows).
 
+        Notes
+        -----
         Builds an ordinary :func:`ocean_skill.field.field` call from the parent
         field's own recipe -- same source, same vertical selection, same
         aggregate minus its time entry, same ``qc``/``detide`` -- with the
@@ -777,7 +779,7 @@ class Extremum:
             One of ``"matplotlib"``, ``"holoviews"`` (default ``"matplotlib"``).
         **kwargs
             Plot styling kwargs forwarded to the resulting series' ``.plot()`` --
-            see ``docs/plot_styling_reference.md`` for the full list. ``title=``
+            see ``docs/guide/plot-styling.md`` for the full list. ``title=``
             replaces the default suptitle (see :meth:`series`).
 
         Use :meth:`series` directly when ``variables=``/``time=``/``pad=`` need to

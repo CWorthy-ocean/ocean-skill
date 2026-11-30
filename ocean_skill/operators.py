@@ -2203,7 +2203,7 @@ def _bin_bounds(labels, freq: str):
     if labels.dtype.kind == "M":
         offset = pd.tseries.frequencies.to_offset(freq)
         stamps = [pd.Timestamp(v) for v in labels]
-        right = str(offset.name).split("-")[0] in _END_LABELLED
+        right = str(offset.rule_code).split("-")[0] in _END_LABELLED
     else:
         from xarray.coding.cftime_offsets import to_offset
 

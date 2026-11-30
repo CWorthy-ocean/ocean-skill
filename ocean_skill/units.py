@@ -596,6 +596,8 @@ def _pint_symbols(text: str) -> str | None:
         symbols = _compose(unit)
         if not symbols:
             return None
+        # pint >= 0.26 spells micro as Greek mu (U+03BC); labels use the micro sign
+        symbols = symbols.replace("\u03bc", "\u00b5")
         symbols = _SVERDRUP.sub("Sv", _LITRE.sub(lambda m: m.group(1) + "L", symbols))
         if parse(symbols) != unit:
             return None

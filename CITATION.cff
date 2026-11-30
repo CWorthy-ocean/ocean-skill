@@ -1,0 +1,16 @@
+cff-version: "1.2.0"
+message: If you use this software, please cite it as below.
+title: "ocean-metrics: model–data validation and analysis for ocean models"
+type: software
+authors:
+- family-names: Thyng
+  given-names: Kristen M.
+  orcid: "https://orcid.org/0000-0002-8746-614X"
+repository-code: "https://github.com/CWorthy-ocean/ocean-metrics"
+url: "https://ocean-metrics.readthedocs.io"
+license: Apache-2.0
+keywords:
+  - ocean modeling
+  - model validation
+  - skill metrics
+  - ROMS

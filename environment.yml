@@ -1,22 +1,23 @@
-# Conda/mamba environment for ocean-skill — the source of truth for a working
-# development and analysis environment (the pip core in pyproject.toml is deliberately
-# minimal). Create with:  mamba env create -f environment.yml
-#
-# Some libraries are still installed via pip below because they are either intake-2-era
-# rewrites or not reliably on conda-forge yet; move them to the conda section as they
-# stabilize. Versions are intentionally loose for now — pin once the stack is proven.
-name: ocean-skill
+# Conda/mamba environment for ocean-metrics -- the source of truth for a working
+# development and analysis environment: everything the package can use, including the
+# conda-only libraries (xesmf for regridding, pyfes for tides) that pip cannot supply.
+# Create with:  mamba env create -f environment.yml
+# then install the package into it without letting pip touch the conda binaries:
+#   pip install --no-deps -e .
+# Versions are intentionally loose; the lower bounds that matter are in pyproject.toml.
+name: ocean-metrics
 channels:
   - conda-forge
+  - nodefaults
 dependencies:
-  - python=3.12
   # --- core scientific stack ---
   - numpy
   - pandas
+  - scipy
   - xarray
   - dask
   - netcdf4
-  - openpyxl
+  - h5netcdf
   - pydantic>=2
   - pyyaml>=6.0
   - platformdirs
@@ -24,65 +25,79 @@ dependencies:
   - pint
   - pint-xarray
   - pint-pandas
-  - verde
+  # --- catalogs / readers ---
+  - intake>=2         # Take2 (intake.readers); the catalogs are built on it
+  - intake-erddap
+  - cf_pandas         # intake-erddap hard-imports this; not pulled in as a dep
+  - copernicusmarine  # Copernicus catalog entries, imported lazily
   # --- CF / grids / regridding ---
   - cf_xarray
   - xgcm
-  - xesmf            # pulls esmpy (conda-only)
-  - xoak
-  - gsw              # TEOS-10 potential density, scoped to ocean_skill.mld's density
+  - xesmf             # pulls esmpy (conda-only)
+  # Force the serial (mpiuni) ESMF build. Without this pin conda-forge resolves esmf
+  # to an `mpi_mpich` variant, which drags in MPICH plus MPI-linked hdf5/libnetcdf. The
+  # first xESMF Regridder built in a process then runs MPI_Init, which on GitHub
+  # runners intermittently gets the process killed (SIGTERM -> "exit code 143"), and
+  # the MPI hdf5 also collides with the serial hdf5 bundled in pip-installed wheels.
+  - esmf=*=nompi*
+  - gsw               # TEOS-10 potential density, scoped to ocean_skill.mld's density
                       # criteria and to the density= contours of XY/TS plots
                       # (ocean_skill.plot.xy.density_grid) -- imported inside the
-                      # calculator body, not core
-  - oceans           # PL33 tidal low-pass filter (oceans.filters.pl33tn), scoped to
-                      # ocean_skill.detide -- imported inside the module body, not core
-  - pyfes            # tidal harmonic analysis (ocean_skill.tides), imported lazily, not core
+                      # calculator body
+  - oceans            # PL33 tidal low-pass filter (oceans.filters.pl33tn), scoped to
+                      # ocean_skill.detide -- imported inside the module body
+  - pyfes             # tidal harmonic analysis (ocean_skill.tides), imported lazily;
+                      # conda-only (sdist-only on PyPI)
   # --- metrics ---
   - xskillscore
   # --- scattered-point interpolation (ocean_skill.plot.map_metrics) ---
-  - verde            # cross-validated spline fit through scattered station metrics
-  - pyproj           # local projection the spline is fit in; also cartopy's own dep,
+  - verde             # cross-validated spline fit through scattered station metrics
+  - pyproj            # local projection the spline is fit in; also cartopy's own dep,
                       # named explicitly since map_metrics imports it directly
   # --- plotting (static + interactive) ---
   - matplotlib-base
-  - cartopy
-  - proj<9.8         # PROJ 9.8 made "eqc" ellipsoidal (OSGeo/PROJ#4656); cartopy<=0.25's
-                      # PlateCarree assumes spherical eqc and then mis-projects every
-                      # transform by up to ~0.23° latitude (SciTools/cartopy#2645, fixed
-                      # by #2653 but unreleased as of cartopy 0.25 -- milestone 0.26).
-                      # Drop this pin once cartopy>=0.26 is required.
+  - pillow            # suite report pages
+  - cartopy>=0.26     # 0.26 fixes the PROJ >= 9.8 'eqc' skew (OSGeo/PROJ#4656,
+                      # SciTools/cartopy#2653) that mis-projected every transform
+  - shapely
   - cmocean
+  - xcmocean          # colormap <-> variable logic
   - holoviews
   - hvplot
   - bokeh
   - geoviews          # cartopy coastlines for the interactive maps
   - datashader        # rasterizes big meshes for the interactive movie
   - panel             # hosts static + interactive side by side
+  - anywidget         # interactive embedding
   - ffmpeg            # mp4 encoding for .movie(); a .gif needs only matplotlib
+  # --- virtual zarr / references ---
+  - virtualizarr>=2.8.0  # 2.8.0 adds the native netCDF3 parser (CDF-5 support)
+  - kerchunk
+  - obstore
+  - obspec_utils      # conda-forge's name for obspec-utils
   - h5py              # required by virtualizarr's HDF parser
   - fastparquet       # parquet kerchunk references
-  # --- virtual zarr / references ---
-  - kerchunk
+  - ujson
   - fsspec
   - aiohttp           # fsspec's http(s):// filesystem needs this for remote reads
   - requests          # ditto -- some fsspec/pooch remote-fetch paths use this instead
   - zarr
+  - psutil            # optional: per-page memory in the suite log
   # --- dev tooling ---
-  - ruff>=0.12
+  - ruff=0.17.5       # keep in step with .pre-commit-config.yaml and the pyproject dev extra
   - pytest
   - pytest-cov
   - pytest-xdist
+  - pre-commit
+  - check-manifest
+  - towncrier>=26.9   # release notes: `towncrier build --draft`
+  - xroms             # ROMS vertical-coord engine; one test cross-checks against it
+  # --- docs (the `docs` extra in pyproject.toml) ---
+  - sphinx
+  - myst-parser
+  - sphinx-book-theme
+  - sphinx-design
+  - sphinx-copybutton
+  - sphinxcontrib-programoutput  # renders the CLIs' --help into the docs
   - ipykernel         # register this env as a Jupyter kernel for the docs/ notebooks
-  # --- pip-installed (intake-2 era / not reliably on conda-forge) ---
   - pip
-  - pip:
-      - "intake>=2"          # Take2; user-proven
-      - intake-erddap        # rewritten for intake 2 by the user
-      - cf_pandas            # intake-erddap hard-imports this; not pulled in as a dep
-      - "git+https://github.com/TomNicholas/VirtualiZarr.git@native-netcdf3-parser"  # PR #1086 (unmerged): native netCDF3 parser, adds CDF5 support
-      - xcmocean             # colormap <-> variable logic
-      - xroms                # ROMS vertical-coord engine (standardize on later)
-      - ioos_qc              # QARTOD (Phase 3)
-      - anywidget            # interactive embedding (Phase 4)
-      # - icechunk           # live-output step (Phase 4/5)
-      - -e .                 # ocean-skill itself, editable

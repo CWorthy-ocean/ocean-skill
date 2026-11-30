@@ -421,7 +421,7 @@ def test_a_one_element_monthly_list_draws_one_panel_per_month(stub_by_variable):
     one-member shortcut ever got a chance to run. Now the shortcut hands a lone
     member straight to its own :meth:`~ocean_skill.field.Field.plot`, which
     facets the months exactly as a bare ``Field`` already does
-    (``docs/suites.md``'s own monthly-means suite page: one variable per page,
+    (``docs/guide/suites.md``'s own monthly-means suite page: one variable per page,
     several months per page).
     """
     stub_by_variable({"nitrate": _gridded_map(nt=3)})

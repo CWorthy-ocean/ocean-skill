@@ -561,7 +561,7 @@ def test_both_renderers_agree_on_absolute_positions():
         for x, y in zip(e.data["x"], e.data["y"], strict=True)
     )
 
-    assert static_xy == pytest.approx(interactive_xy)
+    assert np.asarray(static_xy) == pytest.approx(np.asarray(interactive_xy))
 
 
 def test_both_renderers_agree_on_absolute_rings_and_lim():

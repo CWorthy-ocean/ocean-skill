@@ -119,7 +119,7 @@ def plot(items: Any, *, renderer: str = "matplotlib", **plot_kwargs: Any):
     **plot_kwargs
         Plot options, forwarded unchanged to the set's own ``plot`` -- ``title``,
         ``shared_limits``, ``save``, the ``*_kwargs`` styling dicts, and the rest of
-        ``docs/plot_styling_reference.md``. ``contours=`` (vertical sections and
+        ``docs/guide/plot-styling.md``. ``contours=`` (vertical sections and
         maps) takes overlays shaped like ``items`` itself -- a list of the same
         length, or a dict with the same labels -- each drawn as contour lines over
         the member at the same place; ``contours=True`` draws each member's own::

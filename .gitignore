@@ -24,7 +24,11 @@ docs/refs/
 # Project-local scratch: catalogs a user builds against their own model output
 # (build_catalog(refs, "catalogs/<name>.yaml") writes here). The package's own
 # reference catalogs ship inside ocean_skill/catalogs/ instead — see its README.
-catalogs/
+/catalogs/
 
 # Notebook scratch: divergent copies of catalogs/, shadows them from docs/
 docs/catalogs/
+
+# Sphinx build output
+docs/_build/
+docs/generated/

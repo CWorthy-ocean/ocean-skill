@@ -96,7 +96,8 @@ def _require_oceans():
     except ImportError as exc:
         raise ImportError(
             "osk.detide needs the 'oceans' package (the PL33 tidal filter, "
-            "oceans.filters.pl33tn) -- install it with `pip install oceans` or "
+            "oceans.filters.pl33tn) -- install it with "
+            '`pip install "ocean-skill[tides]"` or '
             "`conda install -c conda-forge oceans`."
         ) from exc
     return _filters

@@ -17,7 +17,7 @@
 # Every run refreshes <output_dir>/input-check/ in place (set `timestamped_dir: true` to
 # keep one directory per run) with report.pdf -- page 1 a cover describing the
 # simulation (see run_info: below) -- figures/*.png, metrics/*.csv, a copy of this file,
-# manifest.json and a refs/ folder. See docs/suites.md for the full grammar.
+# manifest.json and a refs/ folder. See docs/guide/suites.md for the full grammar.
 #
 # Before you run it:
 #   (a) The chlorophyll page reads Copernicus Marine, so log in once first:

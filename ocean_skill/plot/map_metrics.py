@@ -31,7 +31,7 @@ Barrier-aware interpolation (DIVAnd) is Julia-only and out of scope here.
 Every metric here is a **full-record** statistic — the whole aligned series at that
 station, not a per-year or per-season split — unless the caller pools time themselves
 first (see ``rows=`` on :func:`build_items`/:func:`map_metrics`, the seasonal-facet
-route). See ``docs/skill_maps.md`` for why, and for the multi-year caveats that follow
+route). See ``docs/guide/plots.md`` for why, and for the multi-year caveats that follow
 from it (record lengths differing station to station, most importantly).
 """
 
@@ -765,7 +765,7 @@ def map_metrics(
     Every argument through ``rows`` builds the figure's data (see
     :func:`build_items`, which this delegates to); everything else is a plot
     option forwarded to the renderer, exactly as for any other family
-    (``docs/plot_styling_reference.md``). ``method``/``knn_k``/``block_spacing``/
+    (``docs/guide/plot-styling.md``). ``method``/``knn_k``/``block_spacing``/
     ``weights`` choose the interpolator (see :func:`interpolate_records`).
 
     Parameters
@@ -851,7 +851,7 @@ def map_metrics(
         Other styling families forwarded straight through to ``skill_map``
         (both renderers) — ``title``, ``domain``, ``robust``, ``figsize``,
         ``cols``, ``save``, plus the ``*_kwargs`` styling dicts. See
-        ``docs/plot_styling_reference.md``.
+        ``docs/guide/plot-styling.md``.
     """
     from ocean_skill.plot.registry import render
     from ocean_skill.plot.spec import PlotSpec

@@ -1162,7 +1162,7 @@ class SourceNames(list):
             ``catalog``, ``renderer`` (one of ``"matplotlib"``, ``"holoviews"``),
             ``domain``, plus any other plot option (``extent``, ``title``,
             ``save``, ``tiles``, ``legend``, ...). See
-            ``docs/plot_styling_reference.md`` for the full list.
+            ``docs/guide/plot-styling.md`` for the full list.
 
         See :func:`ocean_skill.plot.map_locations.map_locations`.
         """

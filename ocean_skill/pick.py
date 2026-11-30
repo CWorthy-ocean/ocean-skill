@@ -45,6 +45,9 @@ def _extension():
     rather than importing it — see the module docstring on why this file stays
     import-light.
     """
+    from ocean_skill.plot.registry import _require_interactive
+
+    _require_interactive()
     import holoviews as hv
 
     # the option builders too: ``import hvplot`` registers the renderer alone

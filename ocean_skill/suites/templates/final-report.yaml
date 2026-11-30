@@ -17,7 +17,7 @@
 # Before you run it:
 #   (a) These catalogs must be in the shared catalogs directory (catalog_search_paths):
 #       Holte & Talley (holte_talley_mld_clim, with `month` as a dimension -- see the
-#       README's Holte & Talley recipe), GOSML (gosml.yaml, only needed to swap the
+#       Holte & Talley recipe in docs/guide/catalogs.md), GOSML (gosml.yaml, only needed to swap the
 #       mixed layer reference), WOA23 (woa.yaml: the *_annual and *_monthly entries),
 #       GLODAPv2 (glodap), and the Cravatte et al. (2017) zonal currents
 #       (cravatte_zonal_currents.yaml).

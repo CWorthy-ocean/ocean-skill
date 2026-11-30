@@ -1,5 +1,8 @@
 # Plot styling reference
 
+Every option that changes how a figure looks, family by family. Start with the
+[plots guide](plots.md) for which figure to draw; come here to tune it.
+
 `field_row`/`field_grid`/`field_facet`/`skill_map` (and `Comparison.plot()`/
 `ComparisonSet.plot()`/`Field.plot()`, which forward arbitrary kwargs to them) expose
 **7 style parameters**,
@@ -30,7 +33,7 @@ wholesale: `title_kwargs={"fontsize": 10}` doesn't require also passing `color`,
 **You should rarely need these dicts for font sizes.** Every text size is derived from
 the figure's own geometry, so changing `figsize` or the number of rows re-sizes all of
 them together — see [Automatic sizing](#automatic-sizing). Reach for a `*_kwargs` dict
-when you want a *specific* size, colour, or weight; reach for `font_scale` when you just
+when you want a *specific* size, color, or weight; reach for `font_scale` when you just
 want everything bigger or smaller.
 
 ## Quick reference
@@ -47,7 +50,7 @@ want everything bigger or smaller.
 | [`frame_label_kwargs`](#frame_label_kwargs) | a movie's per-frame timestamp (`field_movie` only) | [`Axes.text`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.text.html) |
 | [`line_kwargs`](#line_kwargs) | every line of a `series` panel (`series` only) | [`Axes.plot`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.plot.html) |
 | [`legend_kwargs`](#legend_kwargs) | a `series` panel's key, or the `locations` map's | [`Axes.legend`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.legend.html) |
-| [`annot_kwargs`](#the-portrait-family-metrics-scoreboard) | a portrait cell's own value (`portrait`), an `XY` annotation's text, or a [`legend="annotate"`](#labelling-in-place-legendannotate) location label | [`Axes.text`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.text.html) |
+| [`annot_kwargs`](#the-portrait-family-metrics-scoreboard) | a portrait cell's own value (`portrait`), an `XY` annotation's text, or a [`legend="annotate"`](#labeling-in-place-legendannotate) location label | [`Axes.text`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.text.html) |
 
 Most of these ultimately configure a matplotlib `Text` object (title, tick label, axes
 text, colorbar label all are one) — see [Common Text properties](#common-text-properties)
@@ -58,8 +61,8 @@ for the keys you'll reach for most: `fontsize`, `color`, `weight`, `rotation`, `
 ## Automatic sizing
 
 Font sizes and the default figure size are computed together, from the geometry of the
-figure being drawn ([`ocean_skill/plot/typography.py`](../ocean_skill/plot/typography.py)).
-Nothing needs configuring for this; the section is here so the behaviour isn't surprising.
+figure being drawn (`ocean_metrics/plot/typography.py`).
+Nothing needs configuring for this; the section is here so the behavior isn't surprising.
 
 **Why it isn't a set of constants.** Matplotlib point sizes are absolute, and
 `constrained_layout` gives text priority over axes. A title fixed at 8pt is right for a
@@ -114,11 +117,11 @@ physics.plot(size=(6.5, None))  # 6.5in wide, uncapped
 | `"slide"` | 13.33in | 7.5in | 16:9 presentations |
 | `"column"` | 3.5in | none | a single journal column (cramped for three maps — see the warning below) |
 
-`ocean-skill-run` pins every page's `size` to `"page"` while a suite has `pdf: true`
+`ocean-metrics-run` pins every page's `size` to `"page"` while a suite has `pdf: true`
 (the default), since `report.pdf`'s pages are that same 8.5x11in letter canvas — an
 explicit `size=`/`zoom=`/`figsize=` in a suite's `plot:` is dropped, with a warning,
 rather than drawing a figure the report couldn't reproduce as one page. See
-`docs/suites.md`'s *Page size* section.
+the [suites guide](suites.md#pdf-layout).
 
 The **height cap belongs to the canvas**, which matters for many-row grids: `"page"` keeps
 the figure printable by squeezing panels, and `"free"` keeps every panel at full height
@@ -198,7 +201,7 @@ its tick labels are three different matplotlib methods with non-overlapping keyw
 
 **`Figure.colorbar`'s own keywords worth knowing** (beyond `shrink`/`aspect`/`pad`):
 `orientation` (`"vertical"`/`"horizontal"`), `extend` (`"neither"`/`"both"`/`"min"`/`"max"`
-— draws a pointed end for out-of-range values; set for you, see [Clipped colourbar ends](#clipped-colourbar-ends)), `ticks` (explicit tick locations),
+— draws a pointed end for out-of-range values; set for you, see [Clipped colorbar ends](#clipped-colorbar-ends)), `ticks` (explicit tick locations),
 `format` (a format string or `Formatter` for tick labels).
 
 **Defaults** — `field_row` and `field_grid` start from different values (one page-width
@@ -226,8 +229,8 @@ bar to the drawn extent of the panels it describes: a vertical bar's top and bot
 level with the top and bottom of the axes, a horizontal bar's ends with their left and
 right edges. Consequences for the keys above:
 
-- `shrink` is now a fraction of *that* extent (centred), not of the cell — hence the
-  `1.0` defaults. `shrink=0.6` gives a bar 60% of the maps' height, still centred on
+- `shrink` is now a fraction of *that* extent (centered), not of the cell — hence the
+  `1.0` defaults. `shrink=0.6` gives a bar 60% of the maps' height, still centered on
   them.
 - `aspect` still sets length:thickness, but one thickness is used for every bar of the
   same orientation in the figure, taken from the shortest. A field row's shared-scale
@@ -350,7 +353,7 @@ runs.movie(save="m.mp4", frame_label=False)      # no label at all
 ```
 
 Interactively the frame label is the slider's own value (and the test panel's title), so
-this dict is matplotlib-only like the rest — see [Movies](movies.md).
+this dict is matplotlib-only like the rest — see [Movies](plots.md#movies).
 
 ## `suptitle_kwargs`
 
@@ -392,7 +395,7 @@ the ones you'll actually reach for:
 ## Other parameters (not styling dicts)
 
 These don't map onto a single matplotlib/cartopy call the way the seven above do —
-they control *what data feeds the plot*, *which panels get labelled*, or (for `title`/
+they control *what data feeds the plot*, *which panels get labeled*, or (for `title`/
 `metric_keys`) work identically on **both** renderers.
 
 ### `title`
@@ -550,7 +553,7 @@ cook_inlet.plot(coastline_resolution="full", renderer="holoviews")
 
 ### `land`
 
-Whether — and how visibly — the grey land fill covers the data underneath it, on every
+Whether — and how visibly — the gray land fill covers the data underneath it, on every
 map family and both renderers. The static renderer's land fill (`facecolor="0.85"`) is
 drawn *over* the field, so a value that hugs or crosses the coastline can be hidden by
 it; `land` gives that back:
@@ -562,7 +565,7 @@ it; `land` gives that back:
 | `False` | neither fill nor outline — a completely bare map | no coastline outline |
 
 ```python
-physics.plot()                 # today's opaque grey land
+physics.plot()                 # today's opaque gray land
 physics.plot(land=0.4)         # faint land, data shows through
 physics.plot(land=False)       # no land at all — check nothing is hiding under it
 ```
@@ -579,35 +582,35 @@ and `land=False` is bare in both.
 
 Draw where things sit **on top of** a field map: catalog stations as markers, a
 transect as a line, a region as a dashed box — anything
-[`osk.map_locations()`](#the-locations-family-dataset-map-and-selection-map) draws,
+[`om.map_locations()`](#the-locations-family-dataset-map-and-selection-map) draws,
 laid over the field instead of over a bare coastline. It is how a domain-overview
-figure is made: the bathymetry underneath, the sections and stations being analysed
+figure is made: the bathymetry underneath, the sections and stations being analyzed
 on top.
 
 ```python
-eq   = osk.field("pac_dt_ramp", "temperature", label="Eq",
+eq   = om.field("pac_dt_ramp", "temperature", label="Eq",
                  select={"transect": {"lat": 0, "lon": {"min": 130, "max": 280}}})
-m180 = osk.field("pac_dt_ramp", "temperature", label="180-160",
+m180 = om.field("pac_dt_ramp", "temperature", label="180-160",
                  select={"transect": {"lon": 180, "lat": {"min": -30, "max": 30}}})
 
-osk.field("pac_dt_ramp", "h").plot(locations=[eq, m180, *osk.find(featureType="timeSeries")])
-osk.field("pac_dt_ramp", "h").plot(locations=[eq, m180], renderer="holoviews")
+om.field("pac_dt_ramp", "h").plot(locations=[eq, m180, *om.find(featureType="timeSeries")])
+om.field("pac_dt_ramp", "h").plot(locations=[eq, m180], renderer="holoviews")
 ```
 
 `locations=` takes whatever `map_locations()` takes — catalog source names, a
 `find()` result, a `Field`/`Comparison` (or a set of either), or a list mixing them. A
 `Field` whose `select` cuts a transect draws that transect's path, so the line on the
-map and the section you analyse are the same request and cannot disagree. Bathymetry
+map and the section you analyze are the same request and cannot disagree. Bathymetry
 is `h` on a ROMS source and draws in `cmo.deep`.
 
 | Parameter | Default | Effect |
 |---|---|---|
-| `legend` | `True` | the featureType key (plus one entry per labelled `Field`/`Comparison`, each in its own colour), drawn once (on the first panel of a facet) |
-| `legend="annotate"` | — | write each labelled `Field`/`Comparison`'s name beside its shape instead ([below](#labelling-in-place-legendannotate)) |
+| `legend` | `True` | the featureType key (plus one entry per labeled `Field`/`Comparison`, each in its own color), drawn once (on the first panel of a facet) |
+| `legend="annotate"` | — | write each labeled `Field`/`Comparison`'s name beside its shape instead ([below](#labeling-in-place-legendannotate)) |
 | `annot_kwargs` | — | `Axes.text` properties for those in-place labels (static renderer only) |
 | `legend_kwargs` | — | `Axes.legend` properties (static renderer only, as ever) |
 | `marker_size` | `80` static / `9` interactive | marker size (points² / pixels) |
-| `colors` | automatic | recolour the legend groups — a string, a list or a `{legend label: colour}` dict ([below](#recolouring-the-groups-colors)); both renderers |
+| `colors` | automatic | recolor the legend groups — a string, a list or a `{legend label: color}` dict ([below](#recoloring-the-groups-colors)); both renderers |
 
 Things worth knowing:
 
@@ -618,71 +621,71 @@ Things worth knowing:
 - **Map panels only.** A series, section, profile or depth–time plot has no map to draw
   on, and `locations=` raises rather than ignoring it. On a facet (several panels) every
   panel carries the locations.
-- **Dateline-straddling domains work.** Locations are placed in the same 180-centred
+- **Dateline-straddling domains work.** Locations are placed in the same 180-centered
   frame as the field, on both renderers.
 - **Interactive:** hovering a marker or box reads that dataset's record, as it does on a
   `map_locations()` map.
-- **`colors=` without `locations=`** has nothing to colour and is ignored, as
+- **`colors=` without `locations=`** has nothing to color and is ignored, as
   `legend` and `marker_size` are.
 
 **Default:** `None` (nothing drawn)
 
-#### Labelling in place (`legend="annotate"`)
+#### Labeling in place (`legend="annotate"`)
 
 A key is a poor fit when the locations are many and alike: six water-mass sites
-drawn in one colour become six identical legend lines, and the framed key covers
-ocean. `legend="annotate"` writes each labelled `Field`/`Comparison`'s name next to
+drawn in one color become six identical legend lines, and the framed key covers
+ocean. `legend="annotate"` writes each labeled `Field`/`Comparison`'s name next to
 what it draws instead, the way a paper figure labels its stations:
 
 ```python
 PACIFIC = {"NWP": {"lon": {"min": 155.24, "max": 156.33}, "lat": {"min": 20.51, "max": 21.60}},
            "SG":  {"lon": {"min": 184.59, "max": 185.73}, "lat": {"min": 47.76, "max": 48.59}}}
-sites = [osk.field(reference, variable, label=abbr, select=box) for abbr, box in PACIFIC.items()]
+sites = [om.field(reference, variable, label=abbr, select=box) for abbr, box in PACIFIC.items()]
 
-osk.field(reference, "h").plot(locations=[eq, b180, b160, *sites],
+om.field(reference, "h").plot(locations=[eq, b180, b160, *sites],
                                colors={"Eq": "k", "180-160": "r", "160-120": "r",
                                        **{abbr: "purple" for abbr in PACIFIC}},
                                legend="annotate", title="Pacific topography")
 ```
 
-- **Where each label goes:** east of a point marker, centred above a box's top edge,
+- **Where each label goes:** east of a point marker, centered above a box's top edge,
   and just above a transect or slice line's last point. Offsets are in points/pixels,
   so they don't change with the map's scale; labels never widen the map.
-- **Style:** the group's own colour, bold, with a thin white halo so a label reads
+- **Style:** the group's own color, bold, with a thin white halo so a label reads
   over deep water and shelf alike. `annot_kwargs` overrides any of it (e.g.
   `annot_kwargs={"color": "k", "fontsize": 9}`), static renderer only. The interactive
   renderer draws the same labels in the same places, without the halo (bokeh text
   has no outline).
-- **Only labelled selections are written on the map.** Catalog stations, the
-  unlabelled `"selection"` entry and the domain outline have no name worth writing,
+- **Only labeled selections are written on the map.** Catalog stations, the
+  unlabeled `"selection"` entry and the domain outline have no name worth writing,
   so they keep a framed key, drawn only if any are present.
 - **Short labels read best.** Use abbreviations (`label="NWP"`) and spell them out in
   the caption.
 - **Every panel of a facet** carries the labels, as it carries the shapes.
 
-#### Recolouring the groups (`colors`)
+#### Recoloring the groups (`colors`)
 
 ```python
-osk.field(reference, "h").plot(locations=[eq, b180, b160], colors=["k", "r", "g"],
+om.field(reference, "h").plot(locations=[eq, b180, b160], colors=["k", "r", "g"],
                                legend_kwargs={"loc": "upper right"}, title="Pacific topography")
 ```
 
 `colors=` takes the same three shapes as the [line families'](#colors-series-profile-and-xy),
-and changes the **colour only** — markers and linestyles stay, and each group's
+and changes the **color only** — markers and linestyles stay, and each group's
 shapes and its legend entry always agree:
 
 | form | effect |
 |---|---|
-| not given | the automatic colours (featureType palette, the selection palette, black domain) |
-| a string | every **selection** group (each labelled `Field`/`Comparison`, plus the shared `"selection"` entry) |
-| a list | replaces the selection palette, in legend order, cycling if shorter than the groups; catalog featureTypes and `domain` keep their colours |
-| a `{legend label: colour}` dict | pins only the groups it names — a label (`"Eq"`), `"selection"`, a featureType (`"timeSeries"`) or `"domain"` |
+| not given | the automatic colors (featureType palette, the selection palette, black domain) |
+| a string | every **selection** group (each labeled `Field`/`Comparison`, plus the shared `"selection"` entry) |
+| a list | replaces the selection palette, in legend order, cycling if shorter than the groups; catalog featureTypes and `domain` keep their colors |
+| a `{legend label: color}` dict | pins only the groups it names — a label (`"Eq"`), `"selection"`, a featureType (`"timeSeries"`) or `"domain"` |
 
-A dict leaves every other group at its automatic colour, and a selection group's
-automatic colour is its palette position among *all* the selection groups, so pinning
-`"Eq"` never shifts its neighbours. A key that is not a legend entry raises, listing the
+A dict leaves every other group at its automatic color, and a selection group's
+automatic color is its palette position among *all* the selection groups, so pinning
+`"Eq"` never shifts its neighbors. A key that is not a legend entry raises, listing the
 entries that exist; an empty list raises too. On the static renderer,
-`legend_kwargs={"labelcolor": "linecolor"}` also colours each legend entry's text to match its
+`legend_kwargs={"labelcolor": "linecolor"}` also colors each legend entry's text to match its
 handle (matplotlib only, like the rest of `legend_kwargs`).
 
 ### `tiles` (holoviews only)
@@ -742,7 +745,7 @@ physics.plot(renderer="holoviews", shared_axes=False)   # each row zooms indepen
 `field_facet`, `section`, `cross`, `time_depth` (and its `time_depth_grid`/movie
 forms), and the comparison families (`field_row`, `field_grid`, `field_map_grid`,
 `section_row`/`section_row_grid`, `time_depth_row`/`time_depth_row_grid`, and the
-`field_movie` form). Pin an exact colourbar range instead
+`field_movie` form). Pin an exact colorbar range instead
 of the data-derived default: pass one to pin just that end (the other still comes from
 the plain range, or `robust`), or both for an exact range regardless of the data.
 Given together with `robust=`, `robust` only fills whichever end `vmin`/`vmax` left
@@ -751,7 +754,7 @@ unset.
 **Default:** `None` for both (the data's own range, optionally clipped by `robust=`)
 
 ```python
-osk.field(run, "salinity", select={"time": "2012-01", "transect": {"cross": pt}}
+om.field(run, "salinity", select={"time": "2012-01", "transect": {"cross": pt}}
           ).plot(vmin=30, vmax=36)
 ```
 
@@ -766,12 +769,12 @@ panel or frame alike (with or without `shared_limits`, and across mixed variable
 size of the differences; `vmin`/`vmax` never touch it. `skill_map` is still not
 covered: its scales are metric scales, not data scales.
 
-`XY` and `TS` take the same two names to pin the ends of their `color_by` scale (metres
-for depth, dates for time); see [`color_by`](#color_by--colour-the-cloud-by-depth-or-time).
+`XY` and `TS` take the same two names to pin the ends of their `color_by` scale (meters
+for depth, dates for time); see [`color_by`](#color_by--color-the-cloud-by-depth-or-time).
 
-### Clipped colourbar ends
+### Clipped colorbar ends
 
-Whenever a colourbar's limits cut off data — `robust=`, a pinned `vmin`/`vmax`, a
+Whenever a colorbar's limits cut off data — `robust=`, a pinned `vmin`/`vmax`, a
 variable's fixed display range, the 98th-percentile scale of a difference or skill-map
 panel — the bar says so. Statically, each end with data beyond it gets matplotlib's
 triangular extension (`extend="min"`/`"max"`/`"both"`, chosen from the data, so a bar
@@ -786,16 +789,16 @@ ends, so they always agree.
 **`colorbar_label_clipped`** — `bool`, default `False`. Also write the true extreme of
 the data at each clipped end: `max 29.9` beyond the arrow's tip statically,
 `≥ 27 (max 29.9)` on the interactive tick. Only ends that are actually clipped are
-labelled. In a movie the extremes are taken over every frame; the station dots on a
+labeled. In a movie the extremes are taken over every frame; the station dots on a
 `skill_map` count too.
 
 ```python
-osk.field(run, "temp", select={"time": "2012-01"}).plot(robust=True, colorbar_label_clipped=True)
+om.field(run, "temp", select={"time": "2012-01"}).plot(robust=True, colorbar_label_clipped=True)
 ```
 
-### Round colourbar ticks and limits
+### Round colorbar ticks and limits
 
-Every colourbar ticks at round numbers in both renderers, with the same values and the
+Every colorbar ticks at round numbers in both renderers, with the same values and the
 same label text:
 - **Linear bars** use 1, 2 or 5 times a power of ten, and every label carries the
   decimals that step needs: `0.0, 0.5, 1.0`, `34, 35, 36`, with a true minus sign and no
@@ -804,7 +807,7 @@ same label text:
   more of them, otherwise 1, 2 and 5 times each (`0.05, 0.1, 0.2, 0.5`).
 - **A `mark="contourf"` bar** ticks the same round values rather than its band edges.
 
-Colour limits the package chooses itself also snap **outward** to a round value, so
+Color limits the package chooses itself also snap **outward** to a round value, so
 nothing is clipped by the snap:
 - **The data's own range, or `robust=`'s percentiles:** each end moves to a fifth of the
   tick step, so 0.0213–2.987 becomes 0–3 and 33.81–36.42 becomes 33.8–36.5. On a log
@@ -818,17 +821,17 @@ nothing is clipped by the snap:
 Limits you name are never moved: a `vmin`/`vmax`, and a variable's built-in display
 range such as chlorophyll's. To pick the ticks yourself, pass
 `colorbar_kwargs={"ticks": [...]}` (or `"format"`) to the static renderer. That
-switches the round ticks off for that bar. Date colour bars (`color_by="time"`) keep
+switches the round ticks off for that bar. Date color bars (`color_by="time"`) keep
 their own date ticks.
 
 ### `shared_limits`
 
 `field_grid`, a stacked `section_row` or `time_depth_row`, and a two-axis
-`field_facet`. Makes every row's colour scale — and, in the stacked comparison
+`field_facet`. Makes every row's color scale — and, in the stacked comparison
 grids, its difference range — span *all* rows' data combined, instead of each
 row scaling to its own. Meaningful only when every row is the same variable over a
 comparable range: different variables have unrelated ranges and units, so sharing
-across those makes the colours meaningless relative to the numbers on the bar.
+across those makes the colors meaningless relative to the numbers on the bar.
 `field_grid` warns (once) if the rows' `standard_name`s actually differ.
 
 The same caution applies to a `field_facet` grid of depths, for a subtler reason: the
@@ -840,9 +843,9 @@ you picked genuinely share a range, not by default.
 **Default:** `False` (each row scales independently, as before this option existed)
 
 ```python
-depths = osk.compare(reference="woa23_nitrate_month01", test="my_run",
+depths = om.compare(reference="woa23_nitrate_month01", test="my_run",
                       variables=[NITRATE], depths=("surface", 50, 100))
-depths.plot(shared_limits=True)   # same colour scale on every depth row
+depths.plot(shared_limits=True)   # same color scale on every depth row
 ```
 
 **The movie families default it to `True`** instead, and mean something slightly
@@ -850,7 +853,7 @@ different by `False`: a movie's scale is fixed for its whole length either way, 
 option only picks whether it is derived from every frame or from the first. A scale
 re-derived per frame would make the ruler move with the field, which is unreadable rather
 than merely inconsistent — see
-[Movies](movies.md#one-colour-scale-for-the-whole-movie).
+[Movies](plots.md#one-color-scale-for-the-whole-movie).
 
 #### `shared_limits="variable"`/`"source"` (`time_depth_grid`, `field_map_grid`)
 
@@ -881,7 +884,7 @@ way — a shared scale still draws one bar per panel, just with matching ranges.
 
 `field_movie` and `facet_movie` add `save`, `fps`, `dpi`, `every`, `frame_label`,
 `frame_label_kwargs`, `widget`/`player` (interactive), `progress`, and — interactively
-only — `hover` and `rasterize`. They are documented together in [Movies](movies.md),
+only — `hover` and `rasterize`. They are documented together in [Movies](plots.md#movies),
 since they only mean anything once there is more than one frame. `tiles` is not
 movie-only: every interactive map family defaults it on now — see
 [`tiles`](#tiles-holoviews-only) above.
@@ -891,7 +894,7 @@ movie-only: every interactive map family defaults it on now — see
 Which pointwise metric maps become panels, and in what order — `metric_names=("corr",
 "bias")` draws those two, in that order. Honored by **both** renderers.
 
-Not to be confused with two neighbours it sits between:
+Not to be confused with two neighbors it sits between:
 
 | Parameter | Family | Means |
 |---|---|---|
@@ -908,16 +911,16 @@ accepts no `metric_keys`: one metric per panel leaves nothing to select.
 
 ### One colorbar per panel (`skill_map` only)
 
-Every other map family gives a colour scale to a *row* (`field_row`, `field_grid`) or to
+Every other map family gives a color scale to a *row* (`field_row`, `field_grid`) or to
 the *whole grid* (`field_facet`), because in each case the panels sharing it are the same
 quantity. `skill_map`'s panels are different quantities — a bias in mmol m-3, a
 dimensionless correlation, a variability ratio — so each carries **its own scale and its
 own bar**, and there is deliberately no `shared_limits` to ask for one.
 
-The colours come from
-[`colormaps.metric_colors`](../ocean_skill/colormaps.py), which both renderers call, so a
+The colors come from
+`colormaps.metric_colors`, which both renderers call, so a
 bias panel is diverging and symmetric about zero, a correlation panel spans a fixed
-(−1, 1), a variability ratio centres on 1, and an error magnitude pins its low end at 0 —
+(−1, 1), a variability ratio centers on 1, and an error magnitude pins its low end at 0 —
 identically in either backend. Edit `_METRIC_CMAPS`/`_METRIC_RANGES` there to change any
 of it, the same way `_SEQUENTIAL_CMAPS`/`_RANGES` work for variables.
 
@@ -928,11 +931,11 @@ is not re-charged for a bar under every panel, so pass `figsize=`/`zoom=` with i
 
 ### Station dots (`skill_map` items built by `map_metrics`)
 
-`osk.map_metrics(mooring_set)` interpolates many stations' per-station metrics onto a
+`om.map_metrics(mooring_set)` interpolates many stations' per-station metrics onto a
 smooth surface and draws it with this same `skill_map` family — see
-[`docs/skill_maps.md`](skill_maps.md#interpolated-maps-for-scattered-stations) for what
+the [plots guide](plots.md#maps-of-station-metrics) for what
 it does and does not do. Its items carry one thing an ordinary scored comparison's
-never do: a `stations` entry, drawn as a dot per station in **the same colour scale as
+never do: a `stations` entry, drawn as a dot per station in **the same color scale as
 the surface underneath it**, so a reader can tell where the surface has actual support
 and where it is only filling a gap between stations. There is no parameter for this —
 it rides on the item, not on `skill_map`'s own signature — so it is not something you
@@ -941,13 +944,13 @@ pass, only something a `map_metrics` figure always shows.
 ### `method`, `knn_k`, `block_spacing`, `weights` (`map_metrics`)
 
 Which interpolator fits the scattered per-station values before `map_metrics` draws
-them — see [`docs/skill_maps.md`](skill_maps.md#interpolated-maps-for-scattered-stations)
+them — see the [plots guide](plots.md#maps-of-station-metrics)
 for the honesty trade-off each one makes. `method="spline"` (the default) is a smooth,
 cross-validated fit; `"nearest"` tiles the map by whichever station is closest (hard
 edges, no invented gradients, density-adaptive for free); `"knn"` softens that with the
 mean of the `knn_k` nearest stations (default 5); `"linear"`/`"cubic"` triangulate
 instead (faceted, and only defined inside the stations' convex hull). `block_spacing`
-(metres) pools stations within each block to their (weighted) mean before fitting, for
+(meters) pools stations within each block to their (weighted) mean before fitting, for
 any method including `"spline"` — the fix for a dense cluster otherwise outvoting a
 sparser region.
 
@@ -978,7 +981,7 @@ mooring_set.map_metrics(method="knn", block_spacing=15_000, weights=None)  # unw
 ### `shared_limits`, `layout` (`skill_map`)
 
 Two rows of `skill_map` — several comparisons stacked, one row each — default to
-independent colour scales per row (see the family's own docstring for why: a
+independent color scales per row (see the family's own docstring for why: a
 different *metric* genuinely has no shared scale to have). `shared_limits=True` pools
 each metric's values over every row before choosing its limits and draws one
 colorbar per metric spanning the rows, so the same metric reads on one scale across
@@ -1001,7 +1004,7 @@ mooring_set.map_metrics(rows={"CIOFS3": ciofs3_set, "Hindcast": hindcast_set},
 ### `ncols` (`field_facet`, `skill_map`, `series`, `profile`, `XY`, `time_depth_grid` and `field_map_grid`)
 
 How many columns the panels are laid out in. By default there is no fixed answer:
-[`typography.facet_layout`](../ocean_skill/plot/typography.py) picks the orientation
+`typography.facet_layout` picks the orientation
 from the domain's own aspect ratio, because a grid that suits a wide box is wrong for a
 tall one and vice versa (`skill_map` uses the same rule for the same reason — four
 metrics have no inherent order, so nothing about the fold carries meaning). A Gulf-of-Mexico box stacks down the page one panel per row; a
@@ -1035,7 +1038,7 @@ Month titles then appear on the top row only, and each row is named down its lef
 in this case, though `metrics_kwargs` still does not, there being no metrics without a
 reference.
 
-> **One facet axis: one shared colour scale and one colorbar**, and that is not
+> **One facet axis: one shared color scale and one colorbar**, and that is not
 > configurable. The panels are the same quantity at different times, so per-panel
 > scaling would draw a doubling between March and April as no change at all.
 >
@@ -1108,15 +1111,15 @@ last row.
 
 ### `.sel()` — narrowing a `FieldSet`/`ComparisonSet` before you facet it
 
-`osk.field()` and `osk.compare()` both fan a list `source`/`test`/`reference` and/or
+`om.field()` and `om.compare()` both fan a list `source`/`test`/`reference` and/or
 `variables` out into one set (a `FieldSet`, a `ComparisonSet`) holding every member —
 so a single, possibly expensive call can feed many different figures. `.sel(**filters)`
 narrows that set down to the members you want for one figure, without recomputing
 anything, and returns a new set — `rows=`/`cols=` above then facets *within* what's left.
 
 ```python
-ctdprofiles_all = osk.field(
-    osk.find(catalog="Iceland CTD repeat-visit stations"),
+ctdprofiles_all = om.field(
+    om.find(catalog="Iceland CTD repeat-visit stations"),
     ["temp", "salt", "oxygen", "turbidity", "fluorescence", "par"],
 )
 ctdprofiles_all.sel(variable="temp").plot(rows="source")   # one temp profile per station
@@ -1132,13 +1135,13 @@ The second example above is the `time_depth` family's own two-axis grid — see
 
 `ComparisonSet.sel()` mirrors this, with the lane vocabulary `rows=`/`cols=` already
 use: `source`/`test` (synonyms) match the **test** lane; `reference` matches the
-**reference/obs** lane. In `osk.compare(reference=osk.find(...), test="his", ...)`
+**reference/obs** lane. In `om.compare(reference=om.find(...), test="his", ...)`
 the stations are the *reference* lane and `test="his"` is one constant model, so
 narrowing to one station is `.sel(reference=...)`, not `source=`:
 
 ```python
-ctdprofiles_comp_all = osk.compare(
-    reference=osk.find(catalog="Iceland CTD repeat-visit stations"),
+ctdprofiles_comp_all = om.compare(
+    reference=om.find(catalog="Iceland CTD repeat-visit stations"),
     test="his",
     variables=["temp", "salt", "oxygen", "turbidity", "fluorescence", "par"],
 )
@@ -1155,14 +1158,14 @@ Raises if a filter key isn't recognized, or if nothing matches.
 
 ### `rows=`/`cols=` on a `FieldSet` of maps (`field_map_grid`)
 
-A `FieldSet` of several already-reduced-to-one-instant maps (`osk.field([sources],
-[variables])`, every member drawing as a map — one panel each, own colour scale, own
+A `FieldSet` of several already-reduced-to-one-instant maps (`om.field([sources],
+[variables])`, every member drawing as a map — one panel each, own color scale, own
 colorbar, via `field_map_grid`) accepts the same `rows=`/`cols=` vocabulary and
 implied-complement rule the `time_depth` family's own two-axis grid does — every map
 item here also carries exactly two identity facts, its variable and its source:
 
 ```python
-runs = osk.field(["run_a", "run_b"], ["temperature", "salinity"])
+runs = om.field(["run_a", "run_b"], ["temperature", "salinity"])
 runs.plot(rows="variable", cols="source")   # one row per variable, one column per source
 ```
 
@@ -1176,7 +1179,7 @@ to overlay them onto.
 
 Titling and `shared_limits=`'s own `"variable"`/`"source"` vocabulary work exactly as
 the `time_depth` family's own section describes — each panel still gets its own
-colour scale and colorbar by default either way; `title`/the suptitle
+color scale and colorbar by default either way; `title`/the suptitle
 (`grid_suptitle`) is unaffected by faceting.
 
 ### `shared_axis_labels`
@@ -1230,13 +1233,13 @@ when every panel already draws the same quantity (`cols="comparison"`, say); a
 `series` grid faceted by *variable* has a different unit in each panel, and sharing
 that axis would draw one meaningless straight line for whichever panel's scale lost.
 
-Both renderers honour the toggle identically -- the value drawn is computed once
+Both renderers honor the toggle identically -- the value drawn is computed once
 (the same combined-or-per-panel range either way) and applied to both, rather than
 left to Bokeh's own same-*label* linking (which would otherwise link any two panels
 that happen to draw a dimension it labels the same, regardless of this option, since
 matplotlib's `sharex`/`sharey` has no such coincidental trigger). The one trade this
 makes on the interactive side: a Bokeh figure's live pan/zoom no longer follows its
-neighbours the way `field_facet`'s `shared_axes` keeps genuinely linked -- every panel
+neighbors the way `field_facet`'s `shared_axes` keeps genuinely linked -- every panel
 still opens on the same range, but panning one does not move the others.
 
 `series`' `residual=True` strip is a difference, not the panel's own value -- pairing
@@ -1269,24 +1272,24 @@ renderer") and is dropped, the same as any other matplotlib-only option.
 
 ### `colors` (`series`, `profile` and `XY`)
 
-Pins the auto colour cycle to specific values instead of leaving every level at
-whatever the next unused colour in the cycle would be -- the line-family twin of
+Pins the auto color cycle to specific values instead of leaving every level at
+whatever the next unused color in the cycle would be -- the line-family twin of
 the summary diagrams' own [`colors`](#colors--alpha--marker_scale-summary-diagrams).
 Keyed on whatever field the `color` channel already reads (`variable` by default, or
 whatever `encode={"color": ...}` names):
 
 ```python
 cs.plot(cols="comparison", encode={"color": "source"},
-        colors={"his": "grey", "ctd_station_HV1": "orange"})   # name only the levels you care about
+        colors={"his": "gray", "ctd_station_HV1": "orange"})   # name only the levels you care about
 run.plot(colors=["black", "tab:red", "tab:blue"])               # a palette, first-appearance order
-run.plot(colors="black")                                        # every line the same colour
+run.plot(colors="black")                                        # every line the same color
 ```
 
 A dict names only the levels it should override -- anything it leaves out keeps its
-place in the cycle; naming a level the colour channel doesn't actually carry raises,
+place in the cycle; naming a level the color channel doesn't actually carry raises,
 listing the levels that do. A mean±spread envelope's fill always follows its own
-line's resolved colour (at a fixed opacity), so pinning a
-line's colour repaints its band too, with no separate fill-colour option. **Default:**
+line's resolved color (at a fixed opacity), so pinning a
+line's color repaints its band too, with no separate fill-color option. **Default:**
 `None` (today's cycle, unchanged).
 
 `XY` reads `colors=` the same three ways, keyed on the member labels
@@ -1315,7 +1318,7 @@ varies across panels (the reference/station, usually, but whichever side the dat
 actually varies), its name moves from the legend into that panel's own title --
 `"salinity · ctd_station_HV1 · 64.3°N 21.5°W"` rather than a legend entry the
 12-panel grid would otherwise have repeated 12 times for no new information. The
-line that lost its legend entry keeps its colour and its lines; only its *label* is
+line that lost its legend entry keeps its color and its lines; only its *label* is
 gone, so a shared legend below the whole grid reads just `his` (or whatever the
 model side is called) once. This does not fire when nothing distinguishes the
 panels (a single-panel comparison) or when *both* sides vary (a true model-vs-model
@@ -1325,7 +1328,7 @@ overrides whatever the panel ended up reading, by hand.
 ### `labels` (summary diagrams: point text)
 
 `ComparisonSet.taylor()`/`.target()`/`.summary()` (and the module-level
-`osk.summary()`) only. A list of str, one per comparison in the set's own order,
+`om.summary()`) only. A list of str, one per comparison in the set's own order,
 naming each point outright — overriding whatever it would otherwise be called (its
 own `Comparison.label`, a name a pooled `+` re-derived from what varies across the
 pool, or a named-group key). Raises if the length doesn't match.
@@ -1335,7 +1338,7 @@ pool, or a named-group key). Raises if the length doesn't match.
 ```
 
 This is applied **last**, at draw time, to the exact points about to be plotted —
-which matters once sets are pooled: `+` (and `osk.summary()` over a list) always
+which matters once sets are pooled: `+` (and `om.summary()` over a list) always
 relabels by whatever dimension varies across the pool, so a name set earlier (say,
 at `compare()`'s own comparisons) does not survive being pooled with another set that
 differs only in, e.g., its reference station list. `labels=` here sidesteps that:
@@ -1354,7 +1357,7 @@ each point is identified:
 |---|---|
 | `"legend"` | a key beneath the axes, one entry per point (or per group, with `color_by`/`marker_by`) |
 | `"annotate"` | each label written beside its own marker |
-| `"grid"` | a matrix key beneath the axes: one row per `color_by` level (in that row's colour), one column per `marker_by` level (that column's marker shape), each cell the exact glyph its points are drawn with |
+| `"grid"` | a matrix key beneath the axes: one row per `color_by` level (in that row's color), one column per `marker_by` level (that column's marker shape), each cell the exact glyph its points are drawn with |
 | `None` | neither |
 
 **Defaults:** `"legend"` for `taylor` and `paired`, `"annotate"` for `target` — each
@@ -1365,40 +1368,40 @@ Pick by how many points there are. Annotation is more direct — no eye-travel b
 key and marker — but matplotlib has no label-repel, so labels collide once points
 cluster. A legend always stays legible and costs the lookup. `"grid"` is worth
 reaching for once both `color_by` and `marker_by` are set: the flat `"legend"` draws a
-colour block and a marker block side by side and leaves the reader to cross them, while
+color block and a marker block side by side and leaves the reader to cross them, while
 the grid lays out the cross-product directly — a cell with no data stays blank, so the
 grid doubles as a coverage matrix. It needs both `color_by` and `marker_by`; given only
 one (or neither) it warns and falls back to `"legend"`, since a one-channel matrix is
 just the flat legend.
 
 ```python
-suite.paired(legend_style="annotate")   # both panels annotated
-suite.paired(legend_style="legend")     # one shared key below both panels
+suite.summary(legend_style="annotate")   # both panels annotated
+suite.summary(legend_style="legend")     # one shared key below both panels
 suite.target(legend_style="legend")     # target keyed like a Taylor
-suite.paired(color_by="variable", marker_by="test", legend_style="grid")  # matrix key
+suite.summary(color_by="variable", marker_by="test", legend_style="grid")  # matrix key
 ```
 
 `paired` applies **one** choice to both panels, since they show the same points and
-labelling them two different ways in one figure reads as two unrelated plots. With
+labeling them two different ways in one figure reads as two unrelated plots. With
 `"legend"` or `"grid"` the key is drawn once beneath both panels rather than once per
 panel.
 
 Honored by **both renderers** for `target`. (`taylor` and `paired` delegate to
 matplotlib interactively — bokeh has no floating polar axis — so they label the same
-way either way.) Colours are pinned to tab10 by level index in both, so a diagram keeps
-its colours when you switch renderer. The exception is `color_by="variable"` (and a series
-line's `variable` colour): a variable's colour comes from *which variable it is* --
+way either way.) Colors are pinned to tab10 by level index in both, so a diagram keeps
+its colors when you switch renderer. The exception is `color_by="variable"` (and a series
+line's `variable` color): a variable's color comes from *which variable it is* --
 temperature blue, salinity orange, chlorophyll green, alkalinity red, oxygen purple,
-nitrate brown, and so on, any other variable a fixed colour hashed from its name -- so it
+nitrate brown, and so on, any other variable a fixed color hashed from its name -- so it
 is the same on every page of a report, whatever else is on the page
-(`ocean_skill.plot.style.variable_colors`). `"grid"` is the one exception: bokeh legends are
+(`ocean_metrics.plot.style.variable_colors`). `"grid"` is the one exception: bokeh legends are
 flat, so the interactive `target` warns and falls back to the combined
 `"colour · marker"` entries described below — the static diagram (and interactive
 `taylor`/`paired`, since they delegate to it) draws the real matrix.
 
 ### `color_by` / `marker_by`
 
-Two grouping channels, and only two: colour carries one dimension, marker shape the
+Two grouping channels, and only two: color carries one dimension, marker shape the
 other. Any field of the metric record works (`variable`, `depth`, `test`,
 `reference`, ...):
 
@@ -1406,13 +1409,13 @@ other. Any field of the metric record works (`variable`, `depth`, `test`,
 suite.taylor(color_by="variable", marker_by="test")   # 3 models × 6 variables
 ```
 
-Naming only `marker_by` colours by the *same* groups, so the legend's swatches match
+Naming only `marker_by` colors by the *same* groups, so the legend's swatches match
 the points rather than varying with nothing to explain them.
 
 When a `color_by` group holds scores at more than one depth (a variable's surface and
-100 m comparisons coloured by `variable`) and no `marker_by` is given, marker shape
-carries `depth` and the key gains a row of shapes (`surface`, `100 m`) beside the colours
--- otherwise two dots of one colour could not be told apart. Name a `marker_by` of your
+100 m comparisons colored by `variable`) and no `marker_by` is given, marker shape
+carries `depth` and the key gains a row of shapes (`surface`, `100 m`) beside the colors
+-- otherwise two dots of one color could not be told apart. Name a `marker_by` of your
 own to choose a different second channel.
 
 With both set, [`legend_style="grid"`](#legend_style-summary-diagrams-how-points-are-keyed)
@@ -1428,7 +1431,7 @@ tell points apart.
 
 Interactively, bokeh cannot show two independent legend blocks, so `color_by` +
 `marker_by` produces combined entries (`"chl · runA"`) where the static diagram shows
-a colour block and a marker block. Same groups, one legend instead of two. (This is
+a color block and a marker block. Same groups, one legend instead of two. (This is
 also what interactive `target` falls back to when asked for `legend_style="grid"`.)
 
 ### `groups` (summary diagrams)
@@ -1441,7 +1444,7 @@ metrics first:
 
 ```python
 regions = {"ciofs3-mooring-kbay01": "Kachemak Bay", "ciofs3-mooring-uci04": "Upper Inlet"}
-suite.taylor(groups=regions)                       # colours by group
+suite.taylor(groups=regions)                       # colors by group
 suite.taylor(groups=regions, marker_by="variable")  # ... shape still free for something else
 ```
 
@@ -1492,8 +1495,8 @@ plot, where `level_labels` changes only the one figure it is passed to.
 
 ### `colors` / `alpha` / `marker_scale` (summary diagrams)
 
-These three style what a point looks like — colour, transparency, and size — and all
-three key on **the same field colour already groups by**: `color_by` if given, else
+These three style what a point looks like — color, transparency, and size — and all
+three key on **the same field color already groups by**: `color_by` if given, else
 `marker_by`, else each comparison's own label. That shared field is what lets them
 compose with grouping instead of fighting it, and what lets one call style particular
 groups without touching the rest — fade one group, enlarge another, leave everything
@@ -1510,8 +1513,8 @@ Each accepts a few shapes, in order of how much control they give:
 
 | form | effect |
 |---|---|
-| not given | the usual default (colour cycle, opaque, unscaled) |
-| a scalar (`alpha`/`marker_scale`) or single colour (`colors`) | broadcast to every point |
+| not given | the usual default (color cycle, opaque, unscaled) |
+| a scalar (`alpha`/`marker_scale`) or single color (`colors`) | broadcast to every point |
 | a list | a palette assigned to the grouping levels, in the order they first appear |
 | a `{level: value}` dict | styles only the named levels; every other level keeps its default |
 
@@ -1524,11 +1527,11 @@ dict doesn't mention isn't an error — it just keeps its default, which is what
 "style only these two groups" possible in the first place.
 
 `colors` used to be silently discarded whenever `color_by` (or `groups`, which sets
-`color_by` internally) was also given, and a single colour or a list shorter than the
+`color_by` internally) was also given, and a single color or a list shorter than the
 number of points crashed with an opaque `zip()` error. Both are fixed: `colors` now
 always composes with grouping or raises loudly, never dropped without a trace.
 
-`marker_scale`'s reference star and the grey marker-block legend swatch (when colour
+`marker_scale`'s reference star and the gray marker-block legend swatch (when color
 and marker are carrying two different fields) belong to no single group, so a dict
 `marker_scale` leaves them at their default size rather than guessing which entry
 applies — pass a scalar instead if you want the star to scale too. `alpha` never
@@ -1565,7 +1568,7 @@ suite.taylor(color_by="region", summary_points=True)  # one star per region
 ```
 
 Both compose — an overlay can highlight specific points *and* summarize groups in one
-call. Either way, the overlay point is styled to match **the colour its own group
+call. Either way, the overlay point is styled to match **the color its own group
 already has in the base cloud** — never independently re-cycled, which matters because
 an overlay is usually a small subset (one station, one centroid) whose own encounter
 order rarely matches the base cloud's. Neither introduces a new legend entry: the
@@ -1577,16 +1580,16 @@ group already has one from the base cloud.
 centroid's marker is always `"*"` (a bokeh `"star"` interactively); a highlighted
 point keeps its group's own marker.
 
-Grouping by two fields at once — colour by one, marker-shape by the other — normally
-still collapses to one ★ centroid per *colour* group, blind to which shapes went into
+Grouping by two fields at once — color by one, marker-shape by the other — normally
+still collapses to one ★ centroid per *color* group, blind to which shapes went into
 it. `summary_split_markers=True` splits the centroids the rest of the way: one per
 `(color_by, marker_by)` combination, each keeping its own group's marker instead of
-the forced `"*"`, so it reads as "the typical point of exactly this colour+shape
+the forced `"*"`, so it reads as "the typical point of exactly this color+shape
 group," matched to the cloud beneath it:
 
 ```python
-# colour = variable, shape = signal -> one centroid per (variable, signal) pair,
-# each star drawn in its variable's colour and its signal's marker shape
+# color = variable, shape = signal -> one centroid per (variable, signal) pair,
+# each star drawn in its variable's color and its signal's marker shape
 suite.taylor(
     color_by="variable", marker_by="signal",
     summary_points=True, summary_split_markers=True,
@@ -1623,19 +1626,20 @@ in the field `arrows` names. `True` is shorthand for `"time"`, the field a
 `compare(..., times=...)` fan-out varies, so the common case reads as:
 
 ```python
-runs = osk.compare(test, obs, "temp", times={"resample": "1YS", "reduce": "mean"})
+runs = om.compare(reference="woa23_temperature_annual", test="my_run", variables=["temperature"],
+                  times={"resample": "1YS", "reduce": "mean"})
 runs.target(color_by="test", arrows=True)   # one drift trail per test source
 ```
 
 Each chain's first point (chronologically earliest, or — when the field's values
 aren't orderable — first in input order) is drawn hollow; every later point is filled
-as usual, and consecutive points are joined by an arrow in the group's colour. A
+as usual, and consecutive points are joined by an arrow in the group's color. A
 "chain" of one point (nothing else shares its identity) draws unchanged; if *no*
 comparison shares its identity with another, there's nothing to connect at all, which
 warns rather than silently doing nothing.
 
-Composes with `color_by`/`colors`: an arrow takes its colour from its *end* point, so
-this works even when `arrows` and `color_by` name the same field (a colour-graded
+Composes with `color_by`/`colors`: an arrow takes its color from its *end* point, so
+this works even when `arrows` and `color_by` name the same field (a color-graded
 trail). It does not introduce a new legend entry — the chain's points already have one
 from the base cloud.
 
@@ -1666,7 +1670,7 @@ Honored by **both renderers**.
 
 **Default:** `True`
 
-Divides each standard deviation, centred RMSD, and bias by its own comparison's
+Divides each standard deviation, centered RMSD, and bias by its own comparison's
 reference, so comparisons of different variables or in different units can share one
 diagram, with every reference sitting at radius 1 (Taylor) or the origin (target):
 
@@ -1700,7 +1704,7 @@ crushes everything else against the origin (target) or the reference arc (Taylor
 
 ```python
 suite.target(robust=True)   # 95th percentile
-suite.paired(robust=0.9)    # both panels, 90th
+suite.summary(robust=0.9)    # both panels, 90th
 ```
 
 Points beyond the limit fall off-axes — clipped, never annotated on the figure — and
@@ -1720,13 +1724,13 @@ Honored by **both renderers** for `target` (`taylor`/`paired` are static-only, a
 
 ## The `portrait` family (metrics scoreboard)
 
-`osk.summary(kind="portrait")` / `ComparisonSet.portrait()` draw a heatmap
+`om.summary(kind="portrait")` / `ComparisonSet.portrait()` draw a heatmap
 scoreboard rather than a diagram of points: rows and columns named by two metric-
 record fields (`variable` down, `test` — which run — across, by default), each cell
-one metric's value, coloured. It reads the same `{metrics, label, units}` records
+one metric's value, colored. It reads the same `{metrics, label, units}` records
 as `taylor`/`target`/`paired`, so it pools comparisons the same way, but scales
 where a point diagram cannot — dozens of variable × run combinations stay legible
-as coloured cells, and row/column banding ("this run is off everywhere below 200
+as colored cells, and row/column banding ("this run is off everywhere below 200
 m") reads at a glance. It is the scoreboard counterpart to `skill_map`'s map
 panels: a portrait cell is that panel's single reduced number rather than the map
 it was reduced from.
@@ -1745,15 +1749,15 @@ suite.portrait(row_by="depth", col_by="test")        # any record field, either 
 | `row_by` | `"variable"` | metric-record field naming the rows |
 | `col_by` | `"test"` | metric-record field naming the columns |
 | `metric_names` | `("bias", "crmsd", "corr", "sigma_ratio")` | a single metric name draws one grid; several draw small multiples, `skill_map`'s own layout. A name no record carries raises, naming what they do carry |
-| `annotate` | `False` | write each cell's own value on top of its colour (`_fmt_value`: two decimal places for a dimensionless metric, a plain integer for a count, three significant figures otherwise — one rule, so a number reads the same in either renderer) |
-| `missing_color` | `"#e6e6e6"` | colour for a `(row_by, col_by)` pair no comparison names, or whose metric came back non-finite — "no data", never a plotted zero |
+| `annotate` | `False` | write each cell's own value on top of its color (`_fmt_value`: two decimal places for a dimensionless metric, a plain integer for a count, three significant figures otherwise — one rule, so a number reads the same in either renderer) |
+| `missing_color` | `"#e6e6e6"` | color for a `(row_by, col_by)` pair no comparison names, or whose metric came back non-finite — "no data", never a plotted zero |
 | `ncols` | auto (`facet_layout`) | columns of the small-multiples grid, when `metric_names` names more than one |
 | `groups` | `None` | a `{reference_name: label}` remap, exactly as the other summary diagrams — for splitting on a field not already in the record |
 | `level_labels` | `None` | `{field: {level: text}}` renaming row/column tick labels for this figure — see [`level_labels`](#level_labels-summary-diagrams-rename-levels) |
 
-Colour comes from the same `ocean_skill.colormaps.metric_colors` every metric panel
+Color comes from the same `ocean_metrics.colormaps.metric_colors` every metric panel
 in the package calls, pooled over every cell of one metric's grid: diverging about
-zero for `bias`, fixed to `(-1, 1)` for `corr`, centred on `1` for `sigma_ratio`,
+zero for `bias`, fixed to `(-1, 1)` for `corr`, centered on `1` for `sigma_ratio`,
 sequential from zero for a magnitude — one colorbar per metric, since they are
 different quantities with no scale to share.
 
@@ -1764,18 +1768,18 @@ only, as ever. `size`/`zoom`/`font_scale`/`save` work as everywhere else.
 ### Static versus interactive
 
 Both renderers read `row_by`/`col_by`/`metric_names` through the same shared
-helpers (`ocean_skill.plot.portrait._grid`, `_shared_standard_name`, `_fmt_value`),
+helpers (`ocean_metrics.plot.portrait._grid`, `_shared_standard_name`, `_fmt_value`),
 so cell values, level order (first appearance, like every other summary diagram's
 grouping) and which cells are missing cannot disagree between them. Interactively,
-hovering a cell shows its full metric record, not just the one value its colour
+hovering a cell shows its full metric record, not just the one value its color
 encodes — column labels sit at the plot's bottom (bokeh's own default for a
 categorical axis) rather than above the grid as the static renderer draws them;
-that is the one cosmetic divergence, and it does not touch cell values, colour, or
+that is the one cosmetic divergence, and it does not touch cell values, color, or
 level order.
 
-For the same scoreboard as numbers rather than colours -- a publishable table of
+For the same scoreboard as numbers rather than colors -- a publishable table of
 selected metrics, with seasonal sub-rows, joined cells and Notes -- see
-[`osk.table()`](tables.md).
+[`om.table()`](metrics-and-tables.md).
 
 ## The `metrics_series` family (skill metrics through time)
 
@@ -1789,7 +1793,7 @@ do. A set whose comparisons carry no `time` raises, telling you to pass `times=`
 `compare()`.
 
 ```python
-runs = osk.compare(reference=..., test=...,
+runs = om.compare(reference=..., test=..., variables=["temp"],
                    times={"resample": "1MS", "reduce": "mean"})
 runs.metrics_series()                                   # rmse and bias, one line per variable
 runs.metrics_series(metrics=("rmse", "bias", "corr"))   # any metric the records carry
@@ -1801,7 +1805,7 @@ runs.metrics_series(renderer="holoviews")               # interactive, hover on 
 | Parameter | Default | Effect |
 |---|---|---|
 | `metrics` | `("rmse", "bias")` | metric name or names, one panel each; a name no record carries raises, naming what they do |
-| `color_by` | `"variable"` | metric-record field that splits the lines (`"variable"`, `"depth"`, `"test"`, `"reference"`, `"label"`, `groups=`'s `"group"`, ...); colours are the usual cycle, or `colors=` |
+| `color_by` | `"variable"` | metric-record field that splits the lines (`"variable"`, `"depth"`, `"test"`, `"reference"`, `"label"`, `groups=`'s `"group"`, ...); colors are the usual cycle, or `colors=` |
 | `marker_by` | `None` | splits lines further by marker shape, as on `target`/`taylor` |
 | `rows` | `"metric"` | `"metric"` stacks one panel per metric on a shared time axis; `"variable"` is the transpose (one row per variable, one column per metric) |
 | `groups`, `level_labels` | `None` | as on the other summary diagrams |
@@ -1827,8 +1831,8 @@ zero line.
 single panel, otherwise an `hv.Layout` of them, with the panels' time axes linked, a
 hover tooltip (time, value, variable, depth, test, reference, `n`) on every point, and
 the legend on the first panel when every panel draws the same lines (on each panel
-otherwise). Both renderers are drawn from one `ocean_skill.plot.metrics_series.
-build_layout`, so line membership, time order, colours, markers and panel titles
+otherwise). Both renderers are drawn from one `ocean_metrics.plot.metrics_series.
+build_layout`, so line membership, time order, colors, markers and panel titles
 cannot disagree between them.
 
 ## The `series` family (time series)
@@ -1837,7 +1841,7 @@ A comparison whose two lanes reduce to one time axis draws as lines rather than 
 `reference` solid, `test` dashed, on one panel with a statistics box and a key.
 
 ```python
-osk.compare(reference="ooi-gp03flma-rim01-02-ctdmog040", test="oceansoda_ethz",
+om.compare(reference="ooi-gp03flma-rim01-02-ctdmog040", test="oceansoda_ethz",
             variables=["temperature"]).plot()
 ```
 
@@ -1846,7 +1850,7 @@ lon and lat to one position leaves nothing to draw a map of, exactly like a moor
 `featureType` does, and `over="time"` is implied without being asked:
 
 ```python
-osk.compare(reference="run_baseline", test="run_new", variables=["temperature"],
+om.compare(reference="run_baseline", test="run_new", variables=["temperature"],
             select={"lon": -144.25, "lat": 50.0}).plot()
 ```
 
@@ -1862,22 +1866,22 @@ variable does the expected thing:
 | Channel | Default field | Notes |
 |---|---|---|
 | line style | **role** (not a field) | `reference` solid, `test` dashed — always |
-| colour | `variable` | one colour per variable, shared by both lanes of a pair |
+| color | `variable` | one color per variable, shared by both lanes of a pair |
 | dash pattern *within* the test side | `source` | a second model takes `:`, a third `-.` |
 | marker | `depth` | drawn only when depth actually varies, on ~20 samples per line |
 
 `role` beats everything: model-versus-model gives the baseline solid and the candidate
 dashed, and swapping which is the `reference` swaps the two.
 
-**One source, no comparison.** `osk.field(...).plot()` draws the same family when a
+**One source, no comparison.** `om.field(...).plot()` draws the same family when a
 `select` narrows both horizontal axes to one position — one line, role `"value"`
 since there is no reference to win against, drawn solid:
 
 ```python
-osk.field("run_new", "temperature", select={"lon": -144.25, "lat": 50.0}).plot()
+om.field("run_new", "temperature", select={"lon": -144.25, "lat": 50.0}).plot()
 ```
 
-Colour still comes from `variable`; there is no statistics box (nothing to score
+Color still comes from `variable`; there is no statistics box (nothing to score
 against) and `residual=True` is refused with a clear error rather than silently
 drawing nothing, for the same reason.
 
@@ -1886,14 +1890,14 @@ away too (`aggregate={"time": {"groupby": "month", "reduce": "mean"}, "Z": "mean
 leaves one line with `month` (spelled `Jan`..`Dec`) or another `.dt`-accessor groupby
 dim (`year`, `hour`, ...; plain integer axis) standing in place of a real date — see
 the `time_depth` family's own note on this, below, for the mechanism
-(`ocean_skill.operators.time_axis_dim`) and the `groupby: "season"` exception.
+(`ocean_metrics.operators.time_axis_dim`) and the `groupby: "season"` exception.
 
-Pass a list instead of one name and `osk.field` fans it into a `FieldSet` — one
+Pass a list instead of one name and `om.field` fans it into a `FieldSet` — one
 single-source item per variable, pooled into this same figure and following the
 Composition table below exactly as a multi-variable comparison set would:
 
 ```python
-osk.field(
+om.field(
     "run_new", ["temperature", "salinity"],
     select={"lon": -144.25, "lat": 50.0},
 ).plot()                              # 2 variables: one panel, salinity on the
@@ -1902,6 +1906,7 @@ osk.field(
 
 `encode=` moves a channel onto another field, or switches it off:
 
+<!-- docs-check: skip -->
 ```python
 .plot(encode={"linestyle": "depth"})   # dash pattern by depth instead of by source
 .plot(encode={"marker": None})         # no markers, whatever depth does
@@ -1921,10 +1926,10 @@ osk.field(
 together for the two-axis grid above (see [`rows=` and `cols=`
 together](#rows-and-cols-together-a-genuine-two-axis-grid-series-and-profile)).
 
-On a two-variable panel, each y-axis label — and its tick numbers — take the colour of
+On a two-variable panel, each y-axis label — and its tick numbers — take the color of
 the lines drawn against that axis, so the left and right scales stay identifiable
-without reading the units. A single-axis panel keeps the default label colour; so does
-any axis whose lines don't share one colour (`encode={"color": "source"}`, for example).
+without reading the units. A single-axis panel keeps the default label color; so does
+any axis whose lines don't share one color (`encode={"color": "source"}`, for example).
 
 ### `series`-only parameters
 
@@ -1936,25 +1941,25 @@ any axis whose lines don't share one colour (`encode={"color": "source"}`, for e
 | `legend` | `True` | `True`/`False` for the usual auto/off, or `"below"`/`"right"` for one combined key, or a corner name to force every panel's own key there |
 | `line_labels` | `None` | one string per unique legend entry, overriding the auto-derived text; wrong count raises, quoting the current labels to copy |
 | `metrics_labels` | `None` | one string per metrics-box row, figure-wide, overriding its automatic prefix; wrong count raises, quoting the current labels to copy — see [the statistics box](#the-statistics-box) |
-| `colors` | `None` | pin the auto colour cycle to specific values; see [`colors`](#colors-series-profile-and-xy) |
+| `colors` | `None` | pin the auto color cycle to specific values; see [`colors`](#colors-series-profile-and-xy) |
 | `ylim` | `None` | y limits for every panel |
 | `panel_aspect` | `2.6` | width/height of a panel; a line panel has no data aspect to read, unlike a map |
-| `ncols` | `None` | wrap the panels into this many columns, row-major, instead of the default single row/column; see [`ncols`/`nrows` on `series` and `profile`](#ncolsnrows-on-series-and-profile) |
+| `ncols` | `None` | wrap the panels into this many columns, row-major, instead of the default single row/column; see [`ncols`/`nrows` on `series` and `profile`](#ncolsnrows-on-series-profile-and-time_depth_grid) |
 | `nrows` | `None` | a bound on rows, deriving `ncols` from it instead — the row count actually drawn is whatever `ncols` needs |
 | `sharex` | `True` | every panel reads the same time range; see [`sharex`/`sharey`](#sharex--sharey-series-profile-and-xy) |
 | `sharey` | `False` | every panel keeps its own value range; refused with `residual=True` |
 | `wspace` | `None` | tighten/loosen the gap between panels (static only); see [`wspace`/`hspace`](#wspace--hspace-series-profile-and-xy-static-only) |
 | `hspace` | `None` | as `wspace`, the vertical gap |
-| `highlight` | `None` | shade labelled stretches of the time axis behind the lines — `"seasons"`, `{"seasons": [...]}`, or a `{label: spec}` dict; see [`highlight`](#highlight-series) |
+| `highlight` | `None` | shade labeled stretches of the time axis behind the lines — `"seasons"`, `{"seasons": [...]}`, or a `{label: spec}` dict; see [`highlight`](#highlight-series) |
 
 ### `highlight` (series)
 
-Shades labelled stretches of the time axis behind the lines, in both renderers. Colour
-already means *variable* on this family, so the bands are light grey (two alternating
-greys by order, translucent so lines stay legible); a spec's `"color"` overrides.
+Shades labeled stretches of the time axis behind the lines, in both renderers. Color
+already means *variable* on this family, so the bands are light gray (two alternating
+grays by order, translucent so lines stay legible); a spec's `"color"` overrides.
 
 ```python
-avg.plot(highlight="seasons")                           # DJF / MAM / JJA / SON, labelled
+avg.plot(highlight="seasons")                           # DJF / MAM / JJA / SON, labeled
 avg.plot(highlight={"seasons": ["AMJ", "JAS", "ON"]})   # your own seasons
 avg.plot(highlight={"spring": {"season": "AMJ"}, "fall": {"months": [10, 11]}})
 avg.plot(highlight={"bloom": slice("2024-05-01", "2024-06-15"), "storm": "2024-09"})
@@ -1964,11 +1969,11 @@ avg.plot(highlight={"bloom": {"time": slice("2024-05", "2024-06"), "color": "#cf
 A spec is either anything `select={"time": ...}` accepts (a partial date, a `slice`, a
 `{"min", "max"}` dict, a list — selecting exactly what `select` would), or
 `{"season": "AMJ"}` / `{"months": [4, 5, 6]}`, which repeat every year (DJF wraps the
-year end, and a record spanning two winters draws two bands, both labelled). A dict may
+year end, and a record spanning two winters draws two bands, both labeled). A dict may
 also carry `"time"` instead of the bare form, plus `"color"`; any other key raises. The
 `"seasons"` shorthands refuse seasons that share a month; hand-written highlights may
 overlap and simply stack. Each band's edges fall *halfway* between a selected point and
-its unselected neighbour (half a step beyond the ends of the record), so monthly means
+its unselected neighbor (half a step beyond the ends of the record), so monthly means
 stamped on the 1st sit inside their band, not on its edge. Needs a real date axis (a
 `groupby` climatology is refused), and a highlight that selects none of a panel's
 points is skipped with one warning. Labels sit above the top row of panels in the static
@@ -1991,7 +1996,7 @@ count raises a copy-pasteable `ValueError` listing the current auto labels, the 
 ### `line_kwargs`
 
 Anything [`Axes.plot`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.plot.html)
-takes, applied to every line — `linewidth`, `alpha`, `zorder`. Colour and line style come
+takes, applied to every line — `linewidth`, `alpha`, `zorder`. Color and line style come
 from the policy above and are not overridable here (use `encode=`).
 
 ### `legend_kwargs`
@@ -2001,8 +2006,8 @@ takes except `loc`, which the layout chooses so the key cannot land on the stati
 
 ### Static versus interactive
 
-Both renderers draw the same lines, colours, dash patterns, titles, axis labels, axis
-label colours and key *entries*. Two differences, both deliberate:
+Both renderers draw the same lines, colors, dash patterns, titles, axis labels, axis
+label colors and key *entries*. Two differences, both deliberate:
 
 * **Where the key goes.** When every panel shares one set of entries, the static renderer
   draws a single key below the figure; bokeh has no figure-level legend, so it always
@@ -2020,17 +2025,17 @@ leaves depth standing, with no time axis surviving alongside it, draws value on 
 and depth on y instead of value against time.
 
 ```python
-osk.compare(reference="whots_temp", test="run_new", variables=["temperature"],
+om.compare(reference="whots_temp", test="run_new", variables=["temperature"],
             select={"depth": [0, 10, 25, 50, 100], "time": "2013-06-15"},
             over="Z").plot()
 ```
 
-**One source, no comparison.** `osk.field(...).plot()` draws the same family for a
+**One source, no comparison.** `om.field(...).plot()` draws the same family for a
 single cast — one line, role `"value"`, drawn solid — the same reduction the
 `series` family follows at one place through time:
 
 ```python
-osk.field("run_new", "temperature",
+om.field("run_new", "temperature",
           select={"lon": -144.25, "lat": 50.0, "time": "2013-06-15",
                   "depth": "column"}).plot()
 ```
@@ -2044,7 +2049,7 @@ profile's own `LineSpec.depth` is always `None`.
 | Channel | Default field | Notes |
 |---|---|---|
 | line style | **role** (not a field) | `reference` solid, `test` dashed — always |
-| colour | `variable` | one colour per variable, shared by both lanes of a pair |
+| color | `variable` | one color per variable, shared by both lanes of a pair |
 | dash pattern *within* the test side | `source` | a second model takes `:`, a third `-.` |
 | marker | `time` | drawn only when a cast's own instant actually varies |
 
@@ -2074,9 +2079,9 @@ line per value instead of a panel of its own.** `aggregate={"time": {"groupby":
 surviving; `{"groupby": "month", ...}` does the same for `month`, but only once an
 explicit `select={"month": [...]}` (or a single `select={"month": 4}`, no fan
 needed) turns off "month is time" — see the `time_depth`/`series` families' own
-notes on that, above. Either way `ocean_skill.plot.profile.fan_season` splits the
+notes on that, above. Either way `ocean_metrics.plot.profile.fan_season` splits the
 surviving axis into one item per value, in order (calendar order for a season,
-the order the caller named for a month list); colour switches to `season`/`month`
+the order the caller named for a month list); color switches to `season`/`month`
 by default (whichever is present) when more than one value is on the panel and
 there is no `secondary_x` twin, and `rows="season"`/`"month"` (or `cols=`) facets
 on it explicitly instead of overlaying.
@@ -2093,9 +2098,9 @@ box-zoom (which acts on the bottom axis only) does not stretch or shear the
 twin along with it.
 
 On a two-variable panel, each x-axis label — and its tick numbers — take the
-colour of the lines drawn against that axis, exactly as `series` colours a
-twin's y-axis labels. A single-axis panel keeps the default label colour; so
-does any axis whose lines don't share one colour (`encode={"color": "source"}`,
+color of the lines drawn against that axis, exactly as `series` colors a
+twin's y-axis labels. A single-axis panel keeps the default label color; so
+does any axis whose lines don't share one color (`encode={"color": "source"}`,
 for example).
 
 ### Axis conventions
@@ -2104,9 +2109,9 @@ for example).
   sample at the bottom — the same convention `section` uses, and every other
   depth label in this package (`facet_labels`' own `abs()`). A `sigma0` profile
   (an isopycnal comparison) inverts the same way: denser water at the bottom.
-* **x is the compared value**, labelled the same way `series`' own y-axis is
+* **x is the compared value**, labeled the same way `series`' own y-axis is
   (`"temperature [degC]"`).
-* **`ylim=(shallow, deep)`** is always read in positive-down metres — `(0, 200)`,
+* **`ylim=(shallow, deep)`** is always read in positive-down meters — `(0, 200)`,
   not axis order — since the axis is inverted regardless of what is passed.
 
 ### `profile`-only parameters
@@ -2122,11 +2127,11 @@ for example).
 | `metrics_labels` | `None` | one string per metrics-box row, figure-wide, overriding its automatic prefix; wrong count raises, quoting the current labels to copy — matches `series` exactly, see [the statistics box](#the-statistics-box) |
 | `band_legend` | `False` | give each line's mean±spread envelope its own legend entry, `f"{label} spread"`; off by default. `series` has no equivalent -- it carries the same `spread` plumbing but draws no band yet |
 | `titles` | `None` | one string per panel, overriding the auto-derived title; see [`titles`](#titles-profile-and-xy) |
-| `colors` | `None` | pin the auto colour cycle to specific values; see [`colors`](#colors-series-profile-and-xy) |
+| `colors` | `None` | pin the auto color cycle to specific values; see [`colors`](#colors-series-profile-and-xy) |
 | `xlim` | `None` | value-axis limits; bounds only the bottom (primary) axis when `secondary_x` merges a second variable in |
-| `ylim` | `None` | depth limits, `(shallow, deep)` in positive-down metres |
+| `ylim` | `None` | depth limits, `(shallow, deep)` in positive-down meters |
 | `panel_aspect` | `0.62` | height/width ratio the figure solves for — portrait, since a water column reads top-to-bottom; does **not** set panel width, see [`wspace`/`hspace`](#wspace--hspace-series-profile-and-xy-static-only) |
-| `ncols` | `None` | wrap the panels into this many columns, row-major, instead of the default single row/column; see [`ncols`/`nrows` on `series` and `profile`](#ncolsnrows-on-series-and-profile) |
+| `ncols` | `None` | wrap the panels into this many columns, row-major, instead of the default single row/column; see [`ncols`/`nrows` on `series` and `profile`](#ncolsnrows-on-series-profile-and-time_depth_grid) |
 | `nrows` | `None` | a bound on rows, deriving `ncols` from it instead — the row count actually drawn is whatever `ncols` needs |
 | `sharex` | `False` | every panel keeps its own value range |
 | `sharey` | `True` | every panel reads the same depth range; see [`sharex`/`sharey`](#sharex--sharey-series-profile-and-xy) |
@@ -2146,8 +2151,8 @@ family's own logic.
 
 ### Static versus interactive
 
-Both renderers draw the same lines, colours, dash patterns, titles, axis labels
-and key entries, through the same `ocean_skill.plot.profile.compose` layout —
+Both renderers draw the same lines, colors, dash patterns, titles, axis labels
+and key entries, through the same `ocean_metrics.plot.profile.compose` layout —
 exactly the guarantee `series` makes. The depth axis reads surface-at-top in both
 by construction: statically via `ax.set_ylim(deep, shallow)`, interactively via
 `ylim=(deep, shallow)` on the bokeh figure (deliberately *not* also
@@ -2159,28 +2164,28 @@ A `secondary_x` panel's top axis is one place the two renderers reach the same
 picture by different means: `ax.twiny()` statically, a bokeh finalize hook
 (`extra_x_ranges` + a `LinearAxis` added `"above"` + `x_range_name` on the
 secondary glyphs) interactively — the same technique `series`' own twin-axis
-label colouring already uses to reach into a rendered bokeh figure.
+label coloring already uses to reach into a rendered bokeh figure.
 
 ## The `XY` family (and `TS`)
 
 One variable against another, one panel per region: a T-S diagram, nitrate against
-phosphate, alkalinity against salinity. `osk.XY(members, x=, y=)` is the general form and
-`osk.TS(members)` the preset with salinity on x and temperature on y, which also draws
+phosphate, alkalinity against salinity. `om.XY(members, x=, y=)` is the general form and
+`om.TS(members)` the preset with salinity on x and temperature on y, which also draws
 density (σ₀) contours by default. A *member* is one data source — a label holding the
-ordinary `osk.field(...)` results that carry the two variables. Nothing is read until
+ordinary `om.field(...)` results that carry the two variables. Nothing is read until
 `.plot()`, so building an `XY` costs nothing.
 
 ```python
 box = {"lon": {"min": 155.24, "max": 156.33}, "lat": {"min": 20.51, "max": 21.60}}
 TS_VARS = ["temperature", "salinity"]
 
-roms = osk.field("all_the_rest", TS_VARS, select=box)                 # dots
-woa = osk.field(["woa23_temperature_annual", "woa23_salinity_annual"], TS_VARS,
+roms = om.field("all_the_rest", TS_VARS, select=box)                 # dots
+woa = om.field(["woa23_temperature_annual", "woa23_salinity_annual"], TS_VARS,
                 select={"lon": 155.79, "lat": 21.05})                  # a profile: a line
-glorys = osk.field("glorys_climatology_timeseries", TS_VARS, select=box,
+glorys = om.field("glorys_climatology_timeseries", TS_VARS, select=box,
                    aggregate={"time": "mean", "lon": "mean", "lat": "mean"})  # a line
 
-osk.TS({"ROMS": roms, "WOA23": woa, "GLORYS12": glorys}).plot(
+om.TS({"ROMS": roms, "WOA23": woa, "GLORYS12": glorys}).plot(
     title="North West Pacific water masses")
 ```
 
@@ -2200,10 +2205,10 @@ regions = {name: {"lon": {"min": lon[0], "max": lon[1]},
                   "lat": {"min": lat[0], "max": lat[1]}}
            for name, (lon, lat) in PACIFIC.items()}
 
-ts = osk.TS({"ROMS": osk.field("all_the_rest", TS_VARS),
-             "WOA23": osk.field(["woa23_temperature_annual", "woa23_salinity_annual"],
+ts = om.TS({"ROMS": om.field("all_the_rest", TS_VARS),
+             "WOA23": om.field(["woa23_temperature_annual", "woa23_salinity_annual"],
                                 TS_VARS),
-             "GLORYS12": osk.field("glorys_climatology_timeseries", TS_VARS,
+             "GLORYS12": om.field("glorys_climatology_timeseries", TS_VARS,
                                    aggregate={"time": "mean", "lon": "mean",
                                               "lat": "mean"})},
             regions=regions, at_center=["WOA23"])
@@ -2216,7 +2221,7 @@ Any other pair works the same way — only `density=` is specific to salinity an
 temperature:
 
 ```python
-osk.XY({"ROMS": osk.field("all_the_rest", ["nitrate", "phosphate"], select=box)},
+om.XY({"ROMS": om.field("all_the_rest", ["nitrate", "phosphate"], select=box)},
        x="phosphate", y="nitrate").plot(color_by="depth")
 ```
 
@@ -2239,12 +2244,12 @@ Dots are drawn at `marker_size` (the scatter `s`, in points squared; default `2.
 `alpha` (default `0.5`), without an outline and rasterized in a PDF, so a dense cloud
 reads as a density rather than a blot.
 
-### Colour
+### Color
 
 * **The first dots member is black**, so a dense model cloud is the dark body of the plot
   and the thinner lines stand out against it.
-* **Every other member takes the next colour of the usual cycle**, counting from the
-  first, in member order. Pinning one member's colour does not shift its neighbours'.
+* **Every other member takes the next color of the usual cycle**, counting from the
+  first, in member order. Pinning one member's color does not shift its neighbors'.
 * **Dots change marker only when there are several dots members** (a lone cloud gains
   nothing from a symbol); a line has none.
 
@@ -2256,25 +2261,25 @@ not have raises, listing the ones it has:
 ts.plot(colors={"ROMS": "black", "WOA23": "tab:red", "GLORYS12": "tab:blue"})
 ```
 
-### `color_by` — colour the cloud by depth or time
+### `color_by` — color the cloud by depth or time
 
-`color_by="depth"` or `"time"` colours the **dots** (never the lines) instead of drawing
-them black, from each point's own depth or time. Every panel shares **one colour scale
-and one colour bar** for the figure, so a colour means the same thing everywhere; the bar
+`color_by="depth"` or `"time"` colors the **dots** (never the lines) instead of drawing
+them black, from each point's own depth or time. Every panel shares **one color scale
+and one color bar** for the figure, so a color means the same thing everywhere; the bar
 reads surface-at-top for depth and in dates for time.
 
 | Parameter | Default | Effect |
 |---|---|---|
 | `cmap` | the package's bathymetry map (`deep`) for depth, `viridis` for time | any matplotlib colormap name or object |
-| `vmin`, `vmax` | `None` | pin either end of the scale: metres for depth, a date for time; `None` takes that end from the data |
-| `colorbar` | `True` | `False` keeps the colours and drops the bar |
+| `vmin`, `vmax` | `None` | pin either end of the scale: meters for depth, a date for time; `None` takes that end from the data |
+| `colorbar` | `True` | `False` keeps the colors and drops the bar |
 
 Use `vmin`/`vmax` when the deep ocean would otherwise take over the scale: a T-S cloud
 down to 5500 m gives the upper ocean a sliver of the map, and `vmin=0, vmax=1500` spends
-all of it on the top 1500 m. A point beyond a pinned end is drawn in that end's colour,
+all of it on the top 1500 m. A point beyond a pinned end is drawn in that end's color,
 never dropped, and the bar says so — statically a triangle on that end (the bottom for
-depth, which reads surface-at-top), interactively a tick labelled `≥ 1500` or `≤ 3`, as
-for [any other clipped bar](#clipped-colourbar-ends). Nothing is marked on a bar the pins
+depth, which reads surface-at-top), interactively a tick labeled `≥ 1500` or `≤ 3`, as
+for [any other clipped bar](#clipped-colorbar-ends). Nothing is marked on a bar the pins
 leave whole. For time, give the ends as dates — a string such as `"2012-06-01"`, a
 `datetime`, `numpy.datetime64` or `pandas.Timestamp`; a bare number is refused, since it
 could be any unit. They need `color_by`, and ends that leave no interval (`vmin` not
@@ -2286,10 +2291,10 @@ ts.plot(color_by="time", vmin="2012-03-01", vmax="2012-09-01")
 ```
 
 A member that carries no such array (a source with no depth coordinate, say) warns and
-stays a solid colour. Depth comes from the member's own vertical coordinate. **After a time
+stays a solid color. Depth comes from the member's own vertical coordinate. **After a time
 average on a ROMS member it is rebuilt from the cell thicknesses**, which are all the
 average keeps, assuming a flat sea surface (zeta = 0) and s-levels ordered bottom to
-top — approximate by that much, but enough to colour by or to order a profile with, and not
+top — approximate by that much, but enough to color by or to order a profile with, and not
 the instantaneous depth of the cell. It also feeds the interactive hover readout.
 
 ### `regions=`, `at_center=` and `ncols`
@@ -2305,9 +2310,9 @@ it; a member with neither is refused rather than loading its whole domain, every
 and time step. The panel is then titled by the place instead.
 
 `at_center=["WOA23"]` samples the listed members at the **nearest cell to each region's
-centre** instead of cropping to its box (and drops any horizontal mean from their
+center** instead of cropping to its box (and drops any horizontal mean from their
 `aggregate`, since a single cell has nothing to average). It exists for a source whose
-grid is coarser than the box: a 1° climatology has no cell centre inside some ~100 km
+grid is coarser than the box: a 1° climatology has no cell center inside some ~100 km
 boxes — two of the six above — and cropping then selects nothing. It needs `regions=`.
 
 `ncols`/`nrows` arrange the panels; the default is one row of up to three panels, then
@@ -2328,25 +2333,25 @@ ts.plot(annotations={"North West Pacific": {"STSW": (34.8, 28.0), "PDW": (34.8, 
 The second form needs regions to key on (it is refused for a plot with none), puts each
 region's labels on its own panel — a region with no entry gets none — and warns, listing
 the real panel names, on a key that is not one. Each value is an `(x, y)` pair in the
-axes' own units; the text is **centred** on it and may contain `\n`. `annot_kwargs`
+axes' own units; the text is **centered** on it and may contain `\n`. `annot_kwargs`
 (`Axes.text` keywords: `color`, `fontsize`, `ha`, ...) styles it. The automatic limits are
 widened to hold every position, so a label placed outside the data is not clipped.
 
 Annotations cannot be automatic: where a water mass is named is a judgement made on the
 picture, so place them by hand from a first render and adjust. The positions for the six
 panels above are the `annotations:` block of the `TS:` page in
-`ocean_skill/suites/templates/final-report.yaml`.
+`ocean_metrics/suites/templates/final-report.yaml`.
 
 ### `density=` — σ₀ contours
 
-`TS` draws them by default; `XY` does not. `density=True` draws grey contours of
+`TS` draws them by default; `XY` does not. `density=True` draws gray contours of
 potential density anomaly at automatic levels (a step of 1, 0.5 or 0.25 kg m⁻³, giving 6
 to 14 lines), an **int** asks for about that many lines, a **list** gives the levels
 outright, and `False` draws none.
 
 They are computed with [`gsw`](https://teos-10.github.io/GSW-Python/) (TEOS-10), an
 optional dependency imported only here — without it, `density=` raises with the install
-line. Practical salinity becomes absolute salinity at the panel's own centre, σ₀ is
+line. Practical salinity becomes absolute salinity at the panel's own center, σ₀ is
 referenced to the surface, and **every temperature is treated as potential**, whatever
 the data's own definition (see the warning below). Salinity may be on either axis, but
 `density=` is **valid only when one axis is salinity and the other temperature**: for any
@@ -2364,7 +2369,7 @@ Each is a warning, not a note drawn on the figure, and nothing is converted:
   below, and sit in the same column of a catalog. The warning names both. Which one is
   right for a comparison is your call; `density=` treats both as potential.
 * **Members disagree on units.** The axis label then states none.
-* **More than two million points in a panel** (`ocean_skill.plot.xy.POINT_CAP`). It
+* **More than two million points in a panel** (`ocean_metrics.plot.xy.POINT_CAP`). It
   still draws, slowly — and the interactive renderer, which ships every point to the
   browser, may not manage it. Nothing is thinned for you, since silently dropping model
   cells would change what the figure shows: narrow the region, or select or aggregate
@@ -2379,11 +2384,11 @@ Each is a warning, not a note drawn on the figure, and nothing is converted:
 | `titles` | `None` | one string per panel, overriding the region names; see [`titles`](#titles-profile-and-xy) |
 | `annotations` | `None` | text at data positions, on every panel or per region; see above |
 | `density` | `False` (`True` for `TS`) | σ₀ contours: `True`, a line count, or a list of levels; salinity/temperature only |
-| `color_by` | `None` | `"depth"` or `"time"`: colour the dots on one shared scale |
+| `color_by` | `None` | `"depth"` or `"time"`: color the dots on one shared scale |
 | `cmap` | `None` | the colormap for `color_by` |
-| `vmin`, `vmax` | `None` | pin either end of the `color_by` scale (metres, or dates for time); see above |
-| `colorbar` | `True` | `False` colours the dots without a bar |
-| `colors` | `None` | pin member colours; see [`colors`](#colors-series-profile-and-xy) |
+| `vmin`, `vmax` | `None` | pin either end of the `color_by` scale (meters, or dates for time); see above |
+| `colorbar` | `True` | `False` colors the dots without a bar |
+| `colors` | `None` | pin member colors; see [`colors`](#colors-series-profile-and-xy) |
 | `legend` | `True` | `True`/`False` for the usual auto/off, or `"below"`/`"right"` for one combined key, or a corner name to force every panel's own key there |
 | `xlim`, `ylim` | `None` | exact limits for every panel (a `(low, high)` pair); otherwise per panel, from the data and the annotations plus a 2% margin |
 | `sharex`, `sharey` | `False` | every panel reads one range (the union of all); see [`sharex`/`sharey`](#sharex--sharey-series-profile-and-xy) |
@@ -2398,9 +2403,9 @@ The styling dicts (static only) merge onto their defaults like everywhere else:
 `title_kwargs`, `tick_label_kwargs` and `suptitle_kwargs` as in the rest of this
 reference; `legend_kwargs` is `Axes.legend` for a panel's own key (not `loc`, which the
 layout chooses to stay clear of the data); `line_kwargs` is `Axes.plot` for every line
-(`linewidth`, `alpha`, ...; the colour comes from the member); `annot_kwargs` is
+(`linewidth`, `alpha`, ...; the color comes from the member); `annot_kwargs` is
 `Axes.text` for the annotations; and `colorbar_kwargs` styles the `color_by` bar like any
-other colour bar (see [`colorbar_kwargs`](#colorbar_kwargs)).
+other color bar (see [`colorbar_kwargs`](#colorbar_kwargs)).
 
 An unknown keyword raises a `TypeError` naming `XY.plot()` and listing the options it
 takes; one that is a nested key a level too high (`label_size`, which belongs inside
@@ -2408,7 +2413,7 @@ takes; one that is a nested key a level too high (`label_size`, which belongs in
 
 ### Static versus interactive
 
-Both renderers draw from one layout, `ocean_skill.plot.xy.compose`, so the colours,
+Both renderers draw from one layout, `ocean_metrics.plot.xy.compose`, so the colors,
 markers, panels, titles, axis labels, limits, legend rows, `color_by` scale (point by
 point), contour levels and annotation positions cannot disagree — a test holds them to
 it. What differs is the drawing, all of it deliberate:
@@ -2416,13 +2421,13 @@ it. What differs is the drawing, all of it deliberate:
 * **No contour labels interactively.** Bokeh cannot print a value along a line; hover a
   contour to read its σ₀ instead. The lines are the same ones (the same `contourpy`
   generator on the same grid and levels).
-* **The colour bar.** Statically one figure-level bar spans the panels. A bokeh `Layout`
+* **The color bar.** Statically one figure-level bar spans the panels. A bokeh `Layout`
   has no shared bar, so the interactive bar belongs to one panel — the last in the first
   row, which is therefore a little wider. The scale is shared by every panel either way,
   surface-at-top for depth (on bokeh's bars, whose low end sits at the bottom, by
-  reversing the colour range and the palette together: a value keeps its colour).
+  reversing the color range and the palette together: a value keeps its color).
   A pinned `vmin`/`vmax` that cuts off dots is a triangle on the static bar and a tick
-  labelled `≥ 1500` (`≥ 2012-06-01`) on the interactive one, on the same ends in both.
+  labeled `≥ 1500` (`≥ 2012-06-01`) on the interactive one, on the same ends in both.
 * **The key.** When every panel has the same members the static figure draws one
   combined key below it; bokeh has no figure-level legend, so each panel carries its own,
   in the corner `compose` found emptiest. `legend="below"`/`"right"` push each panel's
@@ -2434,7 +2439,7 @@ it. What differs is the drawing, all of it deliberate:
   values and the depth of a line.
 * **Annotations.** An interactive label lives in data coordinates, so it pans and zooms
   with the data, is clipped by the frame, and a multi-line one is left-aligned within its
-  block (statically each line is centred, and a label may overhang the axes).
+  block (statically each line is centered, and a label may overhang the axes).
 * **Linked axes.** `sharex`/`sharey` open every panel on the same range, but panning one
   does not move the others, as for `profile` (see its "Static versus interactive" above).
 * **Size.** Interactive panels share a 900 px row among the columns (a lone panel is
@@ -2453,7 +2458,7 @@ than a map. It is a plain `isel` along a named grid dimension, so it is exact an
 needs no interpolation:
 
 ```python
-osk.field("run_new", "temperature",
+om.field("run_new", "temperature",
           select={"transect": {"xi_rho": 30}, "time": "2012-06"},
           aggregate={"time": "mean"}).plot()
 ```
@@ -2463,21 +2468,21 @@ most exact reading, since nothing is interpolated. Give `depth` a list of fixed
 levels to interpolate onto instead (the same `roms.to_depth` a map row uses):
 
 ```python
-osk.field("run_new", "temperature",
+om.field("run_new", "temperature",
           select={"transect": {"eta_rho": 12}, "depth": [0, 50, 100, 200]}).plot()
 ```
 
 **Arbitrary paths** — waypoints, or a fixed lon/lat line — sample the grid instead
-of indexing it, by nearest-neighbour (default) or bilinear interpolation:
+of indexing it, by nearest-neighbor (default) or bilinear interpolation:
 
 ```python
-osk.field("run_new", "temperature",
+om.field("run_new", "temperature",
           select={"transect": {"waypoints": [[-96.0, 24.0], [-94.0, 26.0], [-92.0, 28.0]]},
                   "depth": [0, 50, 100, 200]},
           aggregate={"time": "mean"}).plot()
 
-osk.field("run_new", "temperature", select={"transect": {"lon": -94.5}}).plot()
-osk.field("run_new", "temperature",
+om.field("run_new", "temperature", select={"transect": {"lon": -94.5}}).plot()
+om.field("run_new", "temperature",
           select={"transect": {"lat": 25.0, "lon": {"min": -96, "max": -93}}}).plot()
 ```
 
@@ -2490,10 +2495,10 @@ the same trim either sampling method gives, so switching `method="nearest"` to
 crossings (the `pac_dt_ramp`-style 77°E–316°E domain) are handled the same way
 every other longitude-aware function in this package is.
 
-For an interactive alternative to typing waypoints by hand, `osk.pick_path(source)`
+For an interactive alternative to typing waypoints by hand, `om.pick_path(source)`
 opens a click-to-add-waypoints map in a live notebook — see its own docstring.
 
-Matching a section against a gridded dataset (`osk.compare`, not just `osk.field`)
+Matching a section against a gridded dataset (`om.compare`, not just `om.field`)
 draws through the `section_row` family instead — see below.
 
 ### Windowed grid-aligned transects
@@ -2502,7 +2507,7 @@ A grid-aligned transect can also be windowed to a stretch of the surviving axis
 rather than the whole line — `center`/`half_width` (grid cells on either side):
 
 ```python
-osk.field("run_new", "temperature",
+om.field("run_new", "temperature",
           select={"transect": {"xi_rho": 30, "center": 40, "half_width": 15}}).plot()
 ```
 
@@ -2510,7 +2515,7 @@ Or centered on a lon/lat point instead of a raw index — both the fixed index a
 the window's center are resolved from one nearest-cell lookup, at prepare time:
 
 ```python
-osk.field("run_new", "temperature",
+om.field("run_new", "temperature",
           select={"transect": {"xi_rho": {"lon": -94.0, "lat": 26.0}},
                   "half_width": 10}).plot()
 ```
@@ -2524,7 +2529,7 @@ A lon/lat box with one horizontal axis averaged away is a section too: the other
 horizontal axis and depth are left standing.
 
 ```python
-osk.field("woa23_temperature_annual", "temp",
+om.field("woa23_temperature_annual", "temp",
           select={"lon": {"min": 180, "max": 200}, "lat": {"min": -30, "max": 30}},
           aggregate={"time": "mean", "lon": "mean"}).plot()
 ```
@@ -2544,18 +2549,18 @@ osk.field("woa23_temperature_annual", "temp",
 ### Several sections, one figure
 
 A `FieldSet` whose members are all sections draws one panel per member, stacked
-down the page. Build it with `osk.plot([...])`, or with a `{label: field}` dict to
-name the panels, or with `osk.FieldSet([...])`:
+down the page. Build it with `om.plot([...])`, or with a `{label: field}` dict to
+name the panels, or with `om.FieldSet([...])`:
 
 ```python
-osk.plot({"Eq": eq, "180-160": b180, "160-120": b160})
+om.plot({"Eq": eq, "180-160": b180, "160-120": b160})
 ```
 
 - **Panels keep their own x axis** (km, longitude or latitude as each path suggests;
   degrees for a slab). `section_x=` applies to every panel alike.
 - **Panel titles** are `label — path note`, and the shared variable and depth go in
   the suptitle.
-- **Colour scale:** one shared scale and colorbar when every member has the same
+- **Color scale:** one shared scale and colorbar when every member has the same
   variable, units and statistic, otherwise one per panel. `shared_limits=True`,
   `False`, `"variable"` or `"source"` overrides it, and so do `vmin`/`vmax`.
 - **Layout:** `ncols=`/`nrows=` wrap the stack, and `rows=`/`cols=` (`"variable"` or
@@ -2572,30 +2577,30 @@ renderers, on a single section, a stacked set, and comparison rows. `contours=` 
 draws on maps (see below); `mark="contourf"` is a section option.
 
 ```python
-po4 = [osk.field("woa23_phosphate_annual", "phosphate", select=s, aggregate=a)
+po4 = [om.field("woa23_phosphate_annual", "phosphate", select=s, aggregate=a)
        for s, a in panels]
-temp = [osk.field("woa23_temperature_annual", "temperature", select=s, aggregate=a)
+temp = [om.field("woa23_temperature_annual", "temperature", select=s, aggregate=a)
         for s, a in panels]
-osk.plot(po4, contours=temp, mark="contourf", contour_levels=[10, 15, 20, 25], ncols=3)
+om.plot(po4, contours=temp, mark="contourf", contour_levels=[10, 15, 20, 25], ncols=3)
 ```
 
 - **`mark="contourf"`** fills the panel with smooth filled bands instead of cells.
   - The band edges are round numbers, about 50 of them by default (0.05 apart on a
-    0–3 bar), so every colourbar tick sits on a band edge.
+    0–3 bar), so every colorbar tick sits on a band edge.
   - **`fill_levels=`** changes the number of bands (an int) or sets the edges outright
     (a list).
   - A comparison's difference panel is filled the same way. It keeps a band count,
     but not a list of edges, which is in the variable's units, not the difference's.
   - Filled contours leave up to half a cell bare next to missing data, such as the
-    seafloor, where the grey background shows through.
+    seafloor, where the gray background shows through.
   - A finer `select` depth list draws smoother bands.
-- **`contours=`** draws black, labelled contour lines of a second variable over the
+- **`contours=`** draws black, labeled contour lines of a second variable over the
   fill.
   - Pass an object of the same shape as the one plotted, built the same way (same
     source, `select` and `aggregate`) so it sits on the same section grid:
     - a `Field` for a `Field`;
     - a `FieldSet` or list for a set, paired by position;
-    - for `osk.plot`, a list or `{label: ...}` dict shaped like its items.
+    - for `om.plot`, a list or `{label: ...}` dict shaped like its items.
   - Over a comparison, the overlay comparison's test lines go on the test panel and
     its reference lines on the reference panel. The difference panel gets none.
   - A section's overlay on a different grid is refused, naming the axis that differs.
@@ -2603,7 +2608,7 @@ osk.plot(po4, contours=temp, mark="contourf", contour_levels=[10, 15, 20, 25], n
   - `contours=True` draws the plotted object's own lines: its test lines over its
     test panel and its reference lines over its reference panel, for a comparison.
     `contours=False` or `None` draws none. This works on a `Field`, `FieldSet`,
-    `Comparison`, `ComparisonSet` and `osk.plot`, for sections and maps alike.
+    `Comparison`, `ComparisonSet` and `om.plot`, for sections and maps alike.
 - **`contour_levels=`** picks the lines: `True` (the default) for about six round
   values, an int for about that many, or a list. The levels are chosen once for the
   whole figure, so every panel shows the same isotherms.
@@ -2613,7 +2618,7 @@ osk.plot(po4, contours=temp, mark="contourf", contour_levels=[10, 15, 20, 25], n
   - `labels=False` to drop the labels.
   
   Statically, any other `ax.contour` keyword works too. The interactive renderer
-  honours a single colour, a scalar width and the named line styles, and warns for
+  honors a single color, a scalar width and the named line styles, and warns for
   the rest. Interactively, hovering a line shows its value, such as `temperature 15 °C`.
 
 ### Contour lines over maps (`contours=`)
@@ -2624,12 +2629,12 @@ OMZ-thickness map. The overlay is built like the map (same source, `select` and
 different depth range:
 
 ```python
-omz = osk.field(
+omz = om.field(
     "pacmed_roms",
     {"calculate": "thickness", "variable": "oxygen", "below": 50},
     select={"time": "2012-06"},
 )
-o2_mean = osk.field(
+o2_mean = om.field(
     "pacmed_roms", "oxygen",
     select={"time": "2012-06", "depth": {"min": 200, "max": 500}},
     aggregate={"depth": "mean"},
@@ -2639,7 +2644,7 @@ omz.plot(contours=o2_mean, contour_levels=[5, 20, 60], contour_kwargs={"colors":
 
 - **Which shapes take lines:** a single map (`Field`), a set of maps (`FieldSet`), a
   comparison row (`test | reference | difference`) and a stack of them (`ComparisonSet`,
-  `osk.plot`). Movies, skill maps and depth-time panels draw none and refuse
+  `om.plot`). Movies, skill maps and depth-time panels draw none and refuse
   `contours=`.
 - **Pairing:** the same rules as for sections.
   - A `FieldSet` or list pairs by position.
@@ -2669,7 +2674,7 @@ A comparison section stacked from discrete casts
 three of these are on by default, in the static and interactive renderers alike:
 
 ```python
-along = osk.compare(
+along = om.compare(
     reference=[f"ctd_station_HV{n}" for n in [1, 3, 5, 7, 9, 10, 12]],
     test="his", variables=["salinity"],
     select={"transect": {"from": "reference"}, "depth": list(range(0, 36, 2))},
@@ -2703,19 +2708,19 @@ along.plot(mark="contourf", contours=along)
     and `linewidth` style the outline.
   - `Comparison.seafloor()` returns the sampled line itself.
   - With a seafloor drawn, a cell with no data is white -- open water the casts did
-    not reach -- rather than the usual light grey, so the data, the empty water and
+    not reach -- rather than the usual light gray, so the data, the empty water and
     the rock read as three different things.
 - **The fill between casts (`cast_fill=`).**
   - A section built from casts has one column per cast and nothing between them, so
-    on its own a filled contour only colours between two casts down to the
+    on its own a filled contour only colors between two casts down to the
     *shallower* one's bottom, and a deep cast between two shallow ones all but
     disappears.
   - For drawing, the gap between each pair of casts is filled the way hydrographic
-    sections usually are. At a depth both casts reach, the colour blends between
+    sections usually are. At a depth both casts reach, the color blends between
     them. At a depth only one reaches, that cast's value carries halfway to its
-    neighbour and stops. So the bottom of the data steps down to each cast's own
+    neighbor and stops. So the bottom of the data steps down to each cast's own
     deepest value, and nothing is drawn below where a cast measured. With a seafloor
-    drawn, the fill between casts also stops at the rock, so a cast's colour is never
+    drawn, the fill between casts also stops at the rock, so a cast's color is never
     carried over a sill; each cast's own column is kept as measured.
   - Contour lines are drawn on the same filled grid.
   - It changes the picture only; the metrics are computed from the casts
@@ -2730,28 +2735,28 @@ pair), cut both ways:
 
 ```python
 # by grid indices
-osk.field("run_new", "temperature",
+om.field("run_new", "temperature",
           select={"transect": {"cross": {"eta_rho": 40, "xi_rho": 30}}}).plot()
 
 # by a lon/lat point, custom half-width, panels side by side instead of stacked
-osk.field("run_new", "temperature",
+om.field("run_new", "temperature",
           select={"transect": {"cross": {"lon": -94.0, "lat": 26.0}, "half_width": 10}}
           ).plot(orientation="horizontal")
 ```
 
-`osk.field(...)` returns an `ocean_skill.field.Cross` rather than a `Field` — two
+`om.field(...)` returns an `ocean_metrics.field.Cross` rather than a `Field` — two
 independent `Field`s (`.along`, `.across`), one per direction, sharing everything
 else (`variable`/`aggregate`/`label`/`cache`/`qc`/`detide`); each is prepared (and
 cached) on its own, since the two directions share no axis to align onto.
 `Cross.plot()` draws both together: stacked down the page (`orientation="vertical"`,
-the default) or side by side (`"horizontal"`), sharing one colour scale (the same
+the default) or side by side (`"horizontal"`), sharing one color scale (the same
 variable, so the two read as directly comparable), each panel titled by which
 dimension it holds fixed and its own path endpoints. A lon/lat point assumes the
 source's own grid dimensions are named `eta_rho`/`xi_rho` (ROMS's own convention);
 a differently-named curvilinear grid can override that with `"dims": [<dim0>,
 <dim1>]` alongside the point, or use explicit grid indices instead, which are
 name-agnostic. Not yet supported: fanning `cross` over a list of sources/variables,
-or matching one against a gridded reference (`osk.compare`) — call `osk.field()`
+or matching one against a gridded reference (`om.compare`) — call `om.field()`
 once per source/variable, or draw the two directions as separate `section_row`
 comparisons instead.
 
@@ -2761,35 +2766,35 @@ comparisons instead.
   the bottom — matching every other depth label in this package (`facet_labels`'
   own `abs()`).
 * **x is chosen per path (`section_x="auto"`).** A path that runs mostly east-west
-  (an equatorial line) is drawn against its longitude, labelled `longitude` (ticks `160°E`, `180°`, `160°W`);
+  (an equatorial line) is drawn against its longitude, labeled `longitude` (ticks `160°E`, `180°`, `160°W`);
   one that runs mostly north-south, against its latitude, `latitude` (ticks `40°N`); anything
   else — a diagonal, a bend, a path that doubles back — against the distance along
-  the path in kilometres (great-circle, from the sliced grid's own lon/lat),
+  the path in kilometers (great-circle, from the sliced grid's own lon/lat),
   `distance along transect (km)`.
-  * "Mostly" means one direction's span, in kilometres, is at least twice the other's
+  * "Mostly" means one direction's span, in kilometers, is at least twice the other's
     *and* the coordinate only ever rises or only ever falls along the path.
   * It is read from the positions you asked for, not the grid cells they snapped to,
     so a line at `lat=0` is not thrown off by a grid that jitters a cell either way.
   * Longitude is unwrapped across the antimeridian: 170°E to 170°W reads 170 to 190.
-  * `section_x="distance"` forces kilometres whatever the path does;
+  * `section_x="distance"` forces kilometers whatever the path does;
     `section_x="lon"` / `"lat"` force that coordinate and raise if it doubles back.
   * A box-averaged slab always draws its surviving axis in degrees under `"auto"`;
-    `section_x="distance"` gives it kilometres instead. `section_x` works on every
+    `section_x="distance"` gives it kilometers instead. `section_x` works on every
     section figure, static or interactive, including comparison rows and stacks.
 * **Below-bathymetry (or off-domain) cells** carry no data and draw as the same
-  grey a map's land does — the seafloor's shape is visible without singling those
+  gray a map's land does — the seafloor's shape is visible without singling those
   cells out.
 * **Native s-levels** draw with a true, per-column depth (`z_rho`, curved with the
   bathymetry) rather than a flat sigma-level index; a fixed-depth list draws flat
   rows, one per requested depth.
 
-Both conventions are decided once, in `ocean_skill.plot.section.prepare_section`,
+Both conventions are decided once, in `ocean_metrics.plot.section.prepare_section`,
 and read by both renderers — a section cannot look different statically than
 interactively.
 
 ### Static versus interactive
 
-Both draw the same mesh, colour scale and axis conventions. A section has no map to
+Both draw the same mesh, color scale and axis conventions. A section has no map to
 outline or gridline, so `domain`, `gridline_kwargs` and `tick_label_kwargs` are not
 options of `section()` — the static renderer raises naming the reason, the
 interactive one warns and drops. `mark="pcolormesh"` (default) or `"contourf"`,
@@ -2798,19 +2803,19 @@ has no interactive effect, same as every map family).
 
 ## The `time_depth` family (depth against time)
 
-The default figure for a bare `osk.field()` call whose select leaves **both time and
+The default figure for a bare `om.field()` call whose select leaves **both time and
 depth** standing at one place — a `timeSeriesProfile` station's own shape (a
 repeat-visit CTD cast, or a mooring), or any point a model field's select narrowed no
 further than that:
 
 ```python
-osk.field("ctd_station_HV5", "sea_water_temperature").plot()
+om.field("ctd_station_HV5", "sea_water_temperature").plot()
 ```
 
-One panel, colour = value, x = time, y = depth. Naming an explicit list of levels
+One panel, color = value, x = time, y = depth. Naming an explicit list of levels
 (`select={"depth": [0, 50, 100]}`) draws the `series` family instead — one line per
 level — since a named list is asking to tell the levels apart, not to see the whole
-record; a depth band or a bare select both draw `time_depth`. To get the colour
+record; a depth band or a bare select both draw `time_depth`. To get the color
 panel from a listed set of levels anyway (a boundary mean interpolated to fixed
 depths, say), ask for it: `.plot(family="time_depth")` on a `Field` or `FieldSet`, or
 `plot: {family: time_depth}` on a suite `field:` page. A shape with no such place (a
@@ -2819,10 +2824,10 @@ map, a section) refuses by name; `family="series"` asks for the lines the other 
 ### Which mark it draws
 
 `mark` defaults from how ragged the record is
-(`ocean_skill.plot.time_depth.default_mark`): once every all-NaN row and column is
+(`ocean_metrics.plot.time_depth.default_mark`): once every all-NaN row and column is
 trimmed away, a rectangle that is still mostly holes — a bottle station whose casts
 each reach a different subset of the record's own union of levels — draws as
-`mark="scatter"`, one coloured, white-edged marker per real reading. A rectangle with
+`mark="scatter"`, one colored, white-edged marker per real reading. A rectangle with
 few or no holes — a continuously logging mooring at a fixed set of levels, or a model
 column — draws as `mark="pcolormesh"` instead. Pass `mark=` explicitly to override
 either way.
@@ -2832,19 +2837,19 @@ either way.
 * **y is depth, positive down, inverted** — 0 m draws at the top — matching every
   other depth label in this package, and the same convention `section`/`profile`
   use.
-* **x is time**, labelled concisely without a 45° tilt (`_x_axis`).
+* **x is time**, labeled concisely without a 45° tilt (`_x_axis`).
 * Title names the place (`64.3°N 21.8°W`) and the period covered (`2024-04 to
   2025-04`), the same shape `series`'s own single-source title takes.
 
-Both conventions are decided once, in `ocean_skill.plot.time_depth.prepare_time_depth`,
+Both conventions are decided once, in `ocean_metrics.plot.time_depth.prepare_time_depth`,
 and read by both renderers — a `time_depth` panel cannot look different statically
 than interactively.
 
 **A time `groupby` axis draws the same panel with its own dim on x.**
 `aggregate={"time": {"groupby": "month", "reduce": "mean"}}` renames time to `month`
-rather than removing it (`ocean_skill.operators.time_axis_dim`), and `prepare_time_depth`
+rather than removing it (`ocean_metrics.operators.time_axis_dim`), and `prepare_time_depth`
 still recognizes it as the time axis — x reads `month`, spelled `Jan`..`Dec`
-(`ocean_skill.plot.series.groupby_ticks`, the same spelling `facet_labels` gives a month
+(`ocean_metrics.plot.series.groupby_ticks`, the same spelling `facet_labels` gives a month
 facet), and the title reads "by month" instead of a date span. Every other `.dt`-accessor
 groupby (`year`, `hour`, `dayofyear`, ...) draws the same way with its own integer values
 on a plain numeric axis — no calendar spelling, just its own dim name as the label.
@@ -2853,9 +2858,9 @@ one-line-per-season fan (below), whatever attrs the source time coordinate carri
 
 ### Static versus interactive
 
-Both draw the same mark, colour scale and axis conventions — a mesh through
+Both draw the same mark, color scale and axis conventions — a mesh through
 `pcolormesh`/`hvplot.quadmesh`, or scattered points through `ax.scatter`/`hv.Points`
-coloured by value. A `time_depth` panel has no map to outline, so `domain` is not an
+colored by value. A `time_depth` panel has no map to outline, so `domain` is not an
 option of it — the static renderer raises naming the reason, the interactive one
 warns and drops.
 
@@ -2867,8 +2872,8 @@ gets that shape only by accident of the set's own fan order — `rows=`/`cols=` 
 facet the grid on purpose, on `variable` (alias `standard_name`) or `source`:
 
 ```python
-ctdprofiles_all = osk.field(
-    osk.find(catalog="Iceland CTD repeat-visit stations"),
+ctdprofiles_all = om.field(
+    om.find(catalog="Iceland CTD repeat-visit stations"),
     ["temp", "salt", "oxygen", "turbidity", "fluorescence", "par"],
 )
 ctdprofiles_all.sel(variable=["salt", "temp"]).plot(cols="variable")
@@ -2888,7 +2893,7 @@ Combining `rows=`/`cols=` with an explicit `ncols=`/`nrows=` is refused — the 
 already fix the grid's shape. A (station, variable) combination nothing matched draws
 as a hidden blank panel rather than shifting every later cell out of place; two members
 landing in the *same* cell (a duplicate variable at one station) is refused instead,
-there being no second channel — the way a line's colour carries a second source — to
+there being no second channel — the way a line's color carries a second source — to
 overlay them onto.
 
 Titling generalizes the flat, unfaceted rule above (variable, station `label`, place,
@@ -2924,15 +2929,15 @@ nor its depth axis pools both together into one metric, rather than picking one
 to draw and collapsing the other to a single level:
 
 ```python
-osk.compare(
+om.compare(
     reference="hvalfjordur_hv1", test="run_new", variables=["sea_water_temperature"],
 ).plot(renderer="both")
 ```
 
-Three panels, `test | reference | difference`, colour = value, x = time, y = depth
+Three panels, `test | reference | difference`, color = value, x = time, y = depth
 — exactly `section_row`'s own layout, with time substituted for along-path
 distance. `Comparison.family` reads `"time_depth"` — the same name a bare
-`osk.field()`'s own single `time_depth` panel carries above, since both draw the
+`om.field()`'s own single `time_depth` panel carries above, since both draw the
 same *kind* of panel, just a row of three rather than one — and is translated to
 this distinct render family only where a plot is actually built (`.plot()`), the
 same split `section`/`section_row` makes for the analogous single-field-vs-
@@ -2946,7 +2951,7 @@ first (nearest/nearest-mean/auto, the same coarser-wins rule any other kept time
 axis follows), then depth (`depth_method="nearest"` by default, snapping to the
 model's nearest real level; `"interp"` linearly interpolates instead) — composing
 the two existing 1-D matchers rather than inventing a 2-D one
-(`ocean_skill.align._match_time_and_depth`). A `(visit, level)` combination the
+(`ocean_metrics.align._match_time_and_depth`). A `(visit, level)` combination the
 station never actually sampled is simply `NaN` on every lane, the same way a
 ragged record already reads elsewhere in this package; it drops out of the
 pooled metric, not out of the grid.
@@ -2954,7 +2959,7 @@ pooled metric, not out of the grid.
 ### Which mark it draws
 
 `mark` defaults exactly the way `time_depth`'s own panel does
-(`ocean_skill.plot.time_depth.default_mark`), read off the *reference* lane — the
+(`ocean_metrics.plot.time_depth.default_mark`), read off the *reference* lane — the
 ragged, real-visits one — and then applied to all three panels alike, so test,
 reference and difference are never drawn two different ways in the same row.
 `mark="scatter"`/`mark="pcolormesh"` overrides it explicitly, same as `time_depth`.
@@ -2964,8 +2969,8 @@ reference and difference are never drawn two different ways in the same row.
 Exactly `time_depth`'s own: positive-down depth, y-axis inverted, a date-aware x
 axis with no 45° tilt (or a time `groupby`'s own dim, spelled the same way
 `time_depth`'s own note on this, above, describes). Test and reference share one
-colour scale (10th–90th percentile of the pair with `robust=True`); the
-difference panel is diverging and centred on zero; metrics go in the difference
+color scale (10th–90th percentile of the pair with `robust=True`); the
+difference panel is diverging and centered on zero; metrics go in the difference
 panel's corner box (statically) or fold into its title (interactively) —
 precisely as `section_row` draws its own row, just against time and depth
 instead of along-path distance and depth. The title carries any depth/time a
@@ -2982,7 +2987,7 @@ grid — one `test | reference | difference` row per station — the same way mo
 than one `field_row` comparison stacks as `field_grid` (`time_depth_row_grid`/
 `_time_depth_row_grid`; the render family name stays `"time_depth_row"`, the
 renderer itself branches on the item count, mirroring `time_depth`'s own
-single-panel/grid switch). Each row keeps its own colour scales, its own two
+single-panel/grid switch). Each row keeps its own color scales, its own two
 colorbars, and its own column titles from its own `labels` by default;
 `shared_limits=True` puts every row on one shared scale instead — `field_grid`'s
 own convention. A stacked `section_row` works the same way — see
@@ -2999,7 +3004,7 @@ sections instead of maps — `field_row` with `section`'s depth-by-distance axes
 substituted for the map:
 
 ```python
-osk.compare(
+om.compare(
     test="run_new", reference="woa23_nitrate", variables=["nitrate"],
     select={"transect": {"waypoints": [[147.0, 35.0], [175.0, 45.0], [-160.0, 50.0]]},
             "depth": [0, 50, 100, 200, 400, 700, 1000],
@@ -3009,7 +3014,7 @@ osk.compare(
 ```
 
 Every transect form `section` accepts works here too — grid index, waypoints, a
-fixed lon/lat line, resolved `points`, or `osk.pick_path`'s output — and the
+fixed lon/lat line, resolved `points`, or `om.pick_path`'s output — and the
 reference can be another model run just as well as a climatology.
 
 **Both lanes are reduced to columns at the same lon/lat positions along the
@@ -3035,9 +3040,9 @@ follow-up.
 ### Axis conventions and layout
 
 Exactly `section`'s: positive-down depth, y-axis inverted, along-path distance
-in kilometres, below-bathymetry/off-domain cells grey. Test and reference share
-one colour scale (the pair's full range unless `robust=`); the difference panel is
-diverging and centred on zero; metrics go in the difference panel's corner box
+in kilometers, below-bathymetry/off-domain cells gray. Test and reference share
+one color scale (the pair's full range unless `robust=`); the difference panel is
+diverging and centered on zero; metrics go in the difference panel's corner box
 (statically) or fold into its title (interactively) — precisely as `field_row`
 draws a gridded comparison, just against depth and along-path distance rather
 than longitude and latitude. The title carries the depth list, time and the
@@ -3051,12 +3056,12 @@ further axis to score over).
 ### Several section comparisons, one figure
 
 More than one `section_row` comparison in a `ComparisonSet.plot()` — or in
-`osk.plot([...])`, which builds the set for you — stacks as a grid, one
+`om.plot([...])`, which builds the set for you — stacks as a grid, one
 `test | reference | difference` row per comparison (the render family name stays
 `"section_row"`; the renderer branches on the item count, as `time_depth_row` does):
 
 ```python
-osk.plot({"Eq": eq, "180-160": b180, "160-120": b160}, shared_limits=True)
+om.plot({"Eq": eq, "180-160": b180, "160-120": b160}, shared_limits=True)
 ```
 
 - **Rows keep their own x axis.** A diagonal transect row runs in km along the path,
@@ -3069,7 +3074,7 @@ osk.plot({"Eq": eq, "180-160": b180, "160-120": b160}, shared_limits=True)
   suptitle once. Otherwise each row's note goes on its test-panel title
   (`model (mean over 180°E–160°W)` statically, `Eq (mean over 180°E–160°W) — model`
   interactively).
-- **Colour scales:** each row has its own two colorbars by default.
+- **Color scales:** each row has its own two colorbars by default.
   `shared_limits=True` shares one scale across rows, and warns if the rows'
   variables differ.
 - **`titles=`** is one flat, row-major list of `3 * n` panel titles.
@@ -3081,8 +3086,8 @@ osk.plot({"Eq": eq, "180-160": b180, "160-120": b160}, shared_limits=True)
 
 ## The `locations` family (dataset map, and selection map)
 
-`osk.map_locations()` / `osk.find(...).map()` draw where catalog datasets *are*, from
-metadata alone — no field, so no colormap, no colorbar and no `mark`. Colour keys the
+`om.map_locations()` / `om.find(...).map()` draw where catalog datasets *are*, from
+metadata alone — no field, so no colormap, no colorbar and no `mark`. Color keys the
 `featureType` (markers for stations/profiles/tracks, dashed extent boxes for grids),
 and the legend is the key to it. The same family also draws where a plotted
 *selection* sits — see [Selection maps](#selection-maps) below.
@@ -3098,7 +3103,7 @@ stations and transects — pass them as [`locations=`](#locations-field-maps) to
 | `extent` | frames every item | `(lon_min, lat_min, lon_max, lat_max)`, the same bbox shape `find(bbox=...)` takes |
 | `legend` | `True` | draw the featureType key at all |
 | `marker_size` | `80` static / `9` interactive | station marker size (matplotlib points² / bokeh pixels) |
-| `colors` | automatic | recolour the legend groups: a string (every selection group), a list (replaces the selection palette) or a `{legend label: colour}` dict (any group, `"domain"` and featureTypes included) — same forms as [`locations=` on a field map](#recolouring-the-groups-colors); both renderers |
+| `colors` | automatic | recolor the legend groups: a string (every selection group), a list (replaces the selection palette) or a `{legend label: color}` dict (any group, `"domain"` and featureTypes included) — same forms as [`locations=` on a field map](#recoloring-the-groups-colors); both renderers |
 | `tiles` | `"EsriOceanBase"` (interactive only) | any `geoviews.tile_sources` name; `None` for the offline coastline basemap. The static renderer accepts-and-warns so `renderer="both"` can share one set of options. Carto sources (`"CartoLight"`, etc.) now require an API key geoviews can't supply and render watermarked — avoid them |
 
 Of the styling dicts, `title_kwargs`, `gridline_kwargs`, `tick_label_kwargs` and
@@ -3108,17 +3113,17 @@ else.
 
 Interactively, hovering any marker or extent box reads that dataset's record — name,
 catalog, featureType, variables, time coverage, cadence, resolution, depth,
-institution, title — pre-formatted by `ocean_skill.plot.locations.build_items`, which
+institution, title — pre-formatted by `ocean_metrics.plot.locations.build_items`, which
 is also where entries with no declared geospatial extent are skipped with a warning.
 
 ### Selection maps
 
 `comparison.map_locations()`, `comparison_set.map_locations()`, `field.map_locations()`
 and `field_set.map_locations()` draw where *that object's own data* sits — the same
-`locations` family, fed by `ocean_skill.plot.map_locations` instead of catalog names:
+`locations` family, fed by `ocean_metrics.plot.map_locations` instead of catalog names:
 
 ```python
-comparisons = osk.compare(reference="papa", test="ciofs3", variables="temperature",
+comparisons = om.compare(reference="papa", test="ciofs3", variables="temperature",
                            select={"lon": -144.3, "lat": 50.0})
 comparisons.map_locations()                     # a crimson star at the requested
                                                  # point, over ciofs3's dashed
@@ -3129,7 +3134,7 @@ comparisons.map_locations(renderer="holoviews") # the same, interactive
 Every lane draws once: its **requested** selection (a point, a region box, a
 lone-lon/lat slice as a solid line, or a transect's waypoint path as a solid
 polyline) when `select` pins one, else its own **catalog footprint** — the same
-marker/box `osk.map_locations("that_source")` would draw — so a comparison with
+marker/box `om.map_locations("that_source")` would draw — so a comparison with
 no horizontal select still places both the test and the reference. A
 `select={"transect": {"xi_rho": ...}}` (grid-aligned), `{"cross": ...}`, or
 `{"from_reference": ...}` transect names no lon/lat without opening a dataset,
@@ -3145,15 +3150,15 @@ selection's own extent out to the whole world for sharing the figure.
 This never opens a dataset and never aligns a comparison — it reads only the
 *request* (`select`) and catalog metadata, so it costs the same whether `.plot()`
 has already run or not. It is therefore also never precise about a snapped-vs-
-requested offset (the few kilometres between where you asked and the nearest model
+requested offset (the few kilometers between where you asked and the nearest model
 cell): that offset is already a warning where alignment actually happens, and stays
 a warning there rather than becoming a second marker or an annotation here.
 
-Selection geometry draws **crimson** (a colour outside the catalog
+Selection geometry draws **crimson** (a color outside the catalog
 featureType palette, so it can never collide with one) — unless you gave the Field or
-Comparison a `label=`. A labelled selection gets one legend entry under that label,
-however many shapes it draws, and each labelled selection,
-plus the shared "selection" entry the unlabelled ones fall into, takes the next colour
+Comparison a `label=`. A labeled selection gets one legend entry under that label,
+however many shapes it draws, and each labeled selection,
+plus the shared "selection" entry the unlabeled ones fall into, takes the next color
 of a small palette of crimson, green, purple, mustard, navy and brown, in the order
 they are plotted. Several overlaid transects and boxes
 (`field.plot(locations=[eq, west, east])`, with `label="Eq"`, `"180-160"`, ...) thus

@@ -8,7 +8,7 @@ optional live-run refresh step. :mod:`ocean_skill.suites.pages` expands a
 :class:`SuiteConfig` into a flat list of fully-resolved page dicts (``for_each``
 fanned out, ``{placeholder}``\ s filled in, ``time: latest``/``month: run`` resolved
 to literal values); :mod:`ocean_skill.suites.run` draws each one and assembles a
-report directory. See ``docs/suites.md`` for the full grammar and
+report directory. See ``docs/guide/suites.md`` for the full grammar and
 ``ocean_skill/suites/templates/*.yaml`` for worked examples.
 """
 
@@ -543,7 +543,7 @@ class PageConfig(BaseModel):
 
 
 class SuiteConfig(BaseModel):
-    """A suite YAML: the whole file. See ``docs/suites.md`` for the grammar.
+    """A suite YAML: the whole file. See ``docs/guide/suites.md`` for the grammar.
 
     ``name`` is a label the user chooses -- it names the report directory and prefixes
     the metrics CSV, not a catalog source name. ``defaults.test`` (when given) must be a
@@ -559,20 +559,20 @@ class SuiteConfig(BaseModel):
 
     ``cover`` (default ``True``) puts a cover page describing the simulation first in
     ``report.pdf``; ``run_info`` (:class:`RunInfoConfig`) overrides what it is built
-    from. See "Output" in ``docs/suites.md``.
+    from. See "Output" in ``docs/guide/suites.md``.
 
     ``catalog_search_paths`` registers extra shared catalog directories -- absolute, or
     relative to this suite file (not the working directory) -- in the same tier as
     ``$OCEAN_SKILL_CATALOGS``, so a suite handed to a collaborator or run from cron (which
     does not source a shell rc) still finds its observational catalogs without relying on
-    environment setup. See ``docs/suites.md``.
+    environment setup. See ``docs/guide/suites.md``.
 
     ``cache_dir``, resolved the same way (absolute, or relative to this suite file), is
     the same fix applied to the cache: it calls :func:`ocean_skill.cache.enable` for the
     whole process before the suite touches any source, so a suite run from cron -- which
     would otherwise fall back to ``$OCEAN_SKILL_DIR`` or a per-user platformdirs cache --
     keeps reading from and adding to one particular directory across repeated runs. See
-    "Caching" in ``docs/suites.md``.
+    "Caching" in ``docs/guide/suites.md``.
 
     ``pdf_images`` picks how ``report.pdf`` stores the rasterized map images that are
     ~95% of its bytes: ``"lossless"`` (the default, matplotlib's own output, untouched)

@@ -1,15 +1,15 @@
-"""Run a suite: ``ocean-skill-run suite.yaml`` (see ``docs/suites.md`` for the grammar).
+"""Run a suite: ``ocean-skill-run suite.yaml`` (see ``docs/guide/suites.md`` for the grammar).
 
 A suite (``ocean_skill.config.SuiteConfig``) is a YAML file listing pages -- each
 one a single ``osk.field``, ``osk.compare``, or ``osk.summary`` call (a ``field:``
-page may chain a few more methods after it -- see ``then:`` in ``docs/suites.md``), an
+page may chain a few more methods after it -- see ``then:`` in ``docs/guide/suites.md``), an
 ``osk.XY``/``osk.TS`` property-property plot (``XY:``/``TS:``), or a ``section:``
 divider page that is only text -- plus shared defaults and output settings. Running it
 draws every page, writes a PNG per figure, collects them into one PDF (unless
 ``pdf: false``), and writes a metrics CSV and a ``manifest.json`` recording exactly
 what was drawn. It also writes ``run.log`` -- everything printed to the terminal over
 the course of the run, plus full tracebacks for skipped pages and for a fatal crash,
-which the terminal itself never shows. See ``docs/suites.md``.
+which the terminal itself never shows. See ``docs/guide/suites.md``.
 
 By default the report goes in one stable directory, ``<output_dir>/<name>/``, refreshed
 in place each run: only the previous run's own artifacts (:data:`_REPORT_ARTIFACTS`) are
@@ -32,7 +32,7 @@ tied to the exact data it was drawn from even after the shared reference is
 overwritten by a later run.
 
 Guardrails against finding a bug only after hours of compute (see "Guardrails" in
-``docs/suites.md``): ``smoke=N`` ("test mode") reads every model source of the
+``docs/guide/suites.md``): ``smoke=N`` ("test mode") reads every model source of the
 ``refresh:`` block with only its first and last N steps, on every ``smoke_stride``-th
 grid cell, with each page's date list cut to its first and last entry and figures drawn
 at a lower dpi (own output directory and results cache),
@@ -1420,7 +1420,7 @@ def run_suite(
         # Printed once, unconditionally, so it lands in run.log even for an
         # ordinary (non-list_only) run: whether "latest" moved since the last run
         # is exactly what decides whether the cache-eligible pages below actually
-        # hit or recompute -- see "Caching" in docs/suites.md.
+        # hit or recompute -- see "Caching" in docs/guide/suites.md.
         if index is not None:
             print(f"latest step of {test_source}: {index[-1]}")
 

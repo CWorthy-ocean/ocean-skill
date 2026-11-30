@@ -9667,7 +9667,7 @@ class Comparison:
             Plot options forwarded to the renderer: option families such as
             ``color_by``, ``marker_by``, ``labels``, ``title``, ``domain``,
             ``robust``, ``figsize``, ``save``, and the ``*_kwargs`` styling
-            dicts. See ``docs/plot_styling_reference.md`` for the full list.
+            dicts. See ``docs/guide/plot-styling.md`` for the full list.
 
         Which of the two follows from the comparison, not from an argument: a pair
         reduced to single maps has a test, a reference and a difference to show, while
@@ -9826,7 +9826,7 @@ class Comparison:
             Plot options forwarded to
             :func:`ocean_skill.plot.map_locations.map_locations` --
             ``domain``, ``extent``, ``title``, ``save``, ``tiles``,
-            ``legend``, and the rest. See ``docs/plot_styling_reference.md``
+            ``legend``, and the rest. See ``docs/guide/plot-styling.md``
             for the full list.
 
         From the request (``select``) and catalog metadata alone — nothing is
@@ -9869,7 +9869,7 @@ class Comparison:
             One of ``"matplotlib"`` (default) or ``"holoviews"``.
         **plot_kwargs
             Forwarded to :meth:`plot` when ``figure=True``. See
-            ``docs/plot_styling_reference.md`` for the full styling-kwargs
+            ``docs/guide/plot-styling.md`` for the full styling-kwargs
             list.
 
         The single-row counterpart of :meth:`ComparisonSet.save`; see there and
@@ -10839,7 +10839,7 @@ class ComparisonSet:
 
         ``project`` defaults to a slug of the first comparison's ``test vs
         reference``. Extra keyword arguments are forwarded to the renderer, so the
-        styling knobs in ``docs/plot_styling_reference.md`` all work here too.
+        styling knobs in ``docs/guide/plot-styling.md`` all work here too.
         """
         from ocean_skill import outputs
 
@@ -10973,7 +10973,7 @@ class ComparisonSet:
             Plot options forwarded to the renderer: option families such as
             ``color_by``, ``marker_by``, ``labels``, ``title``, ``domain``,
             ``robust``, ``figsize``, ``save``, and the ``*_kwargs`` styling
-            dicts. See ``docs/plot_styling_reference.md`` for the full list.
+            dicts. See ``docs/guide/plot-styling.md`` for the full list.
 
         A set whose comparisons were scored ``over`` an axis has metric maps rather than
         an aligned trio per row, so it draws the ``skill_map`` family instead: metrics
@@ -11120,7 +11120,7 @@ class ComparisonSet:
             extension picks the format), plus the same option families as
             :meth:`plot` (``labels``, ``title``, ``domain``, ``robust``,
             ``figsize``, the ``*_kwargs`` styling dicts). See
-            ``docs/plot_styling_reference.md`` for the full list.
+            ``docs/guide/plot-styling.md`` for the full list.
 
         The same items :meth:`plot` lays out down the page, animated instead: one
         ``test | reference | difference`` row, redrawn per comparison, with each
@@ -11227,7 +11227,7 @@ class ComparisonSet:
             ``*_kwargs`` styling dicts; ``arrows`` (``True``, or a field name
             such as ``"time"`` -- e.g. from :func:`compare`'s ``times=`` fan)
             connects each run's time-ordered points with an arrow, hollow at
-            the start. See ``docs/plot_styling_reference.md`` for the full
+            the start. See ``docs/guide/plot-styling.md`` for the full
             list.
         """
         from ocean_skill.plot.registry import render
@@ -11267,7 +11267,7 @@ class ComparisonSet:
             ``*_kwargs`` styling dicts; ``arrows`` (``True``, or a field name
             such as ``"time"``) connects each run's time-ordered points with
             an arrow, hollow at the start. See
-            ``docs/plot_styling_reference.md`` for the full list.
+            ``docs/guide/plot-styling.md`` for the full list.
         """
         from ocean_skill.plot.registry import render
         from ocean_skill.plot.spec import PlotSpec
@@ -11312,7 +11312,7 @@ class ComparisonSet:
             Plot options forwarded to the renderer, shared by both panels:
             the same ``color_by``/``marker_by``/``legend_style``/``title``/
             ``save``/``arrows``/``*_kwargs`` families as :meth:`taylor`/
-            :meth:`target`. See ``docs/plot_styling_reference.md`` for the
+            :meth:`target`. See ``docs/guide/plot-styling.md`` for the
             full list.
         """
         from ocean_skill.plot.registry import render
@@ -11341,7 +11341,7 @@ class ComparisonSet:
             ``row_by``/``col_by`` (metric-record fields naming the axes,
             default ``"variable"``/``"test"``), ``metric_names``,
             ``annotate``, ``title``, ``save``, and the ``*_kwargs`` styling
-            dicts. See ``docs/plot_styling_reference.md`` for the full list.
+            dicts. See ``docs/guide/plot-styling.md`` for the full list.
 
         See :func:`ocean_skill.plot.portrait.portrait`. The scoreboard counterpart to
         :meth:`taylor`/:meth:`target`: rows and columns named by two metric-record
@@ -11401,7 +11401,7 @@ class ComparisonSet:
         **kwargs
             Plot options forwarded to the renderer: ``marker_by``, ``colors``,
             ``groups``, ``level_labels``, ``title``, ``figsize``, ``size``, ``zoom``,
-            ``font_scale``, ``save``. See ``docs/plot_styling_reference.md``.
+            ``font_scale``, ``save``. See ``docs/guide/plot-styling.md``.
         """
         from ocean_skill.plot.registry import render
         from ocean_skill.plot.spec import PlotSpec
@@ -11439,7 +11439,7 @@ class ComparisonSet:
             ``method`` (``"spline"``/``"nearest"``/``"knn"``/``"linear"``/
             ``"cubic"``), ``block_spacing``, ``extent``, ``rows``, and the
             rest -- see the bullet list below and
-            ``docs/plot_styling_reference.md``.
+            ``docs/guide/plot-styling.md``.
 
         Every comparison in the set should be a single-position station — a place
         through time (a mooring, :attr:`Comparison.is_series`), through depth (a
@@ -11473,7 +11473,7 @@ class ComparisonSet:
         * ``rows={"DJF": winter_set, ...}`` — one row per entry instead of one
           figure, e.g. a seasonal facet.
         * ``renderer="matplotlib"`` (default) or ``"holoviews"``.
-        * any other ``skill_map`` styling option (``docs/plot_styling_reference.md``).
+        * any other ``skill_map`` styling option (``docs/guide/plot-styling.md``).
 
         See the module docstring there for what this cannot do (route an
         interpolated surface around land).
@@ -11593,6 +11593,8 @@ class ComparisonSet:
             (default), ``"depth"``, ``"time"``, ``"test"``, ``"reference"``,
             ``"demeaned"``, ``"detided"`` (see :data:`_LABEL_DIMS`).
 
+        Notes
+        -----
         :meth:`average` and :meth:`pool` both fold a group of comparisons into one,
         and differ in what the group's members are *to each other*. ``average``
         treats them as the same thing observed in several places: it lines the
@@ -11672,6 +11674,8 @@ class ComparisonSet:
             must be ones the set has now (the ``depth``/``time`` columns of
             :meth:`metrics`).
 
+        Notes
+        -----
         Returns a new :class:`ComparisonSet`; this one, and the comparisons in it, are
         untouched (the new set holds shallow copies carrying the names, and keeps
         this set's ``labels``). The new names are the labels from then on, in every
@@ -14420,6 +14424,8 @@ def compare(
         only -- it is not part of a comparison's identity or its cache key, so adding
         or editing one never recomputes anything.
 
+    Notes
+    -----
     ``reference`` and ``test`` each take a source name or a list; ``variables`` is a
     list of anything :mod:`ocean_skill.vocabulary` recognizes — a short vocabulary key
     (``"oxygen"``), a canonical CF standard_name, or any alias (in any case) —

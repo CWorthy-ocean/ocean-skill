@@ -272,7 +272,12 @@ def test_density_lines_are_light_grey_unlabelled_and_beneath_everything():
     (lines,) = _elements(panel, "Contours")
     assert same_color(lines.opts.get("style").kwargs["color"], "0.6")
     assert lines.opts.get("plot").kwargs["show_legend"] is False
-    assert lines.opts.get("plot").kwargs["color_index"] is None
+    # holoviews 1.23 dropped the option; before that it had to be None to keep one colour
+    from ocean_skill.plot.holoviews_renderer import _contours_single_color
+
+    plot_kwargs = lines.opts.get("plot").kwargs
+    for key, value in _contours_single_color().items():
+        assert key in plot_kwargs and plot_kwargs[key] == value
     assert type(next(iter(panel.values()))).__name__ == "Contours"
     (figure,) = _figures(_interactive(_ts_items(), density=True)).values()
     # no legend row for them: the key lists the three members and only those

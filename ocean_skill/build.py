@@ -533,12 +533,12 @@ def _netcdf3_reads_cdf5() -> bool:
 
     Two implementations ship under that name. The older one wraps
     ``kerchunk.netCDF3.NetCDF3ToZarr``, which subclasses scipy's header reader and so
-    inherits scipy's CDF-1/CDF-2-only support; the native one parses the header itself
-    and handles all three classic formats. Probing for the native module's
-    ``_parse_header`` rather than comparing versions because the change is unreleased
-    (VirtualiZarr PR #1086), so there is no version number to compare against yet.
+    inherits scipy's CDF-1/CDF-2-only support; the native one (VirtualiZarr PR #1086,
+    released in 2.8.0) parses the header itself and handles all three classic formats.
 
-    Replace this with a version floor in ``environment.yml`` once a release carries it.
+    ``virtualizarr>=2.8.0`` is a core requirement, so this should always be true; the
+    probe for the native module's ``_parse_header`` is kept to give a clear error,
+    rather than scipy's ``IndexError``, in an environment that has an older virtualizarr.
     """
     try:
         netcdf3 = importlib.import_module("virtualizarr.parsers.netcdf3")
@@ -2254,7 +2254,7 @@ def open_reference(url, *, storage_options=None, chunks="auto", **kwargs):
 
     What ``xr.open_dataset(url, engine="kerchunk", chunks={})`` does is correct but
     slow on a model run, for three reasons this function fixes (measured in
-    ``docs/kerchunk_performance.md``):
+    ``docs/guide/kerchunk.md``):
 
     1. **One dask layer, not two.** kerchunk's backend opens the store with
        ``xr.open_zarr``, which already returns dask arrays at the storage chunk;
