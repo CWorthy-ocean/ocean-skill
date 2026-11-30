@@ -343,7 +343,12 @@ def test_a_canvas_far_too_small_still_draws_maps_and_says_it_is_too_small():
     tells you what is wrong instead of leaving you to wonder.
     """
     with pytest.warns(UserWarning, match="no room left to reclaim"):
-        fig = field_row(_aligned(), figsize=(4.0, 4.0 / 3.1), title="t")
+        fig = field_row(
+            _aligned(),
+            figsize=(4.0, 4.0 / 3.1),
+            title="t",
+            colorbar_kwargs={"orientation": "horizontal"},
+        )
     panel_w, panel_h = _panel_box(fig)
     assert panel_w > 0.25 and panel_h > 0.15, "the maps were crowded out entirely"
 
@@ -368,7 +373,12 @@ def test_a_canvas_too_narrow_says_to_widen_it():
     guessing, so the figure reports what to change instead.
     """
     with pytest.warns(UserWarning, match="widen the canvas"):
-        field_row(_aligned(), figsize=(3.5, 1.2), title="t")
+        field_row(
+            _aligned(),
+            figsize=(3.5, 1.2),
+            title="t",
+            colorbar_kwargs={"orientation": "horizontal"},
+        )
 
 
 def test_a_narrow_but_uncapped_canvas_can_still_fit():
@@ -379,7 +389,12 @@ def test_a_narrow_but_uncapped_canvas_can_still_fit():
     """
     with warnings.catch_warnings():
         warnings.simplefilter("error", UserWarning)
-        field_row(_aligned(), size=3.5, title="t")
+        field_row(
+            _aligned(),
+            size=3.5,
+            title="t",
+            colorbar_kwargs={"orientation": "horizontal"},
+        )
 
 
 def test_a_height_capped_grid_is_told_to_lift_the_cap_and_lifting_it_keeps_the_panels():
@@ -508,7 +523,11 @@ def test_every_font_role_can_be_overridden():
         suptitle_kwargs={"fontsize": 19},
         tick_label_kwargs={"size": 11},
         metrics_kwargs={"fontsize": 12},
-        colorbar_kwargs={"label_size": 15, "tick_labelsize": 14},
+        colorbar_kwargs={
+            "orientation": "horizontal",
+            "label_size": 15,
+            "tick_labelsize": 14,
+        },
     )
     fig.canvas.draw()
     assert set(_titles(fig)) == {13.0}
