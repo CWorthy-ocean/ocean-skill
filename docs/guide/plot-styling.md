@@ -2616,7 +2616,7 @@ om.plot(po4, contours=temp, mark="contourf", contour_levels=[10, 15, 20, 25], nc
   - `colors`, `linewidths`, `linestyles`;
   - `fmt` (label format, default `"%g"`);
   - `labels=False` to drop the labels.
-  
+
   Statically, any other `ax.contour` keyword works too. The interactive renderer
   honors a single color, a scalar width and the named line styles, and warns for
   the rest. Interactively, hovering a line shows its value, such as `temperature 15 °C`.

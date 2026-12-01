@@ -659,9 +659,7 @@ class Extremum:
                 stacklevel=_stacklevel.find(),
             )
 
-        agg = {
-            k: v for k, v in (parent.aggregate or {}).items() if k not in _TIME_KEYS
-        }
+        agg = {k: v for k, v in (parent.aggregate or {}).items() if k not in _TIME_KEYS}
 
         if variables is None:
             extra: list[Any] = []

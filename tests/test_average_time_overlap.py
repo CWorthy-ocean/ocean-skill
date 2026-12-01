@@ -47,23 +47,29 @@ def _no_overlap_warning(cs: ComparisonSet) -> None:
 def test_minutes_apart_timestamps_warn():
     t1 = pd.date_range("2024-01-01 10:00", periods=4, freq="h")
     t2 = t1 + pd.Timedelta(minutes=7)
-    cs = _pair(_aligned(t1, [1, 2, 3, 4], lon=-150.0), _aligned(t2, [5, 6, 7, 8], lon=-151.0))
+    cs = _pair(
+        _aligned(t1, [1, 2, 3, 4], lon=-150.0), _aligned(t2, [5, 6, 7, 8], lon=-151.0)
+    )
     with pytest.warns(UserWarning, match=PHRASE) as rec:
         cs.average(by="variable")
-    assert 'resample' in str(rec[0].message)
+    assert "resample" in str(rec[0].message)
     assert rec[0].filename == __file__
 
 
 def test_identical_timestamps_do_not_warn():
     t = pd.date_range("2024-01-01", periods=4, freq="D")
     _no_overlap_warning(
-        _pair(_aligned(t, [1, 2, 3, 4], lon=-150.0), _aligned(t, [5, 6, 7, 8], lon=-151.0))
+        _pair(
+            _aligned(t, [1, 2, 3, 4], lon=-150.0), _aligned(t, [5, 6, 7, 8], lon=-151.0)
+        )
     )
 
 
 def test_no_time_dimension_does_not_warn():
     _no_overlap_warning(
-        _pair(_aligned(None, [1, 2, 3], lon=-150.0), _aligned(None, [4, 5, 6], lon=-151.0))
+        _pair(
+            _aligned(None, [1, 2, 3], lon=-150.0), _aligned(None, [4, 5, 6], lon=-151.0)
+        )
     )
 
 
@@ -71,5 +77,8 @@ def test_partial_overlap_above_threshold_does_not_warn():
     t1 = pd.date_range("2024-01-01", periods=4, freq="D")
     t2 = pd.date_range("2024-01-02", periods=4, freq="D")  # 3 of 5 shared
     _no_overlap_warning(
-        _pair(_aligned(t1, [1, 2, 3, 4], lon=-150.0), _aligned(t2, [5, 6, 7, 8], lon=-151.0))
+        _pair(
+            _aligned(t1, [1, 2, 3, 4], lon=-150.0),
+            _aligned(t2, [5, 6, 7, 8], lon=-151.0),
+        )
     )

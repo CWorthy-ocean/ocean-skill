@@ -713,17 +713,20 @@ def _token_pattern(*words: str) -> re.Pattern:
 #: kind -> axis (``"vertical"`` -> ``"Z"``), for callers like
 #: :func:`ocean_metrics.cf.find_coord` that take a kind rather than an axis letter.
 COORD_AXIS_BY_KIND: dict[str, str] = {
-    entry["kind"]: axis for axis, entry in COORD_VOCABULARY.items()  # type: ignore[misc]
+    entry["kind"]: axis
+    for axis, entry in COORD_VOCABULARY.items()  # type: ignore[misc]
 }
 
 #: kind -> exact-name fallbacks, derived from :data:`COORD_VOCABULARY` so the two
 #: cannot drift apart.
 COORD_FALLBACKS: dict[str, tuple[str, ...]] = {
-    entry["kind"]: entry["fallbacks"] for entry in COORD_VOCABULARY.values()  # type: ignore[misc]
+    entry["kind"]: entry["fallbacks"]
+    for entry in COORD_VOCABULARY.values()  # type: ignore[misc]
 }
 
 _COORD_PATTERNS: dict[str, re.Pattern] = {
-    axis: _token_pattern(*entry["tokens"]) for axis, entry in COORD_VOCABULARY.items()  # type: ignore[misc]
+    axis: _token_pattern(*entry["tokens"])
+    for axis, entry in COORD_VOCABULARY.items()  # type: ignore[misc]
 }
 #: Z's direct-reading subset (see ``COORD_VOCABULARY["Z"]["direct"]``) -- an axis
 #: with no ``direct`` entry falls back to its full token set, so this dict always
@@ -892,7 +895,9 @@ class CoordReport:
                     continue
                 names = self.matched[axis]
                 suffix = f"   ({len(names)} columns)" if len(names) > 1 else ""
-                lines.append(f"  {labels[axis]:<{width}}  <- {', '.join(names)}{suffix}")
+                lines.append(
+                    f"  {labels[axis]:<{width}}  <- {', '.join(names)}{suffix}"
+                )
         else:
             lines.append("matched (0)")
         if self.missing:

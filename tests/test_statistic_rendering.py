@@ -206,9 +206,7 @@ def test_holoviews_variance_of_temperature_reads_degC_squared():
 
 
 def test_holoviews_plain_chlorophyll_is_still_log_and_keeps_its_label():
-    obj = render(
-        _facet_spec(_map("mg/m^3", None, CHLOROPHYLL)), renderer="holoviews"
-    )
+    obj = render(_facet_spec(_map("mg/m^3", None, CHLOROPHYLL)), renderer="holoviews")
     opts = _hv_mesh_opts(obj)
     assert opts["logz"] is True
     assert opts["clabel"] == "mg/m³"
@@ -218,9 +216,7 @@ def test_holoviews_row_of_variances_has_no_log_scale_and_a_readable_difference_l
     import holoviews as hv
 
     hv.extension("bokeh")
-    obj = render(
-        _row_spec("(mg/m^3)^2", "var", CHLOROPHYLL), renderer="holoviews"
-    )
+    obj = render(_row_spec("(mg/m^3)^2", "var", CHLOROPHYLL), renderer="holoviews")
     meshes = list(obj.traverse(lambda x: x, [hv.QuadMesh]))
     opts = [hv.Store.lookup_options("bokeh", m, "plot").kwargs for m in meshes]
     assert [o["logz"] for o in opts] == [False, False, False]
@@ -255,9 +251,7 @@ def test_holoviews_hover_of_a_temperature_variance_reads_degC_squared():
 
 
 def test_holoviews_hover_of_a_plain_field_keeps_its_units():
-    obj = render(
-        _facet_spec(_map("mg/m^3", None, CHLOROPHYLL)), renderer="holoviews"
-    )
+    obj = render(_facet_spec(_map("mg/m^3", None, CHLOROPHYLL)), renderer="holoviews")
     (vdim,) = _hv_vdims(obj)
     assert vdim.unit == "mg/m³"
 

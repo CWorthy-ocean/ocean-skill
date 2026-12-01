@@ -85,7 +85,9 @@ def _install(monkeypatch, *, ref_lon=LON, ref_lat=LAT):
         ),
     }
     monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )

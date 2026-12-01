@@ -472,7 +472,7 @@ def _squared(unit_string: str) -> str:
         return f"{float(text) ** 2:g}"
     try:
         bare = _BARE_SYMBOL.match(normalize(text)) is not None
-    except Exception:  # noqa: BLE001 -- an unparseable unit still gets bracketed
+    except Exception:
         bare = False
     return f"{text}^2" if bare and _BARE_SYMBOL.match(text) else f"({text})^2"
 

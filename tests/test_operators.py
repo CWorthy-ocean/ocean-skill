@@ -266,7 +266,7 @@ def test_the_resample_marker_survives_a_selection_and_a_spread_rides_along(marbl
 
 
 def test_season_groupby_defaults_to_calendar_order(marbl):
-    """xarray's own ``groupby("time.season")`` sorts alphabetically (DJF, JJA, MAM,
+    """Xarray's own ``groupby("time.season")`` sorts alphabetically (DJF, JJA, MAM,
     SON); routing through ``SeasonGrouper`` with :data:`DEFAULT_SEASONS` fixes that.
     """
     out = aggregate(marbl["spChl"], {"time": {"groupby": "season", "reduce": "mean"}})
@@ -320,7 +320,8 @@ def test_seasons_key_requires_groupby_season(marbl):
 
 def test_a_season_with_no_data_is_dropped_with_a_warning():
     """The verified xarray crash this works around: SeasonGrouper raises
-    CoordinateValidationError if a requested season has zero months present."""
+    CoordinateValidationError if a requested season has zero months present.
+    """
     time = xr.date_range("2000-06-01", "2000-08-31", freq="D")
     da = xr.DataArray(np.ones(len(time)), coords={"time": time}, dims="time")
     with pytest.warns(UserWarning, match="have no data"):
@@ -371,9 +372,11 @@ def test_spread_rides_as_a_coordinate(marbl):
     assert out.coords[SPREAD_COORD].attrs.get("units") == "mg/m^3"
     from xarray.groupers import SeasonGrouper
 
-    expected = marbl["spChl"].groupby(
-        {"time": SeasonGrouper(list(DEFAULT_SEASONS))}
-    ).std("time")
+    expected = (
+        marbl["spChl"]
+        .groupby({"time": SeasonGrouper(list(DEFAULT_SEASONS))})
+        .std("time")
+    )
     assert np.allclose(out.coords[SPREAD_COORD].values, expected.values)
 
 
@@ -639,7 +642,6 @@ def test_select_still_refuses_an_empty_period(two_months):
         select(two_months, {"time": "2013-01"})
 
 
-
 # -- selection by index, alongside selection by coordinate value --------------
 
 
@@ -657,9 +659,7 @@ def bare_dim():
 def curvilinear():
     """A ROMS-shaped grid: 2-D lon_rho/lat_rho riding on (eta_rho, xi_rho)."""
     nx, ny, lon0, lat0 = 6, 5, -150.5, 45.5
-    lon_2d, lat_2d = np.meshgrid(
-        np.arange(lon0, lon0 + nx), np.arange(lat0, lat0 + ny)
-    )
+    lon_2d, lat_2d = np.meshgrid(np.arange(lon0, lon0 + nx), np.arange(lat0, lat0 + ny))
     return xr.DataArray(
         np.arange(ny * nx, dtype=float).reshape(ny, nx),
         dims=("eta_rho", "xi_rho"),
@@ -788,9 +788,7 @@ def test_a_method_key_warns_instead_of_vanishing(two_months):
     the selection they meant, since nearest is automatic.
     """
     with pytest.warns(UserWarning, match="Nearest matching is automatic"):
-        got = select(
-            two_months, {"time": "2012-01-30T02:00:00", "method": "nearest"}
-        )
+        got = select(two_months, {"time": "2012-01-30T02:00:00", "method": "nearest"})
     assert pd.Timestamp(got.time.values) == pd.Timestamp("2012-01-30")
 
 
@@ -1249,7 +1247,8 @@ def test_a_lone_scalar_lat_on_a_curvilinear_grid_raises_loudly():
 
 def test_a_scalar_lon_paired_with_a_range_lat_raises_too():
     """The bounded-line spelling -- one axis fixed, the other a range -- is the
-    identical trap: the fixed axis still has no dimension to narrow."""
+    identical trap: the fixed axis still has no dimension to narrow.
+    """
     grid = _curvilinear()
     with pytest.raises(ValueError, match="curvilinear"):
         select(grid, {"lon_rho": -144.0, "lat_rho": {"min": 45.0, "max": 50.0}})
@@ -1265,12 +1264,15 @@ def test_the_curvilinear_line_error_reaches_through_prepare_too():
 
     grid = _curvilinear()
     with pytest.raises(ValueError, match="select={'transect': {'lon_rho'"):
-        _select_horizontal_then_aggregate(grid, {"lon_rho": -144.0}, None, "the test lane")
+        _select_horizontal_then_aggregate(
+            grid, {"lon_rho": -144.0}, None, "the test lane"
+        )
 
 
 def test_a_curvilinear_point_select_does_not_trip_the_line_error():
     """A genuine point (both axes scalar) is unaffected -- point_in_spec already
-    claims it before the line check ever gets a look."""
+    claims it before the line check ever gets a look.
+    """
     grid = _curvilinear()
     out = select(grid, {"lon_rho": -144.245, "lat_rho": 49.98})  # must not raise
     assert out.dims == ()
@@ -1278,15 +1280,19 @@ def test_a_curvilinear_point_select_does_not_trip_the_line_error():
 
 def test_a_curvilinear_box_select_does_not_trip_the_line_error():
     """Nor a genuine box (both axes ranges) -- the box branch consumes its keys
-    before the line check ever sees them."""
+    before the line check ever sees them.
+    """
     grid = _curvilinear()
-    out = select(grid, {"lon_rho": {"min": -152, "max": -148}, "lat_rho": {"min": 46, "max": 49}})
+    out = select(
+        grid, {"lon_rho": {"min": -152, "max": -148}, "lat_rho": {"min": 46, "max": 49}}
+    )
     assert "eta_rho" in out.dims and "xi_rho" in out.dims
 
 
 def test_the_curvilinear_line_error_leaves_rectilinear_and_trajectories_alone():
     """A 1-D lon (rectilinear, or a trajectory's lon(time)) has no 2-D coordinate
-    to trip the check -- both keep whatever select= already did for them."""
+    to trip the check -- both keep whatever select= already did for them.
+    """
     grid = _gridded([10.0, 20.0, 30.0])
     select(grid, {"lon": -95.5})  # rectilinear: must not raise (pinned above too)
 
@@ -1558,7 +1564,9 @@ def test_interp_lands_exactly_on_the_target_time_with_the_linear_blend():
     from ocean_metrics.align import subset_to_time_targets
 
     time = pd.date_range("2012-01-01", periods=10, freq="D")
-    test = xr.DataArray(np.arange(10, dtype="float64"), dims="time", coords={"time": time})
+    test = xr.DataArray(
+        np.arange(10, dtype="float64"), dims="time", coords={"time": time}
+    )
     target = pd.to_datetime(["2012-01-04T18:00"])  # 3/4 of the way from day 4 to day 5
     out = subset_to_time_targets(test, target, method="interp")
     assert out.sizes["time"] == 1
@@ -1612,9 +1620,7 @@ def test_interp_single_step_object_returns_unchanged():
     from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 1)
-    out = subset_to_time_targets(
-        test, pd.to_datetime(["2012-06-01"]), method="interp"
-    )
+    out = subset_to_time_targets(test, pd.to_datetime(["2012-06-01"]), method="interp")
     assert out.sizes["time"] == 1
 
 
@@ -1642,15 +1648,18 @@ def test_lon_lat_shorthand_reduces_a_longitude_named_grid():
     from ocean_metrics.operators import resolve_dim
 
     lon = xr.DataArray(
-        np.arange(180.0, 184.0), dims="longitude",
+        np.arange(180.0, 184.0),
+        dims="longitude",
         attrs={"units": "degrees_east", "standard_name": "longitude"},
     )
     lat = xr.DataArray(
-        np.arange(-1.0, 2.0), dims="latitude",
+        np.arange(-1.0, 2.0),
+        dims="latitude",
         attrs={"units": "degrees_north", "standard_name": "latitude"},
     )
     da = xr.DataArray(
-        np.ones((3, 4)), dims=("latitude", "longitude"),
+        np.ones((3, 4)),
+        dims=("latitude", "longitude"),
         coords={"longitude": lon, "latitude": lat},
     )
     assert resolve_dim(da, "lon") == "longitude"
@@ -1804,8 +1813,15 @@ def test_time_mask_helpers_split_and_classify():
 
     assert _time_mask_months({"season": "DJF"}) == (12, 1, 2)
     assert _time_mask_months({"months": [5, 3, 4]}) == (5, 3, 4)
-    for not_a_mask in ("2012-01", slice("2012", "2013"), {"min": 1, "max": 2},
-                       {"index": 3}, [1, 2], 5, None):
+    for not_a_mask in (
+        "2012-01",
+        slice("2012", "2013"),
+        {"min": 1, "max": 2},
+        {"index": 3},
+        [1, 2],
+        5,
+        None,
+    ):
         assert _time_mask_months(not_a_mask) is None
         assert _split_time_mask(not_a_mask) == (not_a_mask, None)
     assert _split_time_mask({"season": "MAM"}) == (None, (3, 4, 5))

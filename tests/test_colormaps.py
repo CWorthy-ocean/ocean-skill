@@ -376,5 +376,5 @@ def test_tidal_and_pressure_flux_colormaps(name, expected):
     ],
 )
 def test_derived_diagnostic_names_do_not_inherit_their_variable_map(name, expected):
-    """"oxygen" is a substring of these names, but they are not oxygen."""
+    """The name "oxygen" is a substring of these names, but they are not oxygen."""
     assert cmaps_for(name)[0].name == expected

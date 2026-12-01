@@ -221,7 +221,8 @@ def test_a_season_select_key_the_aggregate_creates_is_applied_after_it(monthly):
     """The season analogue of the month test above -- and the mechanism the WOA
     per-lane recipe in this module's own docstring needs for a seasonal test
     lane: {"season": "JJA"} matches nothing before the groupby runs and exactly
-    one field after."""
+    one field after.
+    """
     da, _ = _prepare(
         monthly,
         {},
@@ -321,7 +322,8 @@ def test_seasonal_test_lane_against_a_time_meaned_reference():
     model spanning several years needs a season picked out of its own
     climatology, while a reference already reduced to one field just needs its
     lone time step meaned away -- both through the same per-lane aggregate/select
-    pair-spec machinery, unchanged."""
+    pair-spec machinery, unchanged.
+    """
     c = Comparison(
         reference="woa23_nitrate_month01",
         test="model",
@@ -354,9 +356,7 @@ def test_seasonal_test_lane_against_a_time_meaned_reference():
 
 def test_a_key_matching_neither_pass_warns_but_does_not_raise(monthly):
     with pytest.warns(UserWarning, match="matched no axis"):
-        da, _ = _prepare(
-            monthly, {}, "a", {"nonexistent_axis": 1}, {"time": "mean"}
-        )
+        da, _ = _prepare(monthly, {}, "a", {"nonexistent_axis": 1}, {"time": "mean"})
     assert "time" not in da.dims  # the aggregate still ran; only the bad key warned
 
 

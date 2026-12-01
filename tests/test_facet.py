@@ -162,12 +162,13 @@ def test_the_panels_say_which_reduction_made_them(daily):
 
 
 def test_a_season_groupby_labels_panels_in_calendar_order():
-    """xarray's own groupby("time.season") sorts alphabetically (DJF, JJA, MAM,
+    """Xarray's own groupby("time.season") sorts alphabetically (DJF, JJA, MAM,
     SON); routing through SeasonGrouper with the default season list fixes the
     facet order to calendar order instead -- and a custom seasons= list keeps
     whatever order it was given. A full two years (not the six-month ``daily``
     fixture, which does not cover every season) so every default season has
-    data and none is dropped."""
+    data and none is dropped.
+    """
     from ocean_metrics.plot.matplotlib_renderer import facet_labels
 
     two_years = _daily(731)
@@ -232,7 +233,8 @@ def test_both_renderers_title_submonthly_panels_by_day(daily):
 
 def test_both_renderers_title_season_panels_the_same_way():
     """The season labels reach the page identically in both renderers -- both
-    read facet_labels() (matplotlib_renderer.py), so the two cannot disagree."""
+    read facet_labels() (matplotlib_renderer.py), so the two cannot disagree.
+    """
     seasonal = aggregate(_daily(731), {"time": {"groupby": "season", "reduce": "mean"}})
     spec = PlotSpec(family="field_facet", items=[_item(seasonal, "season")])
     expected = {"DJF", "MAM", "JJA", "SON"}
@@ -453,7 +455,10 @@ def test_the_suptitle_carries_the_source_and_depth_in_both_renderers(daily):
     fig = render(PlotSpec(family="field_facet", items=[item]))
     assert fig._suptitle.get_text() == "ccs: nitrate · surface"
 
-    doc = hv.render(render(PlotSpec(family="field_facet", items=[item]), renderer="holoviews"), backend="bokeh")
+    doc = hv.render(
+        render(PlotSpec(family="field_facet", items=[item]), renderer="holoviews"),
+        backend="bokeh",
+    )
     assert any("ccs: nitrate · surface" in d.text for d in doc.select({"type": Div}))
 
 
@@ -577,9 +582,10 @@ def test_field_suptitle_prefixes_the_source_label():
     from ocean_metrics.plot.matplotlib_renderer import field_suptitle
 
     field = _no_dims()
-    assert field_suptitle(
-        field, standard_name=NITRATE, depth="surface", label="ccs"
-    ) == "ccs: nitrate · surface"
+    assert (
+        field_suptitle(field, standard_name=NITRATE, depth="surface", label="ccs")
+        == "ccs: nitrate · surface"
+    )
     # no label, no colon
     assert ":" not in field_suptitle(field, standard_name=NITRATE, depth="surface")
 
@@ -775,7 +781,8 @@ def test_a_missing_variable_is_reported_against_its_source(monkeypatch):
 def test_field_plot_draws_the_facet_family(prepared, monkeypatch):
     """``aggregate`` names the panels explicitly -- a genuinely *bare* select on a
     multi-step time axis is refused instead (see
-    tests/test_field_grid_defaults.py)."""
+    tests/test_field_grid_defaults.py).
+    """
     from ocean_metrics.field import field as make_field
 
     fig = make_field(
@@ -801,8 +808,8 @@ def test_field_plot_draws_no_domain_box_even_with_one_declared(monkeypatch):
     entry = SimpleNamespace(metadata={"domain_outline": [[1.0, 1.0], [9.0, 1.0]]})
     monkeypatch.setattr(
         "ocean_metrics.catalog.resolve",
-        lambda source: entry if source == "curvi" else (_ for _ in ()).throw(
-            KeyError(source)
+        lambda source: (
+            entry if source == "curvi" else (_ for _ in ()).throw(KeyError(source))
         ),
         raising=True,
     )
@@ -981,7 +988,12 @@ def test_titles_overrides_one_month_and_keeps_the_rest_auto(daily):
     static = _mpl_titles(render(spec, renderer="matplotlib"))
     interactive = _hv_titles(render(spec, renderer="holoviews"))
     assert static == [
-        "Jan 2012", "My Feb", "Mar 2012", "Apr 2012", "May 2012", "Jun 2012",
+        "Jan 2012",
+        "My Feb",
+        "Mar 2012",
+        "Apr 2012",
+        "May 2012",
+        "Jun 2012",
     ]
     assert "My Feb" in interactive
     assert "Feb 2012" not in interactive
@@ -990,7 +1002,9 @@ def test_titles_overrides_one_month_and_keeps_the_rest_auto(daily):
 def test_titles_wrong_length_lists_the_current_titles_to_copy(daily):
     field = aggregate(daily, MONTHLY)
     spec = PlotSpec(
-        family="field_facet", items=[_item(field, "time")], options={"titles": ["only one"]}
+        family="field_facet",
+        items=[_item(field, "time")],
+        options={"titles": ["only one"]},
     )
     with pytest.raises(ValueError, match="needs one entry per panel"):
         render(spec, renderer="matplotlib")
@@ -1007,7 +1021,12 @@ def test_titles_with_a_row_dim_only_covers_the_top_row_statically(daily):
     fig = render(spec, renderer="matplotlib")
     titles = _mpl_titles(fig)
     assert titles == [
-        "Jan 2012", "My Feb", "Mar 2012", "Apr 2012", "May 2012", "Jun 2012",
+        "Jan 2012",
+        "My Feb",
+        "Mar 2012",
+        "Apr 2012",
+        "May 2012",
+        "Jun 2012",
     ]
     labels = [
         ax._om_row_label.get_text()
@@ -1018,7 +1037,9 @@ def test_titles_with_a_row_dim_only_covers_the_top_row_statically(daily):
 
     with pytest.raises(ValueError, match="needs one entry per panel"):
         render(
-            PlotSpec(family="field_facet", items=[item], options={"titles": ["only one"]}),
+            PlotSpec(
+                family="field_facet", items=[item], options={"titles": ["only one"]}
+            ),
             renderer="matplotlib",
         )
 
@@ -1036,7 +1057,9 @@ def test_titles_with_a_row_dim_covers_every_panel_interactively(daily):
 
     with pytest.raises(ValueError, match="needs one entry per panel"):
         render(
-            PlotSpec(family="field_facet", items=[item], options={"titles": ["only one"]}),
+            PlotSpec(
+                family="field_facet", items=[item], options={"titles": ["only one"]}
+            ),
             renderer="holoviews",
         )
 

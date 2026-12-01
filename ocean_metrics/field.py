@@ -268,7 +268,7 @@ def _top_level(da, zdim: str, *, source: str):
         f"{source!r}'s native vertical axis ({zdim!r}) carries no coordinate to "
         "pick a surface level from, and no z_rho either. Narrow it with "
         "select= (e.g. {'depth': 'surface'}, a number, a list, or 'column' at "
-        'a point) or {\'sigma0\': ...}, or collapse it with aggregate= (e.g. '
+        "a point) or {'sigma0': ...}, or collapse it with aggregate= (e.g. "
         '{"Z": "mean"}).'
     )
 
@@ -1150,9 +1150,7 @@ class Field:
 
         if _is_calculated(self.variable):
             return False
-        return not _names_vertical(self.select) and not _vertical_only(
-            self.aggregate
-        )
+        return not _names_vertical(self.select) and not _vertical_only(self.aggregate)
 
     def _bare_time(self) -> bool:
         """Whether nothing -- select or aggregate -- narrowed the time axis.
@@ -1677,9 +1675,7 @@ class Field:
                 family="time_depth", items=[self._time_depth_item()], options=kwargs
             )
         elif self.family == "series":
-            spec = PlotSpec(
-                family="series", items=self._series_items(), options=kwargs
-            )
+            spec = PlotSpec(family="series", items=self._series_items(), options=kwargs)
         elif self.family == "profile":
             spec = PlotSpec(
                 family="profile", items=self._profile_items(), options=kwargs
@@ -2303,9 +2299,7 @@ class FieldSet:
             # figure is built. A map's overlay gets the grid defaults its own member
             # gets, so its family is read from the surfaced field, not a whole 3-D one.
             overlays = [
-                o
-                if f.family != "field_facet" or o is f
-                else o._with_grid_defaults()
+                o if f.family != "field_facet" or o is f else o._with_grid_defaults()
                 for f, o in zip(self.fields, overlays, strict=True)
             ]
             contour_keys = [
@@ -2514,8 +2508,10 @@ class FieldSet:
         source_labels = list(dict.fromkeys(f.source for f in self.fields))
         # Distinct sources sharing a variable would otherwise collide on one
         # filename -- fold the source in too, deduped, when there is more than one.
-        parts = variable_labels if len(source_labels) <= 1 else (
-            variable_labels + source_labels
+        parts = (
+            variable_labels
+            if len(source_labels) <= 1
+            else (variable_labels + source_labels)
         )
         stem = stem or "_".join(parts)[:24]
         path = outputs.figures_dir(project or self.fields[0].source) / f"{stem}.png"
@@ -3050,7 +3046,7 @@ def field(
         names = list(catalog.resolve(source).metadata.get("variables") or [])
         if not names:
             raise ValueError(
-                f'{source!r} declares no variables to expand for variable='
+                f"{source!r} declares no variables to expand for variable="
                 f'"all" -- check om.describe({source!r}), or pass explicit '
                 "names."
             )

@@ -33,7 +33,6 @@ def tick_count(width_inches: float) -> int:
     return max(2, min(7, round(width_inches / _INCHES_PER_TICK)))
 
 
-
 def wrap_lon(lon: float) -> float:
     """Return ``lon`` in ``(-180, 180]``: 237.2 reads -122.8, and -180 reads 180."""
     wrapped = ((float(lon) + 180.0) % 360.0) - 180.0

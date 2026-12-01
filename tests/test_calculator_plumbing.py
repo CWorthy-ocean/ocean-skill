@@ -197,8 +197,13 @@ def test_a_versioned_calculator_rekeys_only_its_own_specs(twice, monkeypatch):
     import json
 
     payload = json.dumps(
-        {"v": cache._FORMAT_VERSION, "source": "s", "variable": "oxygen",
-         "select": {"depth": 300}, "definition": ""},
+        {
+            "v": cache._FORMAT_VERSION,
+            "source": "s",
+            "variable": "oxygen",
+            "select": {"depth": 300},
+            "definition": "",
+        },
         sort_keys=True,
         default=str,
     )

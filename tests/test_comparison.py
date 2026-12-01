@@ -182,9 +182,7 @@ def test_a_reduced_lane_passes_the_check(gom_bgc):
     ds, meta = gom_bgc
     # depth named explicitly: a bare select would leave s_rho standing too now, and
     # this test wants a lane that is genuinely already a single map.
-    da, _ = _prepare(
-        ds, meta, OXYGEN_PER_MASS, {"depth": "surface"}, {"time": "mean"}
-    )
+    da, _ = _prepare(ds, meta, OXYGEN_PER_MASS, {"depth": "surface"}, {"time": "mean"})
     out = _require_reduced(da, "test", "GOM_bgc")  # must not raise
     xr.testing.assert_identical(out, da)  # an already-reduced lane comes back unchanged
 
@@ -344,7 +342,9 @@ def test_a_stale_positionless_station_entry_is_discarded_and_repaired(monkeypatc
     assert point_of(stale) is None, "the seeded entry must reproduce the bug"
 
     with pytest.warns(UserWarning, match="adcp_mooring.*stale"):
-        da, _ = prepare_source("adcp_mooring", "eastward_sea_water_velocity", None, None)
+        da, _ = prepare_source(
+            "adcp_mooring", "eastward_sea_water_velocity", None, None
+        )
     assert point_of(da) == (-21.52, 64.38), "the repair must recover the position"
 
     # The repaired entry, once written, must not be discarded again -- a good
@@ -352,7 +352,9 @@ def test_a_stale_positionless_station_entry_is_discarded_and_repaired(monkeypatc
     # legitimately positioned entry is never recomputed just because it shares
     # this featureType (the point of scoping the check to point_of() is None).
     monkeypatch.setattr(
-        om, "read", lambda name: (_ for _ in ()).throw(AssertionError("should not re-read"))
+        om,
+        "read",
+        lambda name: (_ for _ in ()).throw(AssertionError("should not re-read")),
     )
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -463,7 +465,8 @@ def test_a_derived_reference_window_reaches_a_tabledap_test_as_a_constraint(lane
     a crop from a point-like reference's catalog metadata -- survives the same
     stamping path as the ``np.datetime64`` window a skill map derives from its test
     lane's own data (see the test above this one). The two producers disagree on
-    dtype; ``erddap_constraints``'s ``_stamp`` must not."""
+    dtype; ``erddap_constraints``'s ``_stamp`` must not.
+    """
     import pandas as pd
 
     window = (pd.Timestamp("2015-03-01"), pd.Timestamp("2015-03-31"))
@@ -478,7 +481,8 @@ def test_a_derived_reference_window_reaches_a_tabledap_test_as_a_constraint(lane
 def test_a_derived_bbox_and_window_apply_together(monkeypatch):
     """``bbox=`` and ``time_window=`` crop independently and their effects compose --
     the shape a metadata-derived narrowing hands the test lane (spatial *and*
-    temporal at once), on a non-ERDDAP (in-memory-cropped) source."""
+    temporal at once), on a non-ERDDAP (in-memory-cropped) source.
+    """
     from types import SimpleNamespace
 
     import pandas as pd
@@ -602,7 +606,8 @@ def test_point_window_cells_shrinks_the_read_and_the_cache_key(monkeypatch):
     """``point_window_cells=`` (threaded from ``Comparison.align`` for a nearest
     sample at a profile/timeSeriesProfile station) keeps fewer columns than the
     ordinary window, and folds the actual value used into the cache key -- so a
-    shrunk and a full window are never served in place of each other."""
+    shrunk and a full window are never served in place of each other.
+    """
     from types import SimpleNamespace
 
     import pandas as pd
@@ -637,9 +642,7 @@ def test_point_window_cells_shrinks_the_read_and_the_cache_key(monkeypatch):
     )
     assert full.sizes["lon"] == full.sizes["lat"] == 2 * POINT_WINDOW_CELLS + 1
     assert (
-        shrunk.sizes["lon"]
-        == shrunk.sizes["lat"]
-        == 2 * NEAREST_POINT_WINDOW_CELLS + 1
+        shrunk.sizes["lon"] == shrunk.sizes["lat"] == 2 * NEAREST_POINT_WINDOW_CELLS + 1
     )
 
     shrunk_key = key_for_prepared(

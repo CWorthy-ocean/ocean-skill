@@ -41,9 +41,9 @@ from typing import Any
 __all__ = [
     "METRIC_LIMIT_GROUPS",
     "MetricColors",
+    "center_for",
     "cmaps_for",
     "difference_cmap",
-    "center_for",
     "is_log",
     "metric_colors",
     "norm_for",

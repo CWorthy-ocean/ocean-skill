@@ -50,9 +50,12 @@ def test_align_raises_before_the_test_lane_is_touched():
             raise AssertionError("test lane must not be read")
         return _salinity_only()
 
-    with mock.patch.object(om, "read", fake_read), mock.patch(
-        "ocean_metrics.catalog.resolve",
-        lambda n: SimpleNamespace(metadata=NO_ROUTE_META),
+    with (
+        mock.patch.object(om, "read", fake_read),
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda n: SimpleNamespace(metadata=NO_ROUTE_META),
+        ),
     ):
         c = comparison.Comparison(
             reference="obs", test="model", variable="temperature", over="time"
@@ -84,8 +87,11 @@ def test_a_tabular_reference_is_converted_before_the_probe_resolves():
             raise AssertionError("test lane must not be read")
         return _ctd_frame()
 
-    with mock.patch.object(om, "read", fake_read), mock.patch(
-        "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
+    with (
+        mock.patch.object(om, "read", fake_read),
+        mock.patch(
+            "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
+        ),
     ):
         c = comparison.Comparison(
             reference="obs", test="model", variable="temperature", over="time"
@@ -106,9 +112,12 @@ def test_compare_skips_a_missing_reference_variable_without_preparing_the_test_l
             raise AssertionError("test lane must not be read")
         return _salinity_only()
 
-    with mock.patch.object(om, "read", fake_read), mock.patch(
-        "ocean_metrics.catalog.resolve",
-        lambda n: SimpleNamespace(metadata=declared[n]),
+    with (
+        mock.patch.object(om, "read", fake_read),
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda n: SimpleNamespace(metadata=declared[n]),
+        ),
     ):
         out = comparison.compare(
             reference=["obs"], test=["model"], variables=["temperature"]
@@ -128,10 +137,14 @@ def test_compare_reraises_a_missing_reference_variable_with_skip_missing_false()
             raise AssertionError("test lane must not be read")
         return _salinity_only()
 
-    with mock.patch.object(om, "read", fake_read), mock.patch(
-        "ocean_metrics.catalog.resolve",
-        lambda n: SimpleNamespace(metadata=declared[n]),
-    ), pytest.raises(KeyError, match="not available in 'obs'"):
+    with (
+        mock.patch.object(om, "read", fake_read),
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda n: SimpleNamespace(metadata=declared[n]),
+        ),
+        pytest.raises(KeyError, match="not available in 'obs'"),
+    ):
         comparison.compare(
             reference=["obs"],
             test=["model"],
@@ -150,17 +163,19 @@ def test_a_positive_probe_is_memoized_per_source_and_variable():
             coords={"lat": [10.0, 11.0], "lon": [200.0, 201.0]},
         )
 
-    with mock.patch.object(om, "read", fake_read), mock.patch(
-        "ocean_metrics.catalog.resolve",
-        lambda n: SimpleNamespace(metadata=NO_ROUTE_META),
+    with (
+        mock.patch.object(om, "read", fake_read),
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda n: SimpleNamespace(metadata=NO_ROUTE_META),
+        ),
     ):
         assert comparison._variable_available("obs", "temperature") is True
         assert comparison._variable_available("obs", "temperature") is True
         assert reads == ["obs"]  # second call served from the memo
 
         assert (
-            comparison._variable_available("obs", "temperature", refresh=True)
-            is True
+            comparison._variable_available("obs", "temperature", refresh=True) is True
         )
         assert reads == ["obs", "obs"]  # refresh= bypasses the memo
 
@@ -169,9 +184,12 @@ def test_the_probe_fails_open_on_a_reader_error():
     def fake_read(name, **kwargs):
         raise RuntimeError("flaky reader")
 
-    with mock.patch.object(om, "read", fake_read), mock.patch(
-        "ocean_metrics.catalog.resolve",
-        lambda n: SimpleNamespace(metadata=NO_ROUTE_META),
+    with (
+        mock.patch.object(om, "read", fake_read),
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda n: SimpleNamespace(metadata=NO_ROUTE_META),
+        ),
     ):
         assert comparison._variable_available("obs", "temperature") is True
 
@@ -219,9 +237,12 @@ def test_roms_test_lane_offers_geographic_velocity_though_it_declares_grid_relat
             coords={"lat": [10.0, 11.0], "lon": [200.0, 201.0]},
         )
 
-    with mock.patch.object(om, "read", fake_read), mock.patch(
-        "ocean_metrics.catalog.resolve",
-        lambda n: SimpleNamespace(metadata=declared[n]),
+    with (
+        mock.patch.object(om, "read", fake_read),
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda n: SimpleNamespace(metadata=declared[n]),
+        ),
     ):
         out = comparison.compare(
             reference=["obs"],
@@ -254,9 +275,12 @@ def test_the_augmentation_is_roms_only(capsys):
     def fake_read(name, **kwargs):
         raise AssertionError("neither lane should be read: the test lane never offers")
 
-    with mock.patch.object(om, "read", fake_read), mock.patch(
-        "ocean_metrics.catalog.resolve",
-        lambda n: SimpleNamespace(metadata=declared[n]),
+    with (
+        mock.patch.object(om, "read", fake_read),
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda n: SimpleNamespace(metadata=declared[n]),
+        ),
     ):
         out = comparison.compare(
             reference=["obs"],

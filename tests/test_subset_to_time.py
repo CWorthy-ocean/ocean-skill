@@ -23,7 +23,11 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_metrics.align import _sorted_unique_on, subset_to_time, subset_to_time_targets
+from ocean_metrics.align import (
+    _sorted_unique_on,
+    subset_to_time,
+    subset_to_time_targets,
+)
 
 
 def _dataset(times) -> xr.Dataset:
@@ -42,7 +46,8 @@ def test_a_window_inside_the_record_crops_normally():
 def test_an_out_of_range_upper_bound_clips_to_the_records_own_end():
     """A reference's declared coverage can run a year past the test lane's own
     record -- see the real HV1 station this reproduces (2025-04-28 declared,
-    against a model ending 2024-11-29)."""
+    against a model ending 2024-11-29).
+    """
     ds = _dataset(pd.date_range("2024-02-01", "2024-11-29", freq="7D"))
     out = subset_to_time(ds, (pd.Timestamp("2024-04-04"), pd.Timestamp("2025-04-29")))
     assert out.sizes["time"] > 0
@@ -52,8 +57,11 @@ def test_an_out_of_range_upper_bound_clips_to_the_records_own_end():
 def test_a_non_monotonic_axis_with_an_out_of_range_bound_does_not_raise():
     """The exact shape that used to ``KeyError`` under a label ``.sel`` slice:
     an out-of-order test time axis (a plausible multi-file-concat artifact)
-    paired with a window bound past its end."""
-    ds = _dataset(["2024-01-01", "2024-06-01", "2024-03-01", "2024-11-29", "2024-11-29"])
+    paired with a window bound past its end.
+    """
+    ds = _dataset(
+        ["2024-01-01", "2024-06-01", "2024-03-01", "2024-11-29", "2024-11-29"]
+    )
     # Confirm this fixture actually reproduces the old crash shape: a label
     # slice against it raises exactly the KeyError this feature exists to avoid.
     with pytest.raises(KeyError):
@@ -70,7 +78,8 @@ def test_a_non_monotonic_axis_with_an_out_of_range_bound_does_not_raise():
 def test_no_overlap_falls_back_to_the_unchanged_object():
     """A climatology or static field sharing no calendar span with the test is
     not an error here -- the comparison's own time handling reports that far
-    more precisely than an empty crop could."""
+    more precisely than an empty crop could.
+    """
     ds = _dataset(pd.date_range("2024-01-01", "2024-03-01", freq="7D"))
     out = subset_to_time(ds, (pd.Timestamp("2030-01-01"), pd.Timestamp("2030-02-01")))
     assert out.sizes["time"] == ds.sizes["time"]
@@ -80,7 +89,10 @@ def test_window_none_or_no_time_dim_is_a_no_op():
     ds = _dataset(pd.date_range("2024-01-01", "2024-03-01", freq="7D"))
     assert subset_to_time(ds, None) is ds
     static = xr.Dataset({"x": (("lat",), [1.0, 2.0])}, coords={"lat": [0.0, 1.0]})
-    assert subset_to_time(static, (pd.Timestamp("2024-01-01"), pd.Timestamp("2024-02-01"))) is static
+    assert (
+        subset_to_time(static, (pd.Timestamp("2024-01-01"), pd.Timestamp("2024-02-01")))
+        is static
+    )
 
 
 def test_a_descending_time_axis_crops_correctly():
@@ -92,8 +104,12 @@ def test_a_descending_time_axis_crops_correctly():
 
 def test_reversed_window_bounds_are_treated_as_a_range_either_way():
     ds = _dataset(pd.date_range("2024-01-01", "2024-12-31", freq="7D"))
-    forwards = subset_to_time(ds, (pd.Timestamp("2024-04-01"), pd.Timestamp("2024-06-01")))
-    backwards = subset_to_time(ds, (pd.Timestamp("2024-06-01"), pd.Timestamp("2024-04-01")))
+    forwards = subset_to_time(
+        ds, (pd.Timestamp("2024-04-01"), pd.Timestamp("2024-06-01"))
+    )
+    backwards = subset_to_time(
+        ds, (pd.Timestamp("2024-06-01"), pd.Timestamp("2024-04-01"))
+    )
     assert forwards.time.values.tolist() == backwards.time.values.tolist()
 
 
@@ -111,10 +127,15 @@ def test_targets_on_a_non_monotonic_axis_does_not_raise_and_matches_by_value():
     """The shape that used to raise ``ValueError: index must be monotonic
     increasing or decreasing`` out of pandas' own nearest-step lookup --
     exactly what stopped the fix to ``subset_to_time`` alone from being
-    enough (see ``tests/test_station_record_past_model.py``)."""
-    ds = _dataset(["2024-02-01", "2024-07-10", "2024-04-20", "2024-10-08", "2024-11-29"])
+    enough (see ``tests/test_station_record_past_model.py``).
+    """
+    ds = _dataset(
+        ["2024-02-01", "2024-07-10", "2024-04-20", "2024-10-08", "2024-11-29"]
+    )
     with pytest.raises(ValueError, match="monotonic"):
-        pd.Index(ds.time.values).get_indexer([np.datetime64("2024-04-20")], method="nearest")
+        pd.Index(ds.time.values).get_indexer(
+            [np.datetime64("2024-04-20")], method="nearest"
+        )
 
     targets = np.array([np.datetime64("2024-04-21"), np.datetime64("2024-10-09")])
     out = subset_to_time_targets(ds, targets)
@@ -128,15 +149,21 @@ def test_targets_interp_on_a_non_monotonic_axis_brackets_by_value():
     """Interpolated onto the target instant itself, bracketed by the two
     nearest real steps *by value* (2024-04-20 and 2024-07-10) -- found
     correctly despite those two not being adjacent in the axis' stored,
-    non-monotonic order."""
-    ds = _dataset(["2024-02-01", "2024-07-10", "2024-04-20", "2024-10-08", "2024-11-29"])
+    non-monotonic order.
+    """
+    ds = _dataset(
+        ["2024-02-01", "2024-07-10", "2024-04-20", "2024-10-08", "2024-11-29"]
+    )
     out = subset_to_time_targets(
         ds, np.array([np.datetime64("2024-05-01")]), method="interp"
     )
     assert out.sizes["time"] == 1
     assert pd.Timestamp(out.time.values[0]) == pd.Timestamp("2024-05-01")
     # Linear between x=0 (04-20) and x=4 (07-10) at 11 days in: 0 + 11/81*4.
-    lo, hi = ds.sel(time="2024-04-20")["x"].item(), ds.sel(time="2024-07-10")["x"].item()
+    lo, hi = (
+        ds.sel(time="2024-04-20")["x"].item(),
+        ds.sel(time="2024-07-10")["x"].item(),
+    )
     frac = (pd.Timestamp("2024-05-01") - pd.Timestamp("2024-04-20")) / (
         pd.Timestamp("2024-07-10") - pd.Timestamp("2024-04-20")
     )
@@ -147,7 +174,8 @@ def test_targets_interp_on_a_non_monotonic_axis_brackets_by_value():
 def test_targets_interp_on_a_second_resolution_axis_is_not_all_nan(unit):
     """A model clock in seconds (``roms._decode_time`` builds ``datetime64[s]``)
     interpolated onto a reference's finer stamps: interp used to read the two in
-    different units, put every target outside the span, and return all-NaN."""
+    different units, put every target outside the span, and return all-NaN.
+    """
     hourly = np.datetime64("2024-07-01") + np.arange(4) * np.timedelta64(3600, "s")
     ds = xr.Dataset(
         {"x": ("time", np.arange(4.0))},
@@ -188,7 +216,9 @@ def test_sorted_unique_on_dedupes_a_monotonic_but_repeated_axis():
 
 
 def test_sorted_unique_on_sorts_and_dedupes_together():
-    ds = _dataset(["2024-02-01", "2024-07-10", "2024-04-20", "2024-11-29", "2024-11-29"])
+    ds = _dataset(
+        ["2024-02-01", "2024-07-10", "2024-04-20", "2024-11-29", "2024-11-29"]
+    )
     with pytest.raises(Exception):
         pd.Index(ds.time.values).get_indexer(
             [np.datetime64("2024-04-20")], method="nearest"
@@ -215,7 +245,8 @@ def test_targets_on_a_duplicate_and_non_monotonic_axis_does_not_raise():
     which pandas rejects with InvalidIndexError (not the plain sort fix's
     ValueError) -- and 'ctd_station_HV1' vs 'bgc' crashed the whole
     compare() batch on it, since InvalidIndexError isn't caught by
-    skip_missing."""
+    skip_missing.
+    """
     ds = _dataset(
         ["2024-02-01", "2024-07-10", "2024-04-20", "2024-11-29", "2024-11-29"]
     )

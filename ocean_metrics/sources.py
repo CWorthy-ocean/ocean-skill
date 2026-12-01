@@ -504,7 +504,9 @@ def _cache_clear() -> None:
 read.cache_clear = _cache_clear  # type: ignore[attr-defined]
 
 
-def _read_uncached(ref: SourceRef, meta: dict[str, Any], qc: Any, kwargs: dict[str, Any]):
+def _read_uncached(
+    ref: SourceRef, meta: dict[str, Any], qc: Any, kwargs: dict[str, Any]
+):
     """The actual open + standardize, uncached -- see :func:`read`'s own memo."""
     if getattr(ref, "cast", None) is not None:  # one cast of a transect, not an entry
         return casts.read_cast(ref, qc=qc, **kwargs)

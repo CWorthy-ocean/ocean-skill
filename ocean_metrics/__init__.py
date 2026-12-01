@@ -65,11 +65,11 @@ import types as _types
 from importlib import metadata as _metadata
 
 from ocean_metrics import build, cache, catalog, outputs, qc  # noqa: F401
-from ocean_metrics import mld as _mld  # noqa: F401  (registers CALCULATORS["mld"])
+from ocean_metrics import horizontal as _horizontal  # noqa: F401  (registers "horizontal_gradient")
 from ocean_metrics import internal_tides as _internal_tides  # noqa: F401  (registers "baroclinic_pressure_flux")
+from ocean_metrics import mld as _mld  # noqa: F401  (registers CALCULATORS["mld"])
 from ocean_metrics import tides as _tides  # noqa: F401  (registers "tidal_amplitude"/"tidal_phase")
 from ocean_metrics import vertical as _vertical  # noqa: F401  (registers "depth_of"/"thickness")
-from ocean_metrics import horizontal as _horizontal  # noqa: F401  (registers "horizontal_gradient")
 from ocean_metrics.casts import names as cast_names
 from ocean_metrics.catalog import (
     Overlap,

@@ -929,9 +929,7 @@ def _is_calculate_spec(spec: Any) -> bool:
     """Report a whole-column calculate-spec (a *layer* one follows the depth select)."""
     from ocean_metrics.operators import layer_calculator
 
-    return (
-        isinstance(spec, dict) and "calculate" in spec and not layer_calculator(spec)
-    )
+    return isinstance(spec, dict) and "calculate" in spec and not layer_calculator(spec)
 
 
 def _has_real_depth(select: Any) -> bool:
@@ -1536,9 +1534,7 @@ def _has_time_key(lane: dict[str, Any]) -> bool:
     return any(k in lane for k in _TIME_KEYS)
 
 
-def _check_selects_transects(
-    title: str, select: Any, selects: dict[str, Any]
-) -> None:
+def _check_selects_transects(title: str, select: Any, selects: dict[str, Any]) -> None:
     """Refuse a ``selects:`` entry naming a transect that compare() would refuse.
 
     Each entry is merged over the page's select the way compare() merges it
@@ -2475,7 +2471,13 @@ def _labelled_record(comparison: Any) -> dict[str, Any]:
 #: Record fields that tell two pooled comparisons with the same label apart, in the
 #: order a disambiguated label lists them.
 _DISTINGUISHING_FIELDS = (
-    "variable", "statistic", "aggregate", "depth", "time", "reference", "test"
+    "variable",
+    "statistic",
+    "aggregate",
+    "depth",
+    "time",
+    "reference",
+    "test",
 )
 
 

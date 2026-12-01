@@ -89,16 +89,26 @@ def test_block_spacing_floors_the_trust_radius_so_pooled_maps_are_not_hairlines(
     rng = np.random.default_rng(0)
     # two tight clusters ~30 km apart, each cluster's points ~50 m apart so the
     # raw median nearest-neighbour distance (and hence _default_maxdist) is tiny
-    lon = np.concatenate([
-        -152.0 + rng.normal(0, 5e-4, 40),
-        -151.5 + rng.normal(0, 5e-4, 40),
-    ])
-    lat = np.concatenate([
-        59.5 + rng.normal(0, 5e-4, 40),
-        59.5 + rng.normal(0, 5e-4, 40),
-    ])
-    df = pd.DataFrame({"lon": lon, "lat": lat, "bias": lon - lon.mean(),
-                       "reference": [f"c{i}" for i in range(len(lon))]})
+    lon = np.concatenate(
+        [
+            -152.0 + rng.normal(0, 5e-4, 40),
+            -151.5 + rng.normal(0, 5e-4, 40),
+        ]
+    )
+    lat = np.concatenate(
+        [
+            59.5 + rng.normal(0, 5e-4, 40),
+            59.5 + rng.normal(0, 5e-4, 40),
+        ]
+    )
+    df = pd.DataFrame(
+        {
+            "lon": lon,
+            "lat": lat,
+            "bias": lon - lon.mean(),
+            "reference": [f"c{i}" for i in range(len(lon))],
+        }
+    )
 
     hairline = interpolate_records(df, ("bias",))  # no block_spacing
     filled = interpolate_records(df, ("bias",), block_spacing=15_000)
@@ -207,7 +217,9 @@ def test_the_default_method_is_unchanged_spline_behaviour():
     df = _records()
     default = interpolate_records(df, ("bias",))
     explicit = interpolate_records(df, ("bias",), method="spline")
-    np.testing.assert_array_equal(default["bias"].to_numpy(), explicit["bias"].to_numpy())
+    np.testing.assert_array_equal(
+        default["bias"].to_numpy(), explicit["bias"].to_numpy()
+    )
 
 
 @pytest.mark.parametrize("method", ["nearest", "knn", "linear", "cubic"])
@@ -248,12 +260,16 @@ def test_block_spacing_pools_a_dense_cluster_before_fitting():
     df = _records(n=12)
     dense = df.iloc[[0]].copy()
     extra = pd.concat(
-        [dense.assign(lon=dense["lon"] + 1e-4 * i, lat=dense["lat"] + 1e-4 * i)
-         for i in range(20)],
+        [
+            dense.assign(lon=dense["lon"] + 1e-4 * i, lat=dense["lat"] + 1e-4 * i)
+            for i in range(20)
+        ],
         ignore_index=True,
     )
     combined = pd.concat([df, extra], ignore_index=True)
-    skill = interpolate_records(combined, ("bias",), method="nearest", block_spacing=50_000)
+    skill = interpolate_records(
+        combined, ("bias",), method="nearest", block_spacing=50_000
+    )
     assert np.isfinite(skill["bias"].to_numpy()).any()
 
 
@@ -275,7 +291,8 @@ def test_a_nan_metric_value_no_longer_poisons_the_spline_fit():
 
 def test_block_pool_weighted_mean_and_summed_weight():
     """A lone station's weight must survive block-pooling untouched, not collapse
-    to verde's own re-derived (always-1.0-for-singletons) per-block weight."""
+    to verde's own re-derived (always-1.0-for-singletons) per-block weight.
+    """
     e = np.array([0.0, 1.0, 500.0])
     n = np.array([0.0, 0.0, 0.0])
     v = np.array([10.0, 20.0, 99.0])
@@ -341,7 +358,8 @@ def test_weights_with_spline_and_no_block_spacing_does_not_warn():
 def test_knn_k_larger_than_available_points_is_clamped_not_a_crash():
     """Regression: verde's KNeighbors doesn't itself validate k against the
     point count, and used to raise a raw IndexError out of its KDTree query
-    when block_spacing pooled a small facet below knn_k stations."""
+    when block_spacing pooled a small facet below knn_k stations.
+    """
     df = _records(n=4)  # fewer than the default knn_k=5
     with pytest.warns(UserWarning, match="knn_k=5 exceeds"):
         skill = interpolate_records(df, ("bias",), method="knn")
@@ -416,7 +434,9 @@ def test_method_and_block_spacing_are_forwarded_through_build_items():
     """
     df = _records(n=12)
     (spline_items,) = build_items(df, metrics=("bias",), grid="regular")
-    (nearest_items,) = build_items(df, metrics=("bias",), grid="regular", method="nearest")
+    (nearest_items,) = build_items(
+        df, metrics=("bias",), grid="regular", method="nearest"
+    )
 
     spline_vals = spline_items["skill"]["bias"].to_numpy()
     nearest_vals = nearest_items["skill"]["bias"].to_numpy()

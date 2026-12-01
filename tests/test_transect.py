@@ -221,7 +221,10 @@ def test_path_of_is_none_for_a_moving_trajectory():
     da = xr.DataArray(
         [1.0, 2.0, 3.0],
         dims="time",
-        coords={"lon": ("time", [-95.0, -94.0, -93.0]), "lat": ("time", [25.0, 25.0, 25.0])},
+        coords={
+            "lon": ("time", [-95.0, -94.0, -93.0]),
+            "lat": ("time", [25.0, 25.0, 25.0]),
+        },
     )
     assert path_of(da) is None
 

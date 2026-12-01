@@ -141,7 +141,9 @@ def _legacy_user_dir() -> Path | None:
 
 def search_paths() -> list[Path]:
     """Return the ordered catalog search path (lowest to highest precedence)."""
-    paths: list[Path] = [Path(__file__).parent / "catalogs"]  # packaged reference catalogs
+    paths: list[Path] = [
+        Path(__file__).parent / "catalogs"
+    ]  # packaged reference catalogs
 
     # Shared/team tier: $OCEAN_METRICS_CATALOGS, then any add_search_path() registrations.
     env = os.environ.get("OCEAN_METRICS_CATALOGS")
@@ -978,7 +980,8 @@ def _circular_overlap(lon_min_a, lon_max_a, lon_min_b, lon_max_b) -> bool:
     lo_a, hi_a = lon_min_a % 360.0, lon_min_a % 360.0 + (lon_max_a - lon_min_a)
     lo_b, hi_b = lon_min_b % 360.0, lon_min_b % 360.0 + (lon_max_b - lon_min_b)
     return any(
-        _overlaps(lo_a, hi_a, lo_b + shift, hi_b + shift) for shift in (-360.0, 0.0, 360.0)
+        _overlaps(lo_a, hi_a, lo_b + shift, hi_b + shift)
+        for shift in (-360.0, 0.0, 360.0)
     )
 
 

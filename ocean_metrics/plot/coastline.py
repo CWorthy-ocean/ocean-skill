@@ -41,7 +41,13 @@ NE_RESOLUTIONS = ("110m", "50m", "10m")
 
 #: GSHHS scale names, coarsest to finest, and cartopy's single-letter aliases for them.
 _GSHHS_NAMES = ("coarse", "low", "intermediate", "high", "full")
-_GSHHS_ALIASES = {"c": "coarse", "l": "low", "i": "intermediate", "h": "high", "f": "full"}
+_GSHHS_ALIASES = {
+    "c": "coarse",
+    "l": "low",
+    "i": "intermediate",
+    "h": "high",
+    "f": "full",
+}
 GSHHS_SCALES = _GSHHS_NAMES
 
 #: Natural Earth, scaled to the map's own extent -- matches plain ``ax.coastlines()``.

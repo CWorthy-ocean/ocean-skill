@@ -112,7 +112,9 @@ def test_lag1_autocorr_ignores_an_artificial_gap():
 
     gappy_times = np.concatenate([times[:400], times[600:]])
     gappy_values = np.concatenate([v[:400], v[600:]])
-    r1_gappy = m.lag1_autocorr(gappy_times, gappy_values, np.ones(len(gappy_times), dtype=bool))
+    r1_gappy = m.lag1_autocorr(
+        gappy_times, gappy_values, np.ones(len(gappy_times), dtype=bool)
+    )
     assert r1_gappy == pytest.approx(r1_full, abs=0.02)
 
 
@@ -165,9 +167,9 @@ def _profile_comparison_with(n=40, phi=0.85, seed=20):
     depth = np.linspace(5.0, 500.0, n)
     ref = _ar1(n, phi, seed) + 20.0
     test = ref + np.random.default_rng(seed + 1).normal(scale=0.05, size=n)
-    reference = xr.DataArray(ref, dims=("DEPTH",), coords={"DEPTH": depth}).assign_coords(
-        lon=-158.0, lat=22.75
-    )
+    reference = xr.DataArray(
+        ref, dims=("DEPTH",), coords={"DEPTH": depth}
+    ).assign_coords(lon=-158.0, lat=22.75)
     reference.attrs["units"] = "degC"
     testda = xr.DataArray(test, dims=("DEPTH",), coords={"DEPTH": depth})
     aligned = xr.Dataset(
@@ -392,7 +394,10 @@ def test_n_eff_is_not_computed_for_a_section():
 
 def test_n_eff_is_none_when_n_is_zero_or_missing():
     stub = SimpleNamespace(
-        is_series=True, is_profile=False, is_time_depth=False, is_section=False,
+        is_series=True,
+        is_profile=False,
+        is_time_depth=False,
+        is_section=False,
         _metrics={"n": 0},
     )
     aligned = xr.Dataset({"reference": ("time", np.arange(10.0))})
@@ -408,14 +413,29 @@ class _FakeComparison:
     ``n_eff`` actually gets computed (covered above).
     """
 
-    def __init__(self, *, label, n_eff=None, corr=0.9, std_test=1.0, std_reference=1.0,
-                 bias=0.1, crmsd=0.2, n=100):
+    def __init__(
+        self,
+        *,
+        label,
+        n_eff=None,
+        corr=0.9,
+        std_test=1.0,
+        std_reference=1.0,
+        bias=0.1,
+        crmsd=0.2,
+        n=100,
+    ):
         self.label = label
         self.units = "degC"
         self._record = {
-            "corr": corr, "std_test": std_test, "std_reference": std_reference,
-            "bias": bias, "crmsd": crmsd, "variable": "sea_water_temperature",
-            "reference": label, "n": n,
+            "corr": corr,
+            "std_test": std_test,
+            "std_reference": std_reference,
+            "bias": bias,
+            "crmsd": crmsd,
+            "variable": "sea_water_temperature",
+            "reference": label,
+            "n": n,
         }
         if n_eff is not None:
             self._record["n_eff"] = n_eff
@@ -454,11 +474,15 @@ def test_default_matches_explicit_n_eff(diagram):
     """
     recs = [c.metrics() for c in _mixed_set()]
     default = _weighting.resolve(
-        any("n_eff" in r for r in recs), _weighting.AUTO, param_name="summary_weights",
+        any("n_eff" in r for r in recs),
+        _weighting.AUTO,
+        param_name="summary_weights",
         warn=False,
     )
     explicit = _weighting.resolve(
-        any("n_eff" in r for r in recs), "n_eff", param_name="summary_weights",
+        any("n_eff" in r for r in recs),
+        "n_eff",
+        param_name="summary_weights",
     )
     assert default == explicit == "n_eff"
 
@@ -494,16 +518,51 @@ def test_interactive_target_matches_the_static_default():
 
 def _station_records():
     return [
-        {"lon": -150.0, "lat": 58.0, "corr": 0.8, "bias": 0.1, "crmsd": 0.3,
-         "sigma_ratio": 1.0, "n_eff": 500.0},
-        {"lon": -149.5, "lat": 58.2, "corr": 0.9, "bias": 0.05, "crmsd": 0.2,
-         "sigma_ratio": 1.1, "n_eff": 20.0},
-        {"lon": -149.0, "lat": 58.5, "corr": 0.7, "bias": 0.2, "crmsd": 0.4,
-         "sigma_ratio": 0.9, "n_eff": 300.0},
-        {"lon": -148.5, "lat": 58.8, "corr": 0.85, "bias": 0.15, "crmsd": 0.25,
-         "sigma_ratio": 1.05, "n_eff": 15.0},
-        {"lon": -150.2, "lat": 58.9, "corr": 0.75, "bias": 0.12, "crmsd": 0.35,
-         "sigma_ratio": 0.95, "n_eff": 250.0},
+        {
+            "lon": -150.0,
+            "lat": 58.0,
+            "corr": 0.8,
+            "bias": 0.1,
+            "crmsd": 0.3,
+            "sigma_ratio": 1.0,
+            "n_eff": 500.0,
+        },
+        {
+            "lon": -149.5,
+            "lat": 58.2,
+            "corr": 0.9,
+            "bias": 0.05,
+            "crmsd": 0.2,
+            "sigma_ratio": 1.1,
+            "n_eff": 20.0,
+        },
+        {
+            "lon": -149.0,
+            "lat": 58.5,
+            "corr": 0.7,
+            "bias": 0.2,
+            "crmsd": 0.4,
+            "sigma_ratio": 0.9,
+            "n_eff": 300.0,
+        },
+        {
+            "lon": -148.5,
+            "lat": 58.8,
+            "corr": 0.85,
+            "bias": 0.15,
+            "crmsd": 0.25,
+            "sigma_ratio": 1.05,
+            "n_eff": 15.0,
+        },
+        {
+            "lon": -150.2,
+            "lat": 58.9,
+            "corr": 0.75,
+            "bias": 0.12,
+            "crmsd": 0.35,
+            "sigma_ratio": 0.95,
+            "n_eff": 250.0,
+        },
     ]
 
 
@@ -515,7 +574,7 @@ def test_map_metrics_default_weights_and_warns_on_spline():
 
 
 def test_map_metrics_default_is_silent_when_method_ignores_weights():
-    """knn with no block_spacing never uses weights -- AUTO should neither turn one
+    """Knn with no block_spacing never uses weights -- AUTO should neither turn one
     on nor trip the separate "would have no effect" warning that an *explicit*
     weights= would (see the next test).
     """

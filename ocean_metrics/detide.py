@@ -173,8 +173,10 @@ def _regular_steps(stamps):
             continue
         k = np.rint(steps / base)
         # k.sum() bounds the grid: a stray tiny step must not blow it up
-        if (k >= 1).all() and (np.abs(steps - k * base) <= 0.01 * base).all() and (
-            k.sum() <= 100 * ns.size + 1000
+        if (
+            (k >= 1).all()
+            and (np.abs(steps - k * base) <= 0.01 * base).all()
+            and (k.sum() <= 100 * ns.size + 1000)
         ):
             return np.r_[0, np.cumsum(k)].astype("int64"), round(base)
     raise ValueError(
@@ -248,9 +250,7 @@ def _pl33_dataarray(da, *, T: float, max_gap=_DEFAULT_MAX_GAP):
     time_name = str(time_coord.name)
     original_time = da.coords[time_name]
 
-    working = da.assign_coords(
-        {time_name: original_time.astype("datetime64[ns]")}
-    )
+    working = da.assign_coords({time_name: original_time.astype("datetime64[ns]")})
     stamps = working.coords[time_name].values
     positions, step_ns = _regular_steps(stamps)
     if positions is not None:

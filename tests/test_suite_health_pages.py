@@ -29,7 +29,9 @@ INDEX = pd.date_range("2010-01-05", periods=10, freq="7D")  # Jan 5 .. Mar 9, 20
 
 @pytest.fixture(autouse=True)
 def _time_index(monkeypatch):
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: INDEX
+    )
 
 
 class FakeObject:
@@ -435,9 +437,7 @@ def test_segment_starts_never_raises(tmp_path):
 # -- refresh: kind: river ------------------------------------------------------------
 
 
-def test_the_river_refresh_kind_dispatches_to_add_river_source(
-    tmp_path, monkeypatch
-):
+def test_the_river_refresh_kind_dispatches_to_add_river_source(tmp_path, monkeypatch):
     from ocean_metrics.suites.run import _refresh_forcing
 
     calls = []

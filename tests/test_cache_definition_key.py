@@ -551,5 +551,9 @@ def test_only_a_leading_module_path_is_rewritten_for_hashing():
     form = catalog._hashed_module_paths
     assert form("ocean_metrics.readers:X") != "ocean_metrics.readers:X"
     assert form("ocean_metrics") != "ocean_metrics"
-    for untouched in ("/data/ocean_metrics/run.nc", "ocean_metrics_run.nc", "x.ocean_metrics"):
+    for untouched in (
+        "/data/ocean_metrics/run.nc",
+        "ocean_metrics_run.nc",
+        "x.ocean_metrics",
+    ):
         assert form(untouched) == untouched

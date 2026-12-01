@@ -1149,13 +1149,29 @@ def _basemap(
             land_feature = cfeature.GSHHSFeature(scale=resolution, levels=[1])
             if fill_alpha > 0:
                 ax.add_feature(
-                    land_feature, facecolor="0.85", edgecolor="none", alpha=fill_alpha, zorder=2
+                    land_feature,
+                    facecolor="0.85",
+                    edgecolor="none",
+                    alpha=fill_alpha,
+                    zorder=2,
                 )
-            ax.add_feature(land_feature, facecolor="none", edgecolor="black", linewidth=0.4, zorder=3)
+            ax.add_feature(
+                land_feature,
+                facecolor="none",
+                edgecolor="black",
+                linewidth=0.4,
+                zorder=3,
+            )
         else:
-            land_feature = cfeature.LAND if resolution == "auto" else cfeature.LAND.with_scale(resolution)
+            land_feature = (
+                cfeature.LAND
+                if resolution == "auto"
+                else cfeature.LAND.with_scale(resolution)
+            )
             if fill_alpha > 0:
-                ax.add_feature(land_feature, facecolor="0.85", alpha=fill_alpha, zorder=2)
+                ax.add_feature(
+                    land_feature, facecolor="0.85", alpha=fill_alpha, zorder=2
+                )
             ax.coastlines(resolution=resolution, linewidth=0.4, zorder=3)
     gl = ax.gridlines(draw_labels=True, **gridline_kwargs)
     gl.top_labels = gl.right_labels = False
@@ -2303,7 +2319,9 @@ def series(
             _add_headroom(twin, panel.headroom)
         _add_headroom(ax, panel.headroom)
         _metrics_box(ax, panel, metrics_kwargs)
-        _x_axis(ax, scale, tick_label_kwargs, date=layout.date_axis, ticks=layout.xticks)
+        _x_axis(
+            ax, scale, tick_label_kwargs, date=layout.date_axis, ticks=layout.xticks
+        )
         if panel.residual:
             strip = flat[index * 2 + 1]
             _draw_highlights(strip, panel.highlight_spans)
@@ -2319,7 +2337,11 @@ def series(
                 fontsize=scale["axes_label"],
             )
             _x_axis(
-                strip, scale, tick_label_kwargs, date=layout.date_axis, ticks=layout.xticks
+                strip,
+                scale,
+                tick_label_kwargs,
+                date=layout.date_axis,
+                ticks=layout.xticks,
             )
 
     n_panels = len(layout.panels)
@@ -4580,7 +4602,11 @@ def _difference_grid(
     import matplotlib.colors as mcolors
     import matplotlib.pyplot as plt
 
-    from ocean_metrics.plot.typography import SECTION_ASPECT, facet_figsize, facet_layout
+    from ocean_metrics.plot.typography import (
+        SECTION_ASPECT,
+        facet_figsize,
+        facet_layout,
+    )
 
     n = len(items)
     if not sections:
@@ -4592,7 +4618,10 @@ def _difference_grid(
     if title is None:
         title = grid_suptitle(items)
     if sections:
-        from ocean_metrics.plot.section import difference_fill_levels, prepare_section_row
+        from ocean_metrics.plot.section import (
+            difference_fill_levels,
+            prepare_section_row,
+        )
 
         prepared = [prepare_section_row(item["aligned"], section_x) for item in items]
         diffs = [values["difference"] for values, _ in prepared]
@@ -7544,7 +7573,11 @@ def time_depth_grid(
         )
         ax.set_ylabel(geometry.y_label, fontsize=scale["axes_label"])
         _x_axis(
-            ax, scale, tick_label_kwargs, date=geometry.date_axis, ticks=geometry.x_ticks
+            ax,
+            scale,
+            tick_label_kwargs,
+            date=geometry.date_axis,
+            ticks=geometry.x_ticks,
         )
         lab = units_text(item.get("units"), statistic_of(item))
         _draw_colorbar(
@@ -7707,7 +7740,11 @@ def _draw_time_depth_row(
     for j, (ax, (field, lab, cmap, norm)) in enumerate(zip(axes, panels, strict=True)):
         im = _draw_time_depth(ax, field, geometry, cmap=cmap, norm=norm, mark=mark)
         _x_axis(
-            ax, scale, tick_label_kwargs, date=geometry.date_axis, ticks=geometry.x_ticks
+            ax,
+            scale,
+            tick_label_kwargs,
+            date=geometry.date_axis,
+            ticks=geometry.x_ticks,
         )
         ax.set_xlabel(geometry.x_label, fontsize=scale["axes_label"])
         # Only the leftmost panel labels depth -- the other two share the same axis,
@@ -7997,11 +8034,11 @@ def time_depth_row_grid(
     )
     scale = _scale_for(figsize, nrows=n, font_scale=font_scale)
     defaults = _style_defaults(scale, horizontal_colorbar=horizontal)
-    fig, axes = plt.subplots(n, 3, figsize=figsize, constrained_layout=True, squeeze=False)
+    fig, axes = plt.subplots(
+        n, 3, figsize=figsize, constrained_layout=True, squeeze=False
+    )
 
-    prepared = [
-        (item, *prepare_time_depth_row(item["aligned"])) for item in items
-    ]
+    prepared = [(item, *prepare_time_depth_row(item["aligned"])) for item in items]
     marks = [mark or default_mark(values["reference"]) for _, values, _ in prepared]
 
     shared_seq_norm = shared_div_norm = None
@@ -8430,7 +8467,7 @@ def field_map_grid(
                     f"colorbars='column' but the panels of column {c + 1} are not all "
                     f"on one scale (shared_limits={shared_limits!r}), so one bar "
                     "cannot describe them -- group them with shared_limits= "
-                    "(\"statistic\" for "
+                    '("statistic" for '
                     "a depth-by-statistic grid)."
                 )
             if members:
@@ -9173,13 +9210,15 @@ def _tight_extent(
     lon0, lon1, lat0, lat1 = min(lons), max(lons), min(lats), max(lats)
     dlon = (lon1 - lon0) or 1.0
     dlat = (lat1 - lat0) or 1.0
-    return (lon0 - margin * dlon, lon1 + margin * dlon,
-            lat0 - margin * dlat, lat1 + margin * dlat)
+    return (
+        lon0 - margin * dlon,
+        lon1 + margin * dlon,
+        lat0 - margin * dlat,
+        lat1 + margin * dlat,
+    )
 
 
-def resolve_extent(
-    extent, items, names
-) -> tuple[float, float, float, float] | None:
+def resolve_extent(extent, items, names) -> tuple[float, float, float, float] | None:
     """Turn the ``extent`` plot option into a ``(lon0, lon1, lat0, lat1)`` box.
 
     ``None`` stays ``None`` (leave the caller's default whole-grid framing);
@@ -9385,7 +9424,9 @@ def skill_map(
                     "column count left to choose."
                 )
             nrows, ncols = len(names), len(items)
-            panels = [(item_idx, name) for name in names for item_idx in range(len(items))]
+            panels = [
+                (item_idx, name) for name in names for item_idx in range(len(items))
+            ]
         else:
             if ncols is not None and int(ncols) != len(names):
                 raise ValueError(
@@ -10670,9 +10711,7 @@ def locations(
         )
     ax.set_title(
         title or "",
-        **_merged(
-            {**DEFAULT_TITLE_KWARGS, "fontsize": scale["title"]}, title_kwargs
-        ),
+        **_merged({**DEFAULT_TITLE_KWARGS, "fontsize": scale["title"]}, title_kwargs),
     )
     if save:
         fig.savefig(save, dpi=150, bbox_inches="tight")
@@ -10875,7 +10914,9 @@ def _render(spec, **kwargs: Any):
     elif family == "time_depth":
         _check_options(time_depth_grid if len(spec.items) > 1 else time_depth, opts)
     elif family == "time_depth_row":
-        _check_options(time_depth_row_grid if len(spec.items) > 1 else time_depth_row, opts)
+        _check_options(
+            time_depth_row_grid if len(spec.items) > 1 else time_depth_row, opts
+        )
     elif family == "profile":
         _check_options(profile, opts)
     elif family == "XY":

@@ -172,7 +172,8 @@ def test_the_spatial_mean_runs_after_the_vertical_ladder_not_with_the_early_aggr
     (see the ordering note in ``ocean_metrics.comparison._prepare``: to_depth/to_sigma0
     interpolate per column against horizontally-varying z_rho, and a depth-band mean
     must collapse each column's own thickness weights before columns are
-    area-averaged together -- either breaks if the spatial mean runs first)."""
+    area-averaged together -- either breaks if the spatial mean runs first).
+    """
     pytest.importorskip("dask")
     ds, meta = _roms_column_with_lon_lat()
     calls: list[tuple[dict, tuple[str, ...]]] = []
@@ -210,7 +211,8 @@ def test_the_spatial_mean_runs_after_the_vertical_ladder_not_with_the_early_aggr
 
 def test_the_composition_matches_a_hand_computed_per_column_then_area_mean():
     """depth-band + {"Z": "mean"} + a box mean == weight each column by its own dz,
-    collapse it, *then* area-average the four columns -- not the other order."""
+    collapse it, *then* area-average the four columns -- not the other order.
+    """
     pytest.importorskip("dask")
     ds, meta = _roms_column_with_lon_lat()
     ds = ds.assign(temp=xr.ones_like(ds["temp"]))  # uniform: any correct order gives 1

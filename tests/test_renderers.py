@@ -232,23 +232,28 @@ def test_grid_suptitle_composes_only_what_every_row_shares():
     # variable fan-out: vars differ (they are the row labels), depth+time shared
     assert (
         grid_suptitle(
-            [_grid_item(n, "surface", "2010-01", "woa_n"),
-             _grid_item(p, "surface", "2010-01", "woa_p")]
+            [
+                _grid_item(n, "surface", "2010-01", "woa_n"),
+                _grid_item(p, "surface", "2010-01", "woa_p"),
+            ]
         )
         == "surface · 2010-01"
     )
     # depth fan-out: one variable, depths differ (the row labels), time shared
     assert (
         grid_suptitle(
-            [_grid_item(n, "surface", "2010-01", "woa"),
-             _grid_item(n, "50 m", "2010-01", "woa")]
+            [
+                _grid_item(n, "surface", "2010-01", "woa"),
+                _grid_item(n, "50 m", "2010-01", "woa"),
+            ]
         )
         == "nitrate · 2010-01"
     )
     # nothing in common → no title at all
-    assert grid_suptitle(
-        [_grid_item(n, None, None, "a"), _grid_item(p, None, None, "b")]
-    ) == ""
+    assert (
+        grid_suptitle([_grid_item(n, None, None, "a"), _grid_item(p, None, None, "b")])
+        == ""
+    )
     # a shared region joins depth+time, exactly like them
     region = "45–55°N, 165°E–155°W"
     rows = [
@@ -265,14 +270,17 @@ def test_a_stacked_grid_draws_the_shared_title_in_both_renderers():
 
     n = "mole_concentration_of_nitrate_in_sea_water"
     p = "mole_concentration_of_phosphate_in_sea_water"
-    items = [_grid_item(n, "surface", "2010-01", "woa_n"),
-             _grid_item(p, "surface", "2010-01", "woa_p")]
+    items = [
+        _grid_item(n, "surface", "2010-01", "woa_n"),
+        _grid_item(p, "surface", "2010-01", "woa_p"),
+    ]
 
     fig = render(PlotSpec(family="field_grid", items=items, options={}))
     assert fig._suptitle.get_text() == "surface · 2010-01"
 
-    out = render(PlotSpec(family="field_grid", items=items, options={}),
-                 renderer="holoviews")
+    out = render(
+        PlotSpec(family="field_grid", items=items, options={}), renderer="holoviews"
+    )
     divs = list(hv.render(out, backend="bokeh").select({"type": Div}))
     assert any("surface · 2010-01" in (d.text or "") for d in divs)
 
@@ -656,7 +664,9 @@ def test_field_grid_titles_overrides_by_row_major_flat_list(two_rows):
     """A grid of ``n`` rows takes ``3 * n`` entries, row 0's three then row 1's."""
     override = [None, "My Nitrate Ref", None, None, "My Phosphate Ref", None]
     static = _matplotlib_panel_titles(
-        render(PlotSpec(family="field_grid", items=two_rows, options={"titles": override}))
+        render(
+            PlotSpec(family="field_grid", items=two_rows, options={"titles": override})
+        )
     )
     interactive = _holoviews_panel_titles(
         render(
@@ -665,8 +675,12 @@ def test_field_grid_titles_overrides_by_row_major_flat_list(two_rows):
         )
     )
     assert static == [
-        "GOM_bgc", "My Nitrate Ref", "difference",
-        "GOM_bgc", "My Phosphate Ref", "difference",
+        "GOM_bgc",
+        "My Nitrate Ref",
+        "difference",
+        "GOM_bgc",
+        "My Phosphate Ref",
+        "difference",
     ]
     assert any(t == "My Nitrate Ref" for t in interactive)
     assert any(t == "My Phosphate Ref" for t in interactive)
@@ -697,7 +711,9 @@ def test_a_grid_does_not_borrow_the_single_rows_auto_title(two_rows):
         PlotSpec(family="field_grid", items=two_rows, options=dict(_TOP_LEVEL)),
         renderer="holoviews",
     )
-    texts = [d.text or "" for d in hv.render(out, backend="bokeh").select({"type": Div})]
+    texts = [
+        d.text or "" for d in hv.render(out, backend="bokeh").select({"type": Div})
+    ]
     assert sum("GOM vs WOA" in t for t in texts) == 1
     assert not any("·" in t for t in texts), "no row grew its own variable·depth title"
 
@@ -883,9 +899,7 @@ def test_skill_map_names_the_variable_in_its_suptitle_in_both_renderers(skill_it
     assert render(spec)._suptitle.get_text() == "nitrate"
     assert _holoviews_suptitle(render(spec, renderer="holoviews")) == "nitrate"
 
-    stacked = _skill_spec(
-        [_skill_item("surface"), _skill_item("200 m", offset=0.4)]
-    )
+    stacked = _skill_spec([_skill_item("surface"), _skill_item("200 m", offset=0.4)])
     assert render(stacked)._suptitle.get_text() == "nitrate"
     assert _holoviews_suptitle(render(stacked, renderer="holoviews")) == "nitrate"
 
@@ -1111,9 +1125,11 @@ def test_layout_columns_transposes_comparisons_and_metrics_interactive():
         el = result[k]
         # geo=True (the default) always wraps the mesh in a coastline Overlay, even
         # with no domain outline of its own -- unwrap to the mesh for its title.
-        mesh = next(v for v in el if isinstance(v, hv.QuadMesh)) if isinstance(
-            el, hv.Overlay
-        ) else el
+        mesh = (
+            next(v for v in el if isinstance(v, hv.QuadMesh))
+            if isinstance(el, hv.Overlay)
+            else el
+        )
         titles.append(mesh.opts.get(group="plot").kwargs["title"])
     # comparisons vary fastest: nitrate-bias, phosphate-bias, nitrate-corr, phosphate-corr
     assert [t.split(" (")[0] for t in titles] == [
@@ -1284,7 +1300,11 @@ def _section_row_item() -> dict:
     test = _section_field()
     reference = test + 0.5
     return {
-        "aligned": {"test": test, "reference": reference, "difference": test - reference},
+        "aligned": {
+            "test": test,
+            "reference": reference,
+            "difference": test - reference,
+        },
         "units": "mmol m-3",
         "standard_name": None,
         "depth": None,
@@ -1294,7 +1314,9 @@ def _section_row_item() -> dict:
     }
 
 
-def _time_depth_row_item(reference: str = "woa23", row_label: str | None = None) -> dict:
+def _time_depth_row_item(
+    reference: str = "woa23", row_label: str | None = None
+) -> dict:
     """One time_depth_row spec item: what a pooled ``timeSeriesProfile``
     comparison's own ``as_item()`` builds (see
     ``Comparison.is_time_depth``/``Comparison.plot``).
@@ -1642,7 +1664,9 @@ def test_domain_reaches_every_interactive_family(family):
     """
     items = _INTERACTIVE_FAMILIES[family]()
     out = render(
-        PlotSpec(family=_family_of(family), items=items, options={"domain": _DOMAIN_RING}),
+        PlotSpec(
+            family=_family_of(family), items=items, options={"domain": _DOMAIN_RING}
+        ),
         renderer="holoviews",
     )
     assert _hv_paths(out), f"{family}: domain= was accepted and dropped"
@@ -1673,9 +1697,7 @@ def _matplotlib_dashed_lines(fig):
 
 def test_matplotlib_draws_the_domain_ring_on_every_panel(two_rows):
     fig = render(
-        PlotSpec(
-            family="field_grid", items=two_rows, options={"domain": _DOMAIN_RING}
-        ),
+        PlotSpec(family="field_grid", items=two_rows, options={"domain": _DOMAIN_RING}),
         renderer="matplotlib",
     )
     dashed = _matplotlib_dashed_lines(fig)
@@ -1688,9 +1710,7 @@ def test_matplotlib_draws_the_domain_ring_on_every_panel(two_rows):
 
 def test_matplotlib_domain_bbox_still_draws_a_rectangle(two_rows):
     fig = render(
-        PlotSpec(
-            family="field_grid", items=two_rows, options={"domain": _DOMAIN_BBOX}
-        ),
+        PlotSpec(family="field_grid", items=two_rows, options={"domain": _DOMAIN_BBOX}),
         renderer="matplotlib",
     )
     dashed = _matplotlib_dashed_lines(fig)
@@ -1717,8 +1737,12 @@ def test_matplotlib_axes_frame_the_field_not_a_much_larger_domain_ring():
     assert geo_axes, "expected at least one GeoAxes panel"
     for ax in geo_axes:
         xlim, ylim = ax.get_xlim(), ax.get_ylim()
-        assert xlim[1] - xlim[0] < 50, f"lon span {xlim} framed on the domain, not the field"
-        assert ylim[1] - ylim[0] < 50, f"lat span {ylim} framed on the domain, not the field"
+        assert xlim[1] - xlim[0] < 50, (
+            f"lon span {xlim} framed on the domain, not the field"
+        )
+        assert ylim[1] - ylim[0] < 50, (
+            f"lat span {ylim} framed on the domain, not the field"
+        )
 
 
 def test_matplotlib_domain_none_draws_nothing(two_rows):
@@ -1743,9 +1767,7 @@ def _big_row_item(shape=(400, 550), **over) -> dict:
     ny, nx = shape
     rng = np.random.default_rng(0)
     coords = {"lat": np.linspace(18, 31, ny), "lon": np.linspace(260, 280, nx)}
-    test = xr.DataArray(
-        rng.normal(5.0, 1.0, shape), dims=("lat", "lon"), coords=coords
-    )
+    test = xr.DataArray(rng.normal(5.0, 1.0, shape), dims=("lat", "lon"), coords=coords)
     ref = xr.DataArray(rng.normal(5.0, 1.0, shape), dims=("lat", "lon"), coords=coords)
     return {
         "aligned": {"test": test, "reference": ref, "difference": test - ref},
@@ -2005,7 +2027,9 @@ def test_land_opacity_sets_fill_alpha():
         for a in ax.get_children()
         if isinstance(a, FeatureArtist) and a._feature.name == "land"
     ]
-    assert artists and all(a._kwargs.get("alpha") == pytest.approx(0.4) for a in artists)
+    assert artists and all(
+        a._kwargs.get("alpha") == pytest.approx(0.4) for a in artists
+    )
 
 
 @pytest.mark.parametrize("bad", [-0.1, 1.5, "half"])
@@ -2130,9 +2154,7 @@ def test_static_field_row_tiles_false_is_the_default_and_silent():
 
 def test_field_grid_gets_a_basemap_on_every_row_by_default_interactively():
     two_rows = [_row_item(), _row_item()]
-    grid = render(
-        PlotSpec(family="field_grid", items=two_rows), renderer="holoviews"
-    )
+    grid = render(PlotSpec(family="field_grid", items=two_rows), renderer="holoviews")
     kinds = [type(n).__name__ for n in grid.traverse()]
     assert kinds.count("WMTS") == 6, kinds  # 2 rows x 3 panels
 
@@ -2289,7 +2311,8 @@ def test_vmin_vmax_pin_a_declared_log_range_the_same_way_in_both_renderers(key):
     if movie:
         # one HoloMap per panel; lay their first frames side by side
         maps = [
-            el for el in getattr(obj, "object", obj).traverse()
+            el
+            for el in getattr(obj, "object", obj).traverse()
             if isinstance(el, hv.HoloMap)
         ]
         drawn = hv.Layout([m[m.kdims[0].values[0]] for m in maps])

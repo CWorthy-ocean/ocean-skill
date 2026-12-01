@@ -177,9 +177,9 @@ print("find_variable(ds, 'mld_by_sigma_theta') ->", not_carried)
 # (This matching is plain cf-xarray -- the generic entry's registered criteria include
 # every definition -- so ds.cf["mld"] raises cf-xarray's own "multiple variables".)
 two_definitions = _tiny_dataset("my_mld_defined_by_shear")
-two_definitions["ocean_mixed_layer_thickness_defined_by_sigma_theta"] = (
-    two_definitions["my_mld_defined_by_shear"]
-)
+two_definitions["ocean_mixed_layer_thickness_defined_by_sigma_theta"] = two_definitions[
+    "my_mld_defined_by_shear"
+]
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     ambiguous = find_variable(two_definitions, "mld")

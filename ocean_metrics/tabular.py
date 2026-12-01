@@ -167,9 +167,7 @@ def split_units(column) -> tuple[str, str | None]:
     catalog entry's ``standard_names`` map covers (leaving them bare) and leaves the
     coordinate columns alone (keeping their suffix).
     """
-    match = _COLUMN_UNITS.match(str(column)) or _COLUMN_UNITS_BRACKET.match(
-        str(column)
-    )
+    match = _COLUMN_UNITS.match(str(column)) or _COLUMN_UNITS_BRACKET.match(str(column))
     return (match.group(1), match.group(2)) if match else (str(column), None)
 
 
@@ -352,7 +350,7 @@ def canonicalize_time_options(
         )
     if isinstance(time_columns, str) or not isinstance(time_columns, (list, tuple)):
         # ValueError, not TypeError: every declaration here fails the same way
-        raise ValueError(  # noqa: TRY004
+        raise ValueError(
             "time_columns: give a list of two or more column names that together state "
             f"the time, e.g. ['Date', 'Time'], got {time_columns!r}"
         )
@@ -1039,7 +1037,6 @@ def to_dataset(df, meta: dict[str, Any]):
     """
     import json
 
-    import pandas as pd
     import xarray as xr
 
     subject = _subject_of(meta, df)
@@ -1255,7 +1252,7 @@ def _profile_dataset(df, meta: dict[str, Any], *, subject: str):
         warnings.warn(
             f"{subject}: {int(duplicated.sum())} duplicate depths "
             f"(of {len(frame)}) — keeping the first of each. If this station was "
-            'visited more than once, it is a timeSeriesProfile, not a profile.',
+            "visited more than once, it is a timeSeriesProfile, not a profile.",
             stacklevel=_stacklevel.find(),
         )
         frame = frame.loc[~duplicated]

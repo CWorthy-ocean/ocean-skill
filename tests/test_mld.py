@@ -343,7 +343,9 @@ def test_prepare_accepts_a_plain_surface_selection_alongside_calculate():
 def _mock_grid_source(monkeypatch, ds, meta):
     from unittest import mock
 
-    monkeypatch.setattr("ocean_metrics.catalog.resolve", lambda name: mock.Mock(metadata=meta))
+    monkeypatch.setattr(
+        "ocean_metrics.catalog.resolve", lambda name: mock.Mock(metadata=meta)
+    )
     monkeypatch.setattr("ocean_metrics.read", lambda name, **kw: ds)
 
 

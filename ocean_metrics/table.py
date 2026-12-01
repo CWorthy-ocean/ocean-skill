@@ -1137,9 +1137,7 @@ def build_table(
     # -- units ----------------------------------------------------------------------
     # any of the row's records: a pooled/averaged one can come back without units
     row_units = {
-        row.key: next(
-            (u for u in map(_display_units, [row.rep, *row.recs]) if u), ""
-        )
+        row.key: next((u for u in map(_display_units, [row.rep, *row.recs]) if u), "")
         for row in row_objs.values()
     }
     unit_set = set(row_units.values())

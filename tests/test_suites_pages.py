@@ -22,7 +22,9 @@ INDEX = pd.date_range("2010-01-05", periods=10, freq="7D")  # Jan 5 .. Mar 9, 20
 
 @pytest.fixture(autouse=True)
 def _time_index(monkeypatch):
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: INDEX
+    )
 
 
 def _suite(pages, **top):
@@ -1735,7 +1737,9 @@ def test_build_makes_one_field_per_member_then_hands_them_to_ts(monkeypatch):
     suite = _xy_suite(
         page={"regions": {"a": _NWP}, "at_center": ["WOA23"]}, plot={"ncols": 3}
     )
-    monkeypatch.setattr("ocean_metrics.xy.normalize_regions", lambda r: {}, raising=False)
+    monkeypatch.setattr(
+        "ocean_metrics.xy.normalize_regions", lambda r: {}, raising=False
+    )
     (page,) = P.expand(suite)
 
     assert P.build(page) == [("", "figure")]

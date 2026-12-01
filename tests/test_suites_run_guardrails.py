@@ -1440,11 +1440,15 @@ def _refresh_block(tmp_path: Path, **forcing_kw):
     }
     (tmp_path / "forcing").mkdir()
     (tmp_path / "forcing" / "a.nc").write_bytes(b"x")
-    return RefreshConfig(
-        catalog=str(cat),
-        sources=[{"name": "run", "files": "unused*.nc", "ref": str(ref)}],
-        forcing=[forcing],
-    ), ref, cat
+    return (
+        RefreshConfig(
+            catalog=str(cat),
+            sources=[{"name": "run", "files": "unused*.nc", "ref": str(ref)}],
+            forcing=[forcing],
+        ),
+        ref,
+        cat,
+    )
 
 
 def _bump(path: Path, *, size: bool = False) -> None:

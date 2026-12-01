@@ -103,9 +103,7 @@ def test_save_rejects_a_spaced_file_name(tmp_path):
         save(cat, tmp_path / "my catalog.yaml")
 
 
-def test_save_prints_a_vocabulary_match_summary_not_a_persisted_map(
-    tmp_path, capsys
-):
+def test_save_prints_a_vocabulary_match_summary_not_a_persisted_map(tmp_path, capsys):
     """The summary is stdout only -- nothing written into the catalog file itself.
 
     See ocean_metrics.vocabulary.MatchReport on why: a persisted ``{nickname:
@@ -374,8 +372,11 @@ def test_copernicus_source_adds_one_entry_per_chunking(tmp_path):
 def test_copernicus_source_can_add_a_single_service(tmp_path):
     cat = new_catalog()
     added = add_copernicus_source(
-        cat, "glorys_my_daily", "cmems_mod_glo_phy_my_0.083deg_P1D-m",
-        services=("arco-geo-series",), probe=False,
+        cat,
+        "glorys_my_daily",
+        "cmems_mod_glo_phy_my_0.083deg_P1D-m",
+        services=("arco-geo-series",),
+        probe=False,
     )
     assert list(added) == ["glorys_my_daily_geo"]
 
@@ -560,7 +561,9 @@ def test_probe_retries_are_bounded_then_give_up(tmp_path, monkeypatch):
     reader.read = always_fails
     with pytest.warns(UserWarning, match="retrying"):
         with pytest.raises(RuntimeError, match="still down"):
-            build._attach(new_catalog(), "dead", reader, probe=True, name_map=None, metadata={})
+            build._attach(
+                new_catalog(), "dead", reader, probe=True, name_map=None, metadata={}
+            )
     assert calls["n"] == 3  # the initial attempt plus PROBE_RETRIES=2 more
 
 
@@ -1074,7 +1077,10 @@ def test_a_caller_name_leaves_a_roms_sources_derived_velocities_alone(tmp_path):
     name and leave the derived ones where the probe put them.
     """
     from ocean_metrics import build
-    from ocean_metrics.roms import GEOGRAPHIC_VELOCITY_NAMES, GRID_RELATIVE_VELOCITY_NAMES
+    from ocean_metrics.roms import (
+        GEOGRAPHIC_VELOCITY_NAMES,
+        GRID_RELATIVE_VELOCITY_NAMES,
+    )
 
     path = tmp_path / "his.nc"
     xr.Dataset(
@@ -1483,8 +1489,7 @@ def test_probe_writes_a_domain_outline_for_a_curvilinear_grid():
     outline = md["domain_outline"]
     assert isinstance(outline, list)
     assert all(
-        isinstance(pt, list) and all(isinstance(v, float) for v in pt)
-        for pt in outline
+        isinstance(pt, list) and all(isinstance(v, float) for v in pt) for pt in outline
     )
     # plain floats/lists round-trip through YAML without a custom representer
     import yaml
@@ -1747,7 +1752,9 @@ def test_an_explicit_engine_in_reader_kwargs_overrides_the_default(tmp_path):
     url = "file://" + str(classic)
 
     cat = new_catalog()
-    reader = add_source(cat, "classic", url, reader_kwargs={"engine": "scipy"}, probe=False)
+    reader = add_source(
+        cat, "classic", url, reader_kwargs={"engine": "scipy"}, probe=False
+    )
 
     assert reader.kwargs["engine"] == "scipy"
     ds = cat["classic"].read()
@@ -2671,9 +2678,7 @@ def test_a_truncated_cdf5_file_is_skipped_via_make_kerchunk(tmp_path):
         )
         for i in range(2)
     ]
-    bad = _classic_nc(
-        tmp_path / "o.2.nc", "NETCDF3_64BIT_DATA", nrec=2, t0=2 * 86400.0
-    )
+    bad = _classic_nc(tmp_path / "o.2.nc", "NETCDF3_64BIT_DATA", nrec=2, t0=2 * 86400.0)
     bad.write_bytes(bad.read_bytes()[:-40])
 
     with pytest.warns(UserWarning, match="o.2.nc"):

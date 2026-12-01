@@ -106,11 +106,7 @@ def map_panel_titles(items) -> list[str]:
     from ocean_metrics.plot.matplotlib_renderer import _elide
 
     parts = [map_title_parts(item) for item in items]
-    varying = [
-        k
-        for k in range(len(parts[0]))
-        if len({row[k] for row in parts}) > 1
-    ]
+    varying = [k for k in range(len(parts[0])) if len({row[k] for row in parts}) > 1]
     if not varying:
         return [row[0] for row in parts]
     return [" · ".join(_elide(row[k]) for k in varying if row[k]) for row in parts]

@@ -628,9 +628,7 @@ def test_a_blank_bottom_cell_still_dates_the_panel_above():
     ncols = 2
     above_blank_index = 0 * ncols + 1  # row=temperature, col=modelB
     ax = static.axes[above_blank_index]
-    assert ax.get_xlabel() or any(
-        label.get_visible() for label in ax.get_xticklabels()
-    )
+    assert ax.get_xlabel() or any(label.get_visible() for label in ax.get_xticklabels())
 
 
 # -- the statistics box ----------------------------------------------------------------
@@ -788,9 +786,7 @@ def test_metrics_labels_overrides_the_prefix_in_both_renderers():
 def test_metrics_labels_wrong_length_lists_the_current_labels_to_copy():
     bands = ["0-5 m", "10-15 m", "30-40 m"]
     items = [_band_item(b, offset=0.3 * (i + 1)) for i, b in enumerate(bands)]
-    with pytest.raises(
-        ValueError, match="needs one label per metrics-box row"
-    ) as exc:
+    with pytest.raises(ValueError, match="needs one label per metrics-box row") as exc:
         render(
             _spec(items, metric_keys=("bias",), metrics_labels=["only one"]),
             renderer="matplotlib",
@@ -829,9 +825,7 @@ def test_faceting_on_something_else_leaves_the_legend_alone():
     """Only ``variable`` is named anywhere else (the panel title) -- nothing else is."""
     items = [_item(test="modelA", depth=3.0), _item(test="modelB", depth=3.0)]
     unfaceted = {
-        line.label
-        for panel in _series.compose(items).panels
-        for line in panel.lines
+        line.label for panel in _series.compose(items).panels for line in panel.lines
     }
     faceted = {
         line.label
@@ -931,7 +925,7 @@ def test_a_single_source_item_draws_one_solid_line_in_both_renderers():
     assert [(a, b, c) for a, b, c, _ in static] == [
         (a, b, c) for a, b, c, _ in interactive
     ]
-    (label, _, dash, _), = static
+    ((label, _, dash, _),) = static
     assert label == "run_new"
     assert dash == "-"
 
@@ -1140,9 +1134,7 @@ def test_ncols_wraps_facet_panels_into_a_grid_in_both_renderers():
     assert len(rows) == 2
     assert len(cols) == 2
 
-    interactive = render(
-        _spec(items, cols="comparison", ncols=2), renderer="holoviews"
-    )
+    interactive = render(_spec(items, cols="comparison", ncols=2), renderer="holoviews")
     assert interactive._max_cols == 2
 
 
@@ -1180,13 +1172,9 @@ def test_nrows_alone_derives_ncols_from_the_panel_count():
 def test_ncols_and_nrows_together_must_cover_every_panel():
     items = [_item(test=f"run{i}") for i in range(5)]
     with pytest.raises(ValueError, match=r"ncols=2 x nrows=2 holds 4 panels"):
-        render(
-            _spec(items, cols="comparison", ncols=2, nrows=2), renderer="matplotlib"
-        )
+        render(_spec(items, cols="comparison", ncols=2, nrows=2), renderer="matplotlib")
     with pytest.raises(ValueError, match=r"ncols=2 x nrows=2 holds 4 panels"):
-        render(
-            _spec(items, cols="comparison", ncols=2, nrows=2), renderer="holoviews"
-        )
+        render(_spec(items, cols="comparison", ncols=2, nrows=2), renderer="holoviews")
 
 
 def test_residual_and_a_multi_column_grid_are_refused_in_both_renderers():
@@ -1339,14 +1327,16 @@ def test_colors_dict_pins_named_levels_in_both_renderers():
     spec = _spec(
         items, cols="comparison", encode={"color": "source"}, colors={"run0": "red"}
     )
-    static = {label: color for label, color, *_ in _matplotlib_lines(
-        render(spec, renderer="matplotlib")
-    )}
+    static = {
+        label: color
+        for label, color, *_ in _matplotlib_lines(render(spec, renderer="matplotlib"))
+    }
     assert static["run0"] == "red"
 
-    interactive = {label: color for label, color, *_ in _holoviews_lines(
-        render(spec, renderer="holoviews")
-    )}
+    interactive = {
+        label: color
+        for label, color, *_ in _holoviews_lines(render(spec, renderer="holoviews"))
+    }
     assert interactive["run0"] == "red"
 
 
@@ -1606,7 +1596,10 @@ def test_highlight_djf_wraps_the_year_end_and_a_two_year_season_gives_two_bands(
 
 def test_highlight_seasons_shorthand_names_and_orders_the_default_seasons():
     assert [h.label for h in _series.normalize_highlight("seasons")] == [
-        "DJF", "MAM", "JJA", "SON"
+        "DJF",
+        "MAM",
+        "JJA",
+        "SON",
     ]
     custom = _series.normalize_highlight({"seasons": ["AMJ", "JAS", "ON"]})
     assert [h.label for h in custom] == ["AMJ", "JAS", "ON"]
@@ -1619,9 +1612,7 @@ def test_highlight_seasons_shorthand_refuses_overlapping_seasons():
     # generic highlights may overlap: the fills just stack
     spans = _series.highlight_spans(
         MONTH_STARTS,
-        _series.normalize_highlight(
-            {"a": {"season": "AMJ"}, "b": {"season": "JJA"}}
-        ),
+        _series.normalize_highlight({"a": {"season": "AMJ"}, "b": {"season": "JJA"}}),
     )
     assert [s.label for s in spans] == ["a", "b"]
 
@@ -1670,7 +1661,9 @@ def test_highlight_default_colours_alternate_and_a_colour_override_is_honoured()
         ),
     )
     assert [s.color for s in spans] == [
-        _series.HIGHLIGHT_COLORS[0], "tab:green", _series.HIGHLIGHT_COLORS[0]
+        _series.HIGHLIGHT_COLORS[0],
+        "tab:green",
+        _series.HIGHLIGHT_COLORS[0],
     ]
 
 
@@ -1940,9 +1933,13 @@ def test_the_box_and_key_are_kept_off_the_curves_in_the_static_renderer():
 
 def test_a_key_too_wide_to_share_the_stretched_band_leaves_the_axes():
     """Box (~0.4 wide) + key (up to 0.9) cannot sit side by side in the top band."""
-    lines = _series.compose(
-        [_item(), _item(test="other", offset=-0.4)], metric_keys=("bias",)
-    ).panels[0].lines
+    lines = (
+        _series.compose(
+            [_item(), _item(test="other", offset=-0.4)], metric_keys=("bias",)
+        )
+        .panels[0]
+        .lines
+    )
     corner, legend_at, extra = _series.overlay_plan(
         lines, box=(0.4, 0.2), key=(0.9, 0.3)
     )

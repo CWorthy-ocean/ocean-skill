@@ -106,7 +106,13 @@ SCHEMES: dict[str, dict[str, Any]] = {
             4: "fail",
             9: "missing data",
         },
-        "flag_to_qartod": {1: "GOOD", 2: "UNKNOWN", 3: "SUSPECT", 4: "FAIL", 9: "MISSING"},
+        "flag_to_qartod": {
+            1: "GOOD",
+            2: "UNKNOWN",
+            3: "SUSPECT",
+            4: "FAIL",
+            9: "MISSING",
+        },
     },
     # GTSPP / OceanSITES / Copernicus Marine's shared numbering (the "Copernicus
     # standard" the SEANOE mooring record pages cite): 0 no-QC, 1 good, 2 probably
@@ -428,7 +434,9 @@ def pair_flags(
             continue
         if low:
             prefixed = [
-                c for c, b in other_bases.items() if b.strip().casefold().startswith(low)
+                c
+                for c, b in other_bases.items()
+                if b.strip().casefold().startswith(low)
             ]
             if len(prefixed) == 1:
                 result[flag] = prefixed[0]
@@ -494,8 +502,7 @@ def compatible_schemes(values) -> list[str]:
         name
         for name, spec in SCHEMES.items()
         if name != "qartod"
-        and normalized
-        <= {_normalize_flag_value(k) for k in spec["flag_definitions"]}
+        and normalized <= {_normalize_flag_value(k) for k in spec["flag_definitions"]}
     )
 
 
@@ -638,9 +645,10 @@ def spec_from_declared_flags(
     if not parsed:
         return None
 
-    if len({p[0] for p in parsed.values()}) > 1 or len(
-        {p[2] for p in parsed.values() if p[2]}
-    ) > 1:
+    if (
+        len({p[0] for p in parsed.values()}) > 1
+        or len({p[2] for p in parsed.values() if p[2]}) > 1
+    ):
         described = "; ".join(
             f"{col}: {conv or sorted(vals, key=str)}"
             for col, (vals, _defs, conv) in parsed.items()

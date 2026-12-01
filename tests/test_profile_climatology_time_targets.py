@@ -30,9 +30,7 @@ STATION_LON, STATION_LAT = -158.0, 22.75
 
 #: Four casts spread over about a year -- sparse next to the model's own daily
 #: output below, and not aligned to the model's own step times.
-CAST_TIMES = pd.to_datetime(
-    ["2024-01-15", "2024-04-20", "2024-07-10", "2024-10-05"]
-)
+CAST_TIMES = pd.to_datetime(["2024-01-15", "2024-04-20", "2024-07-10", "2024-10-05"])
 
 
 def _station_dataset() -> xr.Dataset:
@@ -148,7 +146,8 @@ def test_a_groupby_climatology_prunes_the_model_to_cast_times(
     station_and_daily_model, monkeypatch
 ):
     """The default (nearest): the model lane is pruned from ~366 days to the
-    4 cast-nearest steps before the monthly fold ever runs."""
+    4 cast-nearest steps before the monthly fold ever runs.
+    """
     from ocean_metrics.comparison import Comparison
 
     calls = _time_targets_spy(monkeypatch)
@@ -179,7 +178,8 @@ def test_a_resample_fold_prunes_the_model_to_cast_times_too(
     station_and_daily_model, monkeypatch
 ):
     """Part 1 covers resample identically to groupby -- both are recognized by
-    _time_is_climatology."""
+    _time_is_climatology.
+    """
     from ocean_metrics.comparison import Comparison
 
     calls = _time_targets_spy(monkeypatch)
@@ -204,7 +204,8 @@ def test_time_method_interp_lands_the_model_on_the_cast_instants(
     station_and_daily_model, monkeypatch
 ):
     """time_method="interp" switches the prune to a linear interpolation onto
-    the cast times, keeping only the bracketing steps."""
+    the cast times, keeping only the bracketing steps.
+    """
     from ocean_metrics.comparison import Comparison
 
     calls = _time_targets_spy(monkeypatch)
@@ -235,7 +236,8 @@ def test_time_method_interp_lands_the_model_on_the_cast_instants(
 
 def test_time_method_auto_still_uses_nearest():
     """The default "auto" (and any value that isn't "interp"/"linear") maps to
-    the ordinary nearest-step prune, unchanged."""
+    the ordinary nearest-step prune, unchanged.
+    """
     from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():

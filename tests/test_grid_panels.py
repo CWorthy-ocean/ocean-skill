@@ -364,8 +364,7 @@ def test_a_long_difference_bar_label_is_stacked_to_fit_its_bar():
     bars = [
         ax
         for ax in fig.axes
-        if getattr(ax, "_om_cbar_parents", None)
-        and "test" in ax.yaxis.label.get_text()
+        if getattr(ax, "_om_cbar_parents", None) and "test" in ax.yaxis.label.get_text()
     ]
     assert len(bars) == 5
     for bar in bars:
@@ -856,7 +855,8 @@ def test_the_height_follows_the_larger_maps():
     for ax in maps:
         drawn = ax.get_position()
         assert drawn.width * width / (drawn.height * height) == pytest.approx(
-            maps[0].get_position().width * width
+            maps[0].get_position().width
+            * width
             / (maps[0].get_position().height * height)
         )
 
@@ -935,7 +935,5 @@ def test_interactive_frames_already_follow_the_map_aspect():
     assert len(frames) == 6
     assert len({f[:2] for f in frames}) == 1
     width, height, left, right = frames[0]
-    assert width / height == pytest.approx(
-        clamp_aspect(width / height), rel=0.02
-    )
+    assert width / height == pytest.approx(clamp_aspect(width / height), rel=0.02)
     assert left + right <= 0.1 * width

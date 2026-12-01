@@ -179,9 +179,7 @@ def test_rotation_arbitrary_angle_matches_hand_computation():
     v_rho = roms._average_to_rho(ds["sea_water_y_velocity"], "eta_v", "eta_rho").data
     expected_east = u_rho * np.cos(theta) - v_rho * np.sin(theta)
     expected_north = u_rho * np.sin(theta) + v_rho * np.cos(theta)
-    np.testing.assert_allclose(
-        out["eastward_sea_water_velocity"].values, expected_east
-    )
+    np.testing.assert_allclose(out["eastward_sea_water_velocity"].values, expected_east)
     np.testing.assert_allclose(
         out["northward_sea_water_velocity"].values, expected_north
     )
@@ -273,7 +271,9 @@ def _rotated_grid(ny=8, nx=9, land_at=None) -> tuple[xr.Dataset, dict]:
     return ds, meta
 
 
-@pytest.mark.parametrize("iy,ix,cells", [(4, 4, 1), (0, 4, 1), (7, 4, 1), (4, 0, 1), (4, 8, 1), (4, 4, 3)])
+@pytest.mark.parametrize(
+    "iy,ix,cells", [(4, 4, 1), (0, 4, 1), (7, 4, 1), (4, 0, 1), (4, 8, 1), (4, 4, 3)]
+)
 def test_windowed_derive_matches_full_domain_derive_then_crop(iy, ix, cells):
     """Every window position -- interior, and each of the four edges -- agrees
     exactly with cropping a full-domain derive's own output to the same rho window.
@@ -314,12 +314,14 @@ def test_windowed_derive_matches_full_domain_derive_then_crop(iy, ix, cells):
 
 
 def test_windowed_derive_whole_domain_matches_full_derive():
-    """cells large enough to cover the whole grid: no halo left to trim at all."""
+    """Cells large enough to cover the whole grid: no halo left to trim at all."""
     from ocean_metrics.align import _point_window
 
     ds, meta = _rotated_grid(ny=5, nx=6)
     full = roms._add_geographic_velocity(ds)
-    cropped = _point_window(ds, "lon", "lat", float(ds["lon"][2, 2]), float(ds["lat"][2, 2]), cells=10)
+    cropped = _point_window(
+        ds, "lon", "lat", float(ds["lon"][2, 2]), float(ds["lat"][2, 2]), cells=10
+    )
     windowed = roms.add_geographic_velocity_windowed(cropped, meta)
     np.testing.assert_allclose(
         windowed["eastward_sea_water_velocity"].values,
@@ -340,8 +342,8 @@ def test_windowed_derive_only_ever_averages_the_halo_window():
     separately: a multi-minute full-domain compute vs sub-second on the window),
     but at a synthetic unit-test scale dask's own per-task overhead dominates and
     swamps the signal either way -- this instead checks the mechanism directly and
-    deterministically: is the array _average_to_rho actually receives ever as
-    large as the un-cropped domain?
+    deterministically, by asking whether the array _average_to_rho actually
+    receives is ever as large as the un-cropped domain.
     """
     from ocean_metrics.align import _point_window
 
@@ -581,7 +583,9 @@ def test_prepare_source_takes_the_windowed_path_for_a_roms_velocity_point(monkey
     # topmost-s_rho-level rule, same as _prepare applies to `da` above).
     from ocean_metrics.align import POINT_WINDOW_CELLS, _point_window
 
-    expected = _point_window(standardized, "lon", "lat", lon, lat, cells=POINT_WINDOW_CELLS)
+    expected = _point_window(
+        standardized, "lon", "lat", lon, lat, cells=POINT_WINDOW_CELLS
+    )
     expected = expected["eastward_sea_water_velocity"].isel(s_rho=-1)
     xr.testing.assert_allclose(da.squeeze(drop=True), expected.squeeze(drop=True))
 
@@ -661,7 +665,9 @@ def test_prepare_source_derives_velocity_full_domain_for_a_gridded_request(monke
     monkeypatch.setattr(
         roms,
         "add_geographic_velocity_windowed",
-        lambda ds_, meta_: pytest.fail("the windowed path engaged for a gridded request"),
+        lambda ds_, meta_: pytest.fail(
+            "the windowed path engaged for a gridded request"
+        ),
     )
 
     da, _ = prepare_source(
@@ -703,7 +709,9 @@ def test_variable_available_reports_roms_velocity_without_deriving_it(monkeypatc
     monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=meta))
     monkeypatch.setattr(
-        roms, "_add_geographic_velocity", lambda ds_: pytest.fail("derived instead of checked")
+        roms,
+        "_add_geographic_velocity",
+        lambda ds_: pytest.fail("derived instead of checked"),
     )
 
     assert _variable_available("his", "eastward_sea_water_velocity") is True
@@ -788,9 +796,12 @@ def test_fieldset_of_two_grid_constants_plots_in_both_renderers():
     meta = {**meta, "model": "roms", "featureType": "grid"}
     standardized = roms.standardize(ds, meta)
 
-    with mock.patch.object(om, "read", lambda name, **kw: standardized), mock.patch(
-        "ocean_metrics.catalog.resolve",
-        lambda name: SimpleNamespace(metadata=meta, name=name, path="x"),
+    with (
+        mock.patch.object(om, "read", lambda name, **kw: standardized),
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda name: SimpleNamespace(metadata=meta, name=name, path="x"),
+        ),
     ):
         fs = make_field("stub", ["h", "mask_rho"])
         fig = fs.plot()

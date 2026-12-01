@@ -425,9 +425,7 @@ def test_a_read_failure_stops_the_following_with_one_warning(
     assert len([x for x in w if "monthly climatology" in str(x.message)]) == 1
 
 
-def test_a_programming_error_in_the_follow_check_is_not_swallowed(
-    install, monkeypatch
-):
+def test_a_programming_error_in_the_follow_check_is_not_swallowed(install, monkeypatch):
     from ocean_metrics import comparison as _comparison
 
     comp = _one_comparison(install)

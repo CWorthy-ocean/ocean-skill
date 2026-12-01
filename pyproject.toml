@@ -294,6 +294,11 @@ show-fixes = true
 # which live under the repo root.
 extend-exclude = ["docs", "ocean_metrics/plot/_taylor.py", ".claude"]
 
+[tool.ruff.format]
+# ruff also formats code blocks in Markdown; the docs' examples align their comments
+# by hand, which the formatter would collapse.
+exclude = ["*.md"]
+
 [tool.ruff.lint]
 # I=isort, E/W=pycodestyle, F=pyflakes, D=pydocstyle, RUF=ruff, UP=pyupgrade.
 # `select`, not `extend-select`: extend-select adds to ruff's default rule set, which

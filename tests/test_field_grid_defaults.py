@@ -317,9 +317,7 @@ def test_an_explicit_vertical_select_is_left_alone(monkeypatch):
         monkeypatch, _grid_field(nt=1, with_depth=False), capture=capture
     )
 
-    _make(
-        "iceland_his", select={"time": "2024-02-01", "depth": 50}
-    ).plot()
+    _make("iceland_his", select={"time": "2024-02-01", "depth": 50}).plot()
     assert capture["select"] == {"time": "2024-02-01", "depth": 50}
 
 

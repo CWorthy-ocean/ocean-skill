@@ -119,7 +119,7 @@ def test_short_gap_is_bridged_nan_only_at_the_gap_samples():
     out = detide(_da(v)).values
     assert np.isnan(out[600:604]).all()
     assert np.isfinite(out[599]) and np.isfinite(out[604])
-    assert np.isfinite(out[H : 600]).all() and np.isfinite(out[604 : N - H]).all()
+    assert np.isfinite(out[H:600]).all() and np.isfinite(out[604 : N - H]).all()
     bridged = pd.Series(v).interpolate(limit_area="inside").to_numpy()
     expected = detide(_da(bridged)).values
     expected[600:604] = np.nan

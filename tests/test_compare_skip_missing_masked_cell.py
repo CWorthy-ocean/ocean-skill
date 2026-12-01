@@ -42,9 +42,13 @@ def _align_dry_station_raises(self, refresh=False):
 
 
 def test_a_masked_cell_station_is_skipped_not_fatal(capsys):
-    with mock.patch(
-        "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=DECLARED[n])
-    ), mock.patch.object(comparison.Comparison, "align", _align_dry_station_raises):
+    with (
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda n: SimpleNamespace(metadata=DECLARED[n]),
+        ),
+        mock.patch.object(comparison.Comparison, "align", _align_dry_station_raises),
+    ):
         out = comparison.compare(
             reference=["wet_station", "dry_station"],
             test="his",
@@ -75,5 +79,6 @@ def test_skip_missing_false_raises_the_masked_cell_error_instead():
 
 def test_no_valid_data_is_a_value_error_subclass():
     """Backward-compat contract: every existing ``except ValueError`` caller (and any
-    ``skip_missing=False`` user checking the type by hand) still sees a ValueError."""
+    ``skip_missing=False`` user checking the type by hand) still sees a ValueError.
+    """
     assert issubclass(align.NoValidData, ValueError)

@@ -91,9 +91,12 @@ def test_an_explicit_keep_key_is_still_forwarded(tmp_path):
 
 def test_a_subchunk_key_is_forwarded(tmp_path):
     _segment(tmp_path / "out.0.nc", 0.0, 1.0)
-    with mock.patch(
-        "ocean_metrics.build.make_kerchunk", return_value=tmp_path / "r.json"
-    ) as make, mock.patch("ocean_metrics.build.add_source"):
+    with (
+        mock.patch(
+            "ocean_metrics.build.make_kerchunk", return_value=tmp_path / "r.json"
+        ) as make,
+        mock.patch("ocean_metrics.build.add_source"),
+    ):
         _refresh_sources(
             [
                 {
@@ -120,9 +123,12 @@ def test_a_forcing_entrys_subchunk_key_is_forwarded(tmp_path):
         "grid": str(tmp_path / "grid.nc"),
         "ref": str(tmp_path / "bry.parquet"),
     }
-    with mock.patch(
-        "ocean_metrics.build.add_boundary_sources", return_value=["bry_south"]
-    ) as add, mock.patch("ocean_metrics.build.save"):
+    with (
+        mock.patch(
+            "ocean_metrics.build.add_boundary_sources", return_value=["bry_south"]
+        ) as add,
+        mock.patch("ocean_metrics.build.save"),
+    ):
         _refresh_forcing(
             [{**entry, "subchunk": {"bry_time": 1}}], tmp_path / "catalog.yaml"
         )
@@ -278,7 +284,9 @@ def _stub_field(value: float = 5.0):
 @pytest.fixture
 def stub_model(monkeypatch):
     monkeypatch.setattr(_comparison, "prepare_source", lambda *a, **k: _stub_field())
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: _INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: _INDEX
+    )
 
 
 def _write_suite(tmp_path, payload):
@@ -349,7 +357,9 @@ def test_a_one_variable_monthly_means_page_draws_instead_of_being_skipped(
         return da, None
 
     monkeypatch.setattr(_comparison, "prepare_source", stub)
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: months)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: months
+    )
 
     suite = _model_only_suite(tmp_path)
     suite["pages"] = [
@@ -594,7 +604,9 @@ def test_field_page_forwards_qc_detide_and_label(tmp_path, monkeypatch):
         return _stub_field()
 
     monkeypatch.setattr(_comparison, "prepare_source", capturing_stub)
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: _INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: _INDEX
+    )
 
     suite = _model_only_suite(
         tmp_path,
@@ -748,7 +760,9 @@ def fake_xy(monkeypatch):
     monkeypatch.setattr(om, "XY", FakeXY, raising=False)
     monkeypatch.setattr(om, "TS", FakeTS, raising=False)
     # regions are validated at expand time; what counts as valid is xy.py's business
-    monkeypatch.setattr("ocean_metrics.xy.normalize_regions", lambda r: {}, raising=False)
+    monkeypatch.setattr(
+        "ocean_metrics.xy.normalize_regions", lambda r: {}, raising=False
+    )
     return log
 
 
@@ -883,7 +897,9 @@ def test_a_ts_page_runs_end_to_end_through_the_real_ts(tmp_path, monkeypatch):
     from ocean_metrics.vars import short_name
 
     monkeypatch.setattr(_comparison, "prepare_source", _ts_source)
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: _INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: _INDEX
+    )
     carries = {"woa_temperature": "temperature", "woa_salinity": "salinity"}
     monkeypatch.setattr(
         _comparison,
@@ -1159,7 +1175,9 @@ def _expand_one_page(monkeypatch, index):
             ],
         }
     )
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: index)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: index
+    )
     return _pages.expand(suite)[0]
 
 
@@ -1549,8 +1567,13 @@ def test_entries_sharing_a_ref_over_different_files_are_refused(
     spec = [
         {"name": "a_co2", "files": str(tmp_path / "co2_2011.nc"), **shared},
         {"name": "b_co2", "files": str(tmp_path / "co2_2013.nc"), **shared},
-        {"name": "c_co2", "files": str(tmp_path / "co2_2011.nc"), "kind": "surface",
-         "grid": "g.nc", "ref": str(tmp_path / "own.parquet")},
+        {
+            "name": "c_co2",
+            "files": str(tmp_path / "co2_2011.nc"),
+            "kind": "surface",
+            "grid": "g.nc",
+            "ref": str(tmp_path / "own.parquet"),
+        },
     ]
     _refresh_forcing(spec, tmp_path / "cat.yaml")
     out = capsys.readouterr().out
@@ -1571,8 +1594,15 @@ def test_a_ref_under_home_is_reported_rebuilt(tmp_path, monkeypatch, capsys):
         return name
 
     monkeypatch.setattr("ocean_metrics.build.add_forcing_source", fake_add)
-    spec = [{"name": "surf", "kind": "surface", "files": str(tmp_path / "surf.nc"),
-             "grid": "g.nc", "ref": "~/refs/surf.parquet"}]
+    spec = [
+        {
+            "name": "surf",
+            "kind": "surface",
+            "files": str(tmp_path / "surf.nc"),
+            "grid": "g.nc",
+            "ref": "~/refs/surf.parquet",
+        }
+    ]
     _refresh_forcing(spec, tmp_path / "cat.yaml")
     assert "(reference rebuilt)" in capsys.readouterr().out
 

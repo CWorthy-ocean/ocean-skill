@@ -122,9 +122,10 @@ def _masked(reader):
 
 
 def test_mask_failed_keeps_unevaluated_flag_2_and_masks_3_4_9(build_with):
-    """"Mask failed" is intake-erddap's rule -- keep 1 and 2 -- not "keep only 1"."""
-    reader, _ = build_with(variables=_VARS, mask_failed_qartod=True, qc=None,
-                           flags_declared=True)
+    """Intake-erddap's rule is "Mask failed" -- keep 1 and 2 -- not "keep only 1"."""
+    reader, _ = build_with(
+        variables=_VARS, mask_failed_qartod=True, qc=None, flags_declared=True
+    )
 
     assert reader.metadata["qc"]["keep"] == ["GOOD", "UNKNOWN"]
     assert _masked(reader) == [False, True, False, False, True, True]

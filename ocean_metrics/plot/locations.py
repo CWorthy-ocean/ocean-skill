@@ -229,9 +229,9 @@ def legend_groups(
     """
     members: dict[str, list[dict[str, Any]]] = {}
     for item in items:
-        members.setdefault(
-            item.get("legend_label") or item["featureType"], []
-        ).append(item)
+        members.setdefault(item.get("legend_label") or item["featureType"], []).append(
+            item
+        )
     keys = [k for k in FEATURE_TYPE_ORDER if k in members]
     rest = [k for k in members if k not in FEATURE_TYPE_ORDER]
     # selections before anything else (the domain ring): every Field in a
@@ -515,9 +515,7 @@ def _seam_split(lons: Any, lats: Any) -> list[np.ndarray]:
             pieces.append((piece_lons, piece_lats))
         piece_lons.append(lon)
         piece_lats.append(lat)
-    return [
-        np.column_stack([np.asarray(lo), np.asarray(la)]) for lo, la in pieces
-    ]
+    return [np.column_stack([np.asarray(lo), np.asarray(la)]) for lo, la in pieces]
 
 
 def _normalized_geometry(meta: dict[str, Any]) -> dict[str, Any] | None:
@@ -627,8 +625,9 @@ def _format_resolution(meta: dict[str, Any]) -> str:
 
 def _format_depth(meta: dict[str, Any]) -> str:
     """Vertical extent (and level count) as one hover line."""
-    vmin, vmax = meta.get("geospatial_vertical_min"), meta.get(
-        "geospatial_vertical_max"
+    vmin, vmax = (
+        meta.get("geospatial_vertical_min"),
+        meta.get("geospatial_vertical_max"),
     )
     levels = meta.get("vertical_levels")
     if vmin is not None and vmax is not None:

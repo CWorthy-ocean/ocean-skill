@@ -104,7 +104,9 @@ def test_pacmed_layout_is_written_and_loads(tmp_path, capsys):
     assert suite.defaults["period"] == {"min": "2011-01-31"}
     assert suite.run_info.workplan == str(root / "PAC_transformed.yaml")
     assert suite.run_info.blueprint.endswith("B_run.ovrd.yaml")
-    assert "TODO" not in out.read_text() and f"ocean-metrics-run {out}" in out.read_text()
+    assert (
+        "TODO" not in out.read_text() and f"ocean-metrics-run {out}" in out.read_text()
+    )
     assert "--smoke 2 --self-check --strict" in capsys.readouterr().out
 
 

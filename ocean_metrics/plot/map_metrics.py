@@ -110,7 +110,8 @@ def _records_from(data):
 
     if isinstance(data, ComparisonSet):
         stations = [
-            c for c in data.comparisons
+            c
+            for c in data.comparisons
             if c.is_series or c.is_profile or c.is_time_depth
         ]
         skipped = len(data.comparisons) - len(stations)
@@ -154,7 +155,11 @@ def _test_name_of(data) -> str | None:
 
 
 def _reduce_duplicates(
-    df, lon_key: str, lat_key: str, metric_names: Sequence[str], weights: str | None = None
+    df,
+    lon_key: str,
+    lat_key: str,
+    metric_names: Sequence[str],
+    weights: str | None = None,
 ):
     """Collapse records at (near-)identical positions to their median, with a warning.
 
@@ -384,7 +389,7 @@ def interpolate_records(
     method: str = "spline",
     knn_k: int = 5,
     block_spacing: float | None = None,
-    weights: str | None | Any = _weighting.AUTO,
+    weights: str | Any | None = _weighting.AUTO,
 ) -> xr.Dataset:
     """Interpolate scattered per-station metric values onto a map.
 
@@ -569,7 +574,9 @@ def interpolate_records(
     data_vars = {}
     for name in metric_names:
         values = df[name].to_numpy(dtype="float64")
-        good = np.isfinite(values)  # applied on every path now — spline used to skip this
+        good = np.isfinite(
+            values
+        )  # applied on every path now — spline used to skip this
         e, n, v = easting[good], northing[good], values[good]
         w = weights_all[good] if weights_all is not None else None
         if block_spacing:
@@ -621,7 +628,7 @@ def build_items(
     method: str = "spline",
     knn_k: int = 5,
     block_spacing: float | None = None,
-    weights: str | None | Any = _weighting.AUTO,
+    weights: str | Any | None = _weighting.AUTO,
     rows: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Build the ``skill_map`` family's items: one interpolated row per entry.
@@ -699,8 +706,15 @@ def build_items(
         df = _records_from(entry)
         lon_key, lat_key = _position_columns(df.columns)
         skill = interpolate_records(
-            df, metric_names, grid=model_grid, spacing=spacing, maxdist=maxdist,
-            method=method, knn_k=knn_k, block_spacing=block_spacing, weights=weights,
+            df,
+            metric_names,
+            grid=model_grid,
+            spacing=spacing,
+            maxdist=maxdist,
+            method=method,
+            knn_k=knn_k,
+            block_spacing=block_spacing,
+            weights=weights,
         )
         item: dict[str, Any] = {
             "skill": skill,
@@ -733,7 +747,7 @@ def map_metrics(
     method: str = "spline",
     knn_k: int = 5,
     block_spacing: float | None = None,
-    weights: str | None | Any = _weighting.AUTO,
+    weights: str | Any | None = _weighting.AUTO,
     rows: Mapping[str, Any] | None = None,
     renderer: str = "matplotlib",
     mark: str = "contourf",

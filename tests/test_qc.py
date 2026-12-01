@@ -733,8 +733,7 @@ def _add_papa_temp(
 
 def _no_warning_mentions(records, *needles) -> bool:
     return not any(
-        all(n.casefold() in str(r.message).casefold() for n in needles)
-        for r in records
+        all(n.casefold() in str(r.message).casefold() for n in needles) for r in records
     )
 
 

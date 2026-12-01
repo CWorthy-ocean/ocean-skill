@@ -437,7 +437,9 @@ def _rotate_and_assign(
     )
 
 
-def add_geographic_velocity_windowed(ds: xr.Dataset, meta: dict[str, Any]) -> xr.Dataset:
+def add_geographic_velocity_windowed(
+    ds: xr.Dataset, meta: dict[str, Any]
+) -> xr.Dataset:
     """Re-derive east/north on a point-cropped window, byte-identical to a full-domain
     derive-then-crop.
 
@@ -671,9 +673,9 @@ def standardize(
     if "pm" in grid.variables and "pn" in grid.variables:
         ds = ds.assign_coords(
             {
-                AREA_COORD: (
-                    1.0 / (grid["pm"] * grid["pn"]).load()
-                ).assign_attrs(units="m2", long_name="grid cell area (1/(pm*pn))")
+                AREA_COORD: (1.0 / (grid["pm"] * grid["pn"]).load()).assign_attrs(
+                    units="m2", long_name="grid cell area (1/(pm*pn))"
+                )
             }
         )
 
@@ -1629,9 +1631,7 @@ def _match_spread(
     spread = ds[SPREAD_COORD]
     if s_dim not in spread.dims or not (h_dims <= set(spread.dims)):
         return None
-    matched = _match_variable(
-        spread, frame, top, bottom, s_dim, targets, mode, rebuild
-    )
+    matched = _match_variable(spread, frame, top, bottom, s_dim, targets, mode, rebuild)
     matched.attrs = dict(spread.attrs)
     return matched
 
@@ -1652,9 +1652,7 @@ def _at_ref_time(da: xr.DataArray, meta: dict[str, Any], ref_time: Any) -> xr.Da
     return at.drop_vars(tdim, errors="ignore")
 
 
-def _frame_codes(
-    frame, top, bottom, s_dim: str, targets, rebuild=None
-) -> xr.DataArray:
+def _frame_codes(frame, top, bottom, s_dim: str, targets, rebuild=None) -> xr.DataArray:
     """Return the edge-policy code of every (sample, target), lazy when dask-backed.
 
     ``rebuild`` as for :func:`_match_variable`: the frame is built inside each task.
@@ -2079,8 +2077,9 @@ def to_sigma0(
     salt = find_variable(ds, "sea_water_practical_salinity")
     if temp is None or salt is None:
         missing = (
-            "sea_water_potential_temperature" if temp is None else
-            "sea_water_practical_salinity"
+            "sea_water_potential_temperature"
+            if temp is None
+            else "sea_water_practical_salinity"
         )
         raise ValueError(
             f"an isopycnal slice needs {missing!r}, which is not in this dataset "

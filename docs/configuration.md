@@ -112,4 +112,3 @@ the environment variables:
 | `output_dir:` | `OCEAN_METRICS_OUTPUT` / `om.outputs.set_base` |
 
 See {doc}`guide/suites`.
-

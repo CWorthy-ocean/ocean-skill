@@ -148,7 +148,9 @@ def stub(monkeypatch):
     from ocean_metrics import comparison
 
     def use(field_da):
-        monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (field_da, None))
+        monkeypatch.setattr(
+            comparison, "prepare_source", lambda *a, **k: (field_da, None)
+        )
 
     return use
 
@@ -357,7 +359,9 @@ def test_series_time_override_is_used_verbatim(stub, monkeypatch):
     ext = _make().extremum("max")
     monkeypatch.setattr(
         "ocean_metrics.extrema._native_time_index",
-        lambda src: (_ for _ in ()).throw(AssertionError("should not reopen the source")),
+        lambda src: (_ for _ in ()).throw(
+            AssertionError("should not reopen the source")
+        ),
     )
     fs = ext.series(time=slice("2012-01-01", "2012-01-03"))
     assert fs[0].select["time"] == slice("2012-01-01", "2012-01-03")
@@ -497,7 +501,9 @@ def test_series_refuses_when_the_field_has_no_position(stub):
 def test_series_plot_draws_one_line_in_both_renderers(stub):
     stub(_rectilinear_map())
     ext = _make(select={"time": "2012-01"}).extremum("max")
-    stub(_point_series())  # the follow-on point select reduces to a series, as it would live
+    stub(
+        _point_series()
+    )  # the follow-on point select reduces to a series, as it would live
     fig = ext.series().plot()
     assert len(fig.axes) == 1
     assert len(fig.axes[0].lines) == 1
@@ -1007,8 +1013,10 @@ def test_extrema_repr_is_a_header_and_a_table(stub):
     assert "no land within 5 cells" in repr(
         _make().extremum("min", local=True, n=2, interior=5, separation=1)
     )
-    assert repr(_make().extremum("min", n=2, separation=1)).splitlines()[0].startswith(
-        "2 min nitrate"
+    assert (
+        repr(_make().extremum("min", n=2, separation=1))
+        .splitlines()[0]
+        .startswith("2 min nitrate")
     )
 
 
@@ -1070,9 +1078,7 @@ def test_a_plume_outranks_a_speck_by_departure_even_with_interior_true(stub):
     # river plume a few cells further out still departs from its neighbors by more
     # than any speck does.
     stub(_plume_map())
-    hits = _make().extremum(
-        "min", local=True, n=2, interior=True, score="departure"
-    )
+    hits = _make().extremum("min", local=True, n=2, interior=True, score="departure")
     plume, speck = hits
     assert (plume.indices["lat"], plume.indices["lon"]) == (14, 8)
     assert 1 < plume.land_distance <= 5  # passes interior=True: not touching land

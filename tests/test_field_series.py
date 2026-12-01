@@ -89,7 +89,9 @@ def stub(monkeypatch):
     from ocean_metrics import comparison
 
     def use(field_da):
-        monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (field_da, None))
+        monkeypatch.setattr(
+            comparison, "prepare_source", lambda *a, **k: (field_da, None)
+        )
 
     return use
 
@@ -164,7 +166,10 @@ def _point_month_climatology_no_depth(n_years: int = 2):
     time = pd.date_range("2015-01-01", periods=n, freq="MS")
     values = 8.0 + np.sin(np.arange(n) / 3.0)
     da = xr.DataArray(
-        values, dims="time", coords={"time": time}, name=NITRATE,
+        values,
+        dims="time",
+        coords={"time": time},
+        name=NITRATE,
         attrs={"units": "mmol m-3"},
     ).assign_coords(lon=-21.8, lat=64.3)
     return aggregate(da, {"time": {"groupby": "month", "reduce": "mean"}})
@@ -181,8 +186,18 @@ def test_a_month_climatology_with_no_depth_is_a_series(stub):
     assert ax.get_xlabel() == "month"
     assert list(ax.lines[0].get_xdata()) == list(range(1, 13))
     assert [t.get_text() for t in ax.get_xticklabels()] == [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
     ]
 
     import holoviews as hv
@@ -247,7 +262,11 @@ def test_a_point_with_depth_fans_into_one_item_per_level(stub):
     f = _make()
     items = f._series_items()
     assert len(items) == 3
-    assert [item["aligned"].attrs["actual_depth"] for item in items] == [0.0, 50.0, 100.0]
+    assert [item["aligned"].attrs["actual_depth"] for item in items] == [
+        0.0,
+        50.0,
+        100.0,
+    ]
     fig = _make(select={"depth": [0.0, 50.0, 100.0]}).plot()
     assert len(fig.axes[0].lines) == 3
 
@@ -448,9 +467,7 @@ def test_secondary_y_false_stacks_two_variables(stub):
     fig = _make_set([NITRATE, SILICATE]).plot(secondary_y=False)
     assert len([ax for ax in fig.axes if ax.get_title()]) == 2
 
-    obj = _make_set([NITRATE, SILICATE]).plot(
-        secondary_y=False, renderer="holoviews"
-    )
+    obj = _make_set([NITRATE, SILICATE]).plot(secondary_y=False, renderer="holoviews")
     import holoviews as hv
 
     assert len(obj.traverse(lambda x: x, [hv.Curve])) == 2
@@ -464,7 +481,9 @@ def test_three_variables_become_three_rows(stub):
     obj = _make_set([NITRATE, SILICATE, "oxygen"]).plot(renderer="holoviews")
     import holoviews as hv
 
-    titled = obj.traverse(lambda x: x.opts.get("plot").kwargs.get("title"), [hv.Overlay])
+    titled = obj.traverse(
+        lambda x: x.opts.get("plot").kwargs.get("title"), [hv.Overlay]
+    )
     assert len([t for t in titled if t]) == 3
 
 
@@ -718,7 +737,8 @@ def test_sel_by_variable_narrows_to_matching_members(stub):
 
 def test_sel_by_variable_matches_through_vocabulary_aliases(stub):
     """``.sel(variable="temp")`` matches a member built from ``"temperature"``, and
-    vice versa -- both resolve to the same standard_name."""
+    vice versa -- both resolve to the same standard_name.
+    """
     stub(_point_series())
     fs = _make_set(["temp", "salt"])
     assert len(fs.sel(variable="temperature")) == 1
@@ -767,7 +787,8 @@ def test_sel_with_unknown_key_raises(stub):
 
 def test_sel_never_touches_data(stub, monkeypatch):
     """.sel() reads only construction-time metadata -- narrowing a set never loads
-    the members it drops (or the ones it keeps)."""
+    the members it drops (or the ones it keeps).
+    """
     from ocean_metrics import comparison
 
     stub(_point_series())
@@ -849,7 +870,9 @@ def test_plot_raises_a_clear_error_when_nothing_is_available(stub, unavailable_o
         fs.plot()
 
 
-def test_plot_is_unchanged_and_silent_when_every_member_is_available(stub, unavailable_on):
+def test_plot_is_unchanged_and_silent_when_every_member_is_available(
+    stub, unavailable_on
+):
     from ocean_metrics.field import field as make_field
 
     stub(_point_series())
@@ -1093,9 +1116,10 @@ def test_several_variables_give_a_panel_each_with_the_three_depths(stub):
     # Faceting on variable drops it from the entries: exactly the three depths.
     faceted = _mpl_panels(fs.plot(rows="variable"))
     assert all(labels == LEVEL_LABELS for _, labels in faceted)
-    assert all(labels == LEVEL_LABELS for _, labels in _hv_panels(
-        fs.plot(rows="variable", renderer="holoviews")
-    ))
+    assert all(
+        labels == LEVEL_LABELS
+        for _, labels in _hv_panels(fs.plot(rows="variable", renderer="holoviews"))
+    )
 
 
 def test_a_plain_numeric_depth_list_reads_as_it_always_did(stub):
@@ -1133,7 +1157,9 @@ def test_each_series_item_carries_its_levels_label(stub):
     assert [item["depth_label"] for item in fs._items()] == LEVEL_LABELS
     # the realized number stays on the item too (stats, other consumers)
     assert [item["aligned"].attrs["actual_depth"] for item in fs._items()] == [
-        0.0, 100.0, 200.0
+        0.0,
+        100.0,
+        200.0,
     ]
 
 

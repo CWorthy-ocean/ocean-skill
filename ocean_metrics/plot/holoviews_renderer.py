@@ -168,7 +168,9 @@ def _contours_single_color() -> dict[str, Any]:
     unless ``color_index=None``; 1.23 dropped the option and the single ``color`` wins.
     """
     hv = _extension()
-    allowed = hv.Store.options(backend="bokeh")["Contours"].groups["plot"].allowed_keywords
+    allowed = (
+        hv.Store.options(backend="bokeh")["Contours"].groups["plot"].allowed_keywords
+    )
     return {"color_index": None} if "color_index" in allowed else {}
 
 
@@ -620,9 +622,7 @@ def _quadmesh(
         result = result.opts(xlim=tuple(x_trim))
     if data_range is None:
         data_range = _data_range(da, log=log)
-    return _mark_clipped(
-        result, clim, data_range, log=log, label_clipped=label_clipped
-    )
+    return _mark_clipped(result, clim, data_range, log=log, label_clipped=label_clipped)
 
 
 # --- vertical sections: filled-contour bands and contour-line overlays ----------------
@@ -1199,9 +1199,7 @@ def _banded_fill(
         extend=_extend(lo, hi, data_range),
     )
     palette, under, over = _band_palette(cmap, edges, (lo, hi), log=log)
-    frame = {
-        k: v for k, v in mesh.opts.get("plot").kwargs.items() if k in _PANEL_OPTS
-    }
+    frame = {k: v for k, v in mesh.opts.get("plot").kwargs.items() if k in _PANEL_OPTS}
     polygons = polygons.opts(
         color="value",
         cmap=palette,
@@ -2181,7 +2179,10 @@ def _difference_grid(
     if title is None:
         title = grid_suptitle(items)
     if sections:
-        from ocean_metrics.plot.section import difference_fill_levels, prepare_section_row
+        from ocean_metrics.plot.section import (
+            difference_fill_levels,
+            prepare_section_row,
+        )
 
         prepared = [prepare_section_row(it["aligned"], section_x) for it in items]
         diffs = [values["difference"] for values, _ in prepared]
@@ -2229,8 +2230,11 @@ def _difference_grid(
         # linked by dimension name: panels whose x differs get their own, as the rows of
         # _section_row_grid do
         signatures = [
-            (g.x_name, float(np.nanmin(v["difference"][g.x_name])),
-             float(np.nanmax(v["difference"][g.x_name])))
+            (
+                g.x_name,
+                float(np.nanmin(v["difference"][g.x_name])),
+                float(np.nanmax(v["difference"][g.x_name])),
+            )
             for v, g in prepared
         ]
         distinct = list(dict.fromkeys(signatures))
@@ -2742,7 +2746,8 @@ def _section(
     standard_name = item.get("standard_name")
     if title is None:
         title = suptitle_text(
-            standard_name, (item.get("depth"), geometry.path_note),
+            standard_name,
+            (item.get("depth"), geometry.path_note),
             label=item.get("label"),
         )
     seq, _div = cmaps_for(standard_name, statistic=statistic)
@@ -2809,6 +2814,7 @@ def _section(
         bgcolor="#d9d9d9",
         label_clipped=colorbar_label_clipped,
     )
+
 
 def _cross(
     items: list[dict[str, Any]],
@@ -3402,7 +3408,9 @@ def _time_depth_grid(
             first = cell_items[group_indices[0]]
             # the group's scale is the first member's, as its reach below already is
             log = is_log(first.get("standard_name"), statistic_of(first))
-            span = _variable_limits(first.get("standard_name"), statistic_of(first), 
+            span = _variable_limits(
+                first.get("standard_name"),
+                statistic_of(first),
                 *(prepared[i][0] for i in group_indices),
                 log=log,
                 robust=robust,
@@ -3990,9 +3998,7 @@ def _section_row(
         # a fresh coordinate carrying the label (never an in-place attrs edit, which
         # could reach back into the caller's own along-path coordinate)
         values = {
-            lane: (
-                renamed := da.rename({x_name: x_alias})
-            ).assign_coords(
+            lane: (renamed := da.rename({x_name: x_alias})).assign_coords(
                 {x_alias: renamed[x_alias].assign_attrs(long_name=x_name)}
             )
             for lane, da in values.items()
@@ -4084,17 +4090,35 @@ def _section_row(
         }
     panels = [
         _section_panel(
-            t, mark=mark, fill_levels=fill_levels, lines=lines["test"],
+            t,
+            mark=mark,
+            fill_levels=fill_levels,
+            lines=lines["test"],
             casts=cast_layers,
-            title=tl, cmap=seq, clim=seq_clim, units=units, log=log,
-            statistic=statistic, data_range=seq_range, **section_opts,
+            title=tl,
+            cmap=seq,
+            clim=seq_clim,
+            units=units,
+            log=log,
+            statistic=statistic,
+            data_range=seq_range,
+            **section_opts,
             label_clipped=colorbar_label_clipped,
         ),
         _section_panel(
-            r, mark=mark, fill_levels=fill_levels, lines=lines["reference"],
+            r,
+            mark=mark,
+            fill_levels=fill_levels,
+            lines=lines["reference"],
             casts=cast_layers,
-            title=rl, cmap=seq, clim=seq_clim, units=units, log=log,
-            statistic=statistic, data_range=seq_range, **section_opts,
+            title=rl,
+            cmap=seq,
+            clim=seq_clim,
+            units=units,
+            log=log,
+            statistic=statistic,
+            data_range=seq_range,
+            **section_opts,
             label_clipped=colorbar_label_clipped,
         ),
         _section_panel(
@@ -4280,9 +4304,7 @@ def _section_row_grid(
     signatures = []
     for values, geometry in prepared:
         x = np.asarray(values["test"][geometry.x_name], dtype="float64")
-        signatures.append(
-            (geometry.x_name, float(np.nanmin(x)), float(np.nanmax(x)))
-        )
+        signatures.append((geometry.x_name, float(np.nanmin(x)), float(np.nanmax(x))))
     distinct = list(dict.fromkeys(signatures))
     x_aliases = [
         f"{sig[0]}_{distinct.index(sig)}" if len(distinct) > 1 else None
@@ -4498,7 +4520,6 @@ def _time_depth_row(
         field, panel_title: str, cmap, clim, panel_units: str, log_scale: bool, reach
     ):
         if mark == "scatter":
-
             frame = (
                 field.to_dataframe(name="value")
                 .reset_index()[[geometry.x_name, geometry.y_name, "value"]]
@@ -5237,13 +5258,13 @@ def _portrait(
             ncols, _nrows = facet_layout(
                 len(names), aspect, canvas=resolve_canvas(size, zoom)
             )
-        result = result.cols(max(int(ncols), 1)).opts(
-            hv.opts.Layout(shared_axes=False)
-        )
+        result = result.cols(max(int(ncols), 1)).opts(hv.opts.Layout(shared_axes=False))
     if title:
-        result = result.opts(hv.opts.Layout(title=str(title))) if len(
-            panels
-        ) > 1 else result.opts(title=str(title))
+        result = (
+            result.opts(hv.opts.Layout(title=str(title)))
+            if len(panels) > 1
+            else result.opts(title=str(title))
+        )
     return result
 
 
@@ -5391,9 +5412,7 @@ def _metrics_series(
     # place each panel at its own (row, col), as the static figure does: a ragged grid
     # (a metric split by units into more columns than its neighbour) leaves cells
     # empty, and a flat Layout would slide later panels left into them
-    by_cell = {
-        (p.row, p.col): ov for p, ov in zip(layout.panels, panels, strict=True)
-    }
+    by_cell = {(p.row, p.col): ov for p, ov in zip(layout.panels, panels, strict=True)}
     cells = [
         by_cell.get((r, c), hv.Empty())
         for r in range(layout.nrows)
@@ -6143,9 +6162,7 @@ def _field_movie(
     if log:
         lo = max(lo, 1e-6)
     dmax = difference_limit(
-        np.concatenate(
-            [np.asarray(f["aligned"]["difference"]).ravel() for f in scope]
-        )
+        np.concatenate([np.asarray(f["aligned"]["difference"]).ravel() for f in scope])
     )
 
     # one bar per panel serves the whole slider, so its ends are marked for every frame
@@ -7681,8 +7698,7 @@ def _xy(
             )
         if layout.legend_placement != "off":
             elements += [
-                _xy_legend_key(hv, entry, dims, dot_px=key_px)
-                for entry in panel.legend
+                _xy_legend_key(hv, entry, dims, dot_px=key_px) for entry in panel.legend
             ]
 
         hooks = []
@@ -8006,8 +8022,12 @@ def _target(
         )
     rings, boundary = _target_rings(circles, normalize, recs)
     lim = _target_lim(
-        df["x"].to_numpy(), df["y"].to_numpy(), rings, normalize=normalize,
-        robust=robust, lim=lim,
+        df["x"].to_numpy(),
+        df["y"].to_numpy(),
+        rings,
+        normalize=normalize,
+        robust=robust,
+        lim=lim,
     )
 
     theta = np.linspace(0, 2 * np.pi, 181)
@@ -8369,9 +8389,10 @@ def _location_elements(
             )
 
         if point_items:
-            marker = style["bokeh_marker"] or _BOKEH_MARKERS[
-                style["marker_index"] % len(_BOKEH_MARKERS)
-            ]
+            marker = (
+                style["bokeh_marker"]
+                or _BOKEH_MARKERS[style["marker_index"] % len(_BOKEH_MARKERS)]
+            )
             frame = pd.DataFrame(point_items)[["lon", "lat", *HOVER_FIELDS]]
             # One element per group with a fixed colour, as the Target diagram
             # groups its points.

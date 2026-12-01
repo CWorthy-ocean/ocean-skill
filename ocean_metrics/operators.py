@@ -1541,9 +1541,7 @@ def slab_in_spec(
     return axis, collapsed_key
 
 
-def slab_axis(
-    select: dict[str, Any] | None, agg: dict[str, Any] | None
-) -> str | None:
+def slab_axis(select: dict[str, Any] | None, agg: dict[str, Any] | None) -> str | None:
     """Return the horizontal axis a slab spec leaves standing, or ``None``.
 
     ``"lat"`` after a longitude mean, ``"lon"`` after a latitude mean.
@@ -2225,9 +2223,7 @@ def _bin_bounds(labels, freq: str):
 
 
 _END_LABELLED = frozenset({"ME", "BME", "SME", "QE", "BQE", "YE", "BYE", "W"})
-_END_LABELLED_CFTIME = frozenset(
-    {"MonthEnd", "QuarterEnd", "YearEnd", "SemiMonthEnd"}
-)
+_END_LABELLED_CFTIME = frozenset({"MonthEnd", "QuarterEnd", "YearEnd", "SemiMonthEnd"})
 
 
 def _short_edge_bins(
@@ -2391,6 +2387,7 @@ def is_time_fold_coord(coord) -> bool:
         TIME_GROUPBY_ATTR in coord.attrs or TIME_RESAMPLE_ATTR in coord.attrs
     )
 
+
 #: The twelve months' initials, in calendar order. Used to validate a season
 #: string as a genuine run of consecutive months (doubled below so a wraparound
 #: season like ``"NDJ"`` is a plain substring search).
@@ -2438,9 +2435,7 @@ def _validate_seasons(seasons: Any) -> list[str]:
     ``groupby("time.season")`` sort.
     """
     if isinstance(seasons, str) or not hasattr(seasons, "__iter__"):
-        raise ValueError(
-            f"'seasons' must be a list of season strings, got {seasons!r}"
-        )
+        raise ValueError(f"'seasons' must be a list of season strings, got {seasons!r}")
     seasons = [str(s).upper() for s in seasons]
     if not seasons:
         raise ValueError("'seasons' must not be empty")

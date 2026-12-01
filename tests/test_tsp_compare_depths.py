@@ -93,7 +93,7 @@ def test_explicit_depths_still_suppress_both_axes_standing(stubbed_tsp_fan):
     `depths_was_explicit is False`, so naming a depth explicitly opts out of the
     "keep both axes" routing. (This used to be spelled depths=("surface",), the old
     bare default; a repeat-visit station has no surface measurement now, so that
-    spelling is refused -- see test_explicit_surface_depths_are_refused.)
+    spelling is refused -- see test_explicit_surface_depths_are_refused).
     """
     comparison.compare(
         reference="hvalfjordur",
@@ -111,7 +111,7 @@ def test_explicit_surface_depths_are_refused(stubbed_tsp_fan):
     """A timeSeriesProfile station has levels, not a surface: depths=("surface",)
     names the shallowest level it does have and what to pass instead, and nothing is
     formed. (With other references in the call it is left out with a warning
-    instead -- see tests/test_surface_and_layers.py.)
+    instead -- see tests/test_surface_and_layers.py).
     """
     with pytest.raises(ValueError, match="no surface measurement") as err:
         comparison.compare(
@@ -235,7 +235,8 @@ def test_month_climatology_reads_as_one_profile_per_bin(stubbed_tsp_fan):
 def test_month_climatology_pinned_to_one_depth_keeps_time(stubbed_tsp_fan):
     """A climatology *and* an explicit scalar depth (a seasonal cycle at one
     depth) is not the profile case -- the caller's own depth is honored, not
-    replaced by the reference's own levels, and time is kept instead."""
+    replaced by the reference's own levels, and time is kept instead.
+    """
     comparison.compare(
         reference="hvalfjordur",
         test="his",

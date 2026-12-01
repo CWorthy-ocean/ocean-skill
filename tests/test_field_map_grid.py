@@ -91,9 +91,7 @@ def test_two_map_variables_draw_as_two_panels_each_its_own_colorbar(stub_by_vari
     # own axes, the same ordering tests/test_field_time_depth.py relies on --
     # so the first two are the panels themselves.
     panels = fig.axes[:2]
-    assert all(
-        any(isinstance(c, QuadMesh) for c in ax.collections) for ax in panels
-    )
+    assert all(any(isinstance(c, QuadMesh) for c in ax.collections) for ax in panels)
     # two panels, each with its own colorbar axes (four axes total)
     assert len(fig.axes) == 4
 
@@ -198,9 +196,7 @@ def test_ncols_wraps_the_panels(stub_by_variable):
     from matplotlib.collections import QuadMesh
 
     panels = fig.axes[:3]
-    assert all(
-        any(isinstance(c, QuadMesh) for c in ax.collections) for ax in panels
-    )
+    assert all(any(isinstance(c, QuadMesh) for c in ax.collections) for ax in panels)
     assert fig.axes[0].get_gridspec().ncols == 1
 
 
@@ -485,16 +481,12 @@ def test_a_size_one_facet_axis_is_not_a_refusal(stub_by_variable):
     not a standing choice -- it draws fine, the same as a solo ``Field.plot()``
     already treats it (see ``NO_AGGREGATION``'s own docstring).
     """
-    stub_by_variable(
-        {"nitrate": _gridded_map(nt=1), "silicate": _gridded_map(nt=1)}
-    )
+    stub_by_variable({"nitrate": _gridded_map(nt=1), "silicate": _gridded_map(nt=1)})
     fig = _make_set([NITRATE, SILICATE]).plot()
     from matplotlib.collections import QuadMesh
 
     panels = fig.axes[:2]
-    assert all(
-        any(isinstance(c, QuadMesh) for c in ax.collections) for ax in panels
-    )
+    assert all(any(isinstance(c, QuadMesh) for c in ax.collections) for ax in panels)
 
 
 # -- tiles: a web basemap per panel, on by default (see _field_map_grid) ---------------

@@ -84,7 +84,9 @@ def profile_and_model(monkeypatch):
     lanes = {"ctd_cast": _profile_dataset(), "run_new": _gridded_test_lane()}
     metas = {
         "ctd_cast": _profile_meta(),
-        "run_new": {"standard_names": {"sea_water_temperature": "sea_water_temperature"}},
+        "run_new": {
+            "standard_names": {"sea_water_temperature": "sea_water_temperature"}
+        },
     }
 
     monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])

@@ -1508,9 +1508,7 @@ def _subchunk(vds, spec):
             )
             continue
         for axis, dim, size in axes:
-            marr = _split_marr_axis(
-                marr, axis, size, name=name, dim=dim, dims=var.dims
-            )
+            marr = _split_marr_axis(marr, axis, size, name=name, dim=dim, dims=var.dims)
         out[name].data = marr
     return out
 
@@ -3457,7 +3455,9 @@ def _attach(
         # that exact casing rather than "timeSeriesProfile", and the entry would
         # keep featureType_source: "inferred" despite the caller having said so
         # explicitly. Both are fixed here, once, for every caller.
-        reader.metadata["featureType"] = _canonical_feature_type(metadata["featureType"])
+        reader.metadata["featureType"] = _canonical_feature_type(
+            metadata["featureType"]
+        )
         reader.metadata["featureType_source"] = "declared"
     ftype = reader.metadata.get("featureType")
     if reader.metadata.get("casts") and ftype and ftype != "trajectoryProfile":
@@ -4524,9 +4524,7 @@ def add_boundary_sources(
                 f"{name!r}: the sides of strip={strip} have no variable in common "
                 f"({ {side: sorted(set(kept[side].values())) for side in strip} })."
             )
-        dropped = sorted(
-            {b for side in strip for b in kept[side].values()} - common
-        )
+        dropped = sorted({b for side in strip for b in kept[side].values()} - common)
         if dropped:
             warnings.warn(
                 f"{name!r}: {name}_strip leaves out {dropped}, which not every side "
@@ -4534,9 +4532,7 @@ def add_boundary_sources(
                 stacklevel=_stacklevel.find(),
             )
         chains = {
-            side: side_chain(
-                side, {k: b for k, b in kept[side].items() if b in common}
-            )
+            side: side_chain(side, {k: b for k, b in kept[side].items() if b in common})
             for side in strip
         }
         joined = chains[strip[0]].apply(

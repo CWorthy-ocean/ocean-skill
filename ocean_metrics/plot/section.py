@@ -361,9 +361,11 @@ def prepare_section(
         positive_down = positive == "down" or (
             positive != "up" and bool(np.nanmin(values) >= 0)
         )
-    if not native_s and not positive_down and float(
-        np.nanmax(np.asarray(depth_source))
-    ) > 0:
+    if (
+        not native_s
+        and not positive_down
+        and float(np.nanmax(np.asarray(depth_source))) > 0
+    ):
         # Fixed-z only: this coordinate is about to be negated below, on the
         # assumption that it already reads negative-down (the model's own
         # convention, from roms.to_depth). A positive-down "z" reaching here
@@ -423,7 +425,7 @@ def prepare_section(
                 )
                 raise ValueError(
                     f'section_x="{x_axis}" needs the path\'s {name} to run strictly '
-                    f"one way along it, but it is {why}. Use section_x=\"distance\" "
+                    f'one way along it, but it is {why}. Use section_x="distance" '
                     "to draw kilometres along the path instead."
                 )
     if x_axis in ("lat", "lon"):

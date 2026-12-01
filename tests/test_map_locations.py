@@ -140,7 +140,9 @@ def test_straddling_region_band_splits_at_the_seam():
             "lon": {"min": 170.0, "max": 200.0},
         },
     )
-    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": STRADDLING_META})):
+    with patch(
+        "ocean_metrics.catalog.resolve", _resolver({"test_src": STRADDLING_META})
+    ):
         items = build_map_items(c)
     extent = next(it for it in items if it["kind"] == "extent")
     assert extent["bboxes"] == [
@@ -165,7 +167,9 @@ def test_lone_lon_draws_a_meridian_line_spanning_the_domain():
 
 def test_lone_lat_across_a_straddling_domain_splits_into_two_segments():
     c = _comparison(meta=STRADDLING_META, select={"lat": 0.0})
-    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": STRADDLING_META})):
+    with patch(
+        "ocean_metrics.catalog.resolve", _resolver({"test_src": STRADDLING_META})
+    ):
         items = build_map_items(c)
     line = next(it for it in items if it["kind"] == "line")
     assert len(line["paths"]) == 2
@@ -277,7 +281,9 @@ def test_waypoints_crossing_the_antimeridian_split_at_the_seam():
         select={"transect": {"waypoints": waypoints}, "depth": [0, 50]},
         cache=False,
     )
-    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": STRADDLING_META})):
+    with patch(
+        "ocean_metrics.catalog.resolve", _resolver({"test_src": STRADDLING_META})
+    ):
         items = build_map_items(c)
     line = next(it for it in items if it["kind"] == "line")
     assert len(line["paths"]) == 2

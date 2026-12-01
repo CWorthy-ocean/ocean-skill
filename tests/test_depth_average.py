@@ -103,8 +103,12 @@ def test_the_band_is_finite_everywhere_including_deep_water(roms_column):
 
     interpolated = roms.to_depth(ds, meta, [0.0, 2.0, 5.0])["chl"]
     deep = interpolated.isel(eta_rho=1, xi_rho=1)
-    assert np.isfinite(deep.values).all(), "the half-cell above the top centre is filled"
-    assert interpolated.attrs["depth_edge_top"] > 0, "and the fill is counted, not silent"
+    assert np.isfinite(deep.values).all(), (
+        "the half-cell above the top centre is filled"
+    )
+    assert interpolated.attrs["depth_edge_top"] > 0, (
+        "and the fill is counted, not silent"
+    )
 
 
 def test_units_and_provenance_survive(roms_column):

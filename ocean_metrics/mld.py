@@ -182,10 +182,20 @@ def potential_density(temp, salt, z, lon, lat):
         gsw.p_from_z, z.clip(max=0.0), lat, dask="parallelized", output_dtypes=[float]
     )
     sa = xr.apply_ufunc(
-        gsw.SA_from_SP, salt, pressure, lon, lat, dask="parallelized", output_dtypes=[float]
+        gsw.SA_from_SP,
+        salt,
+        pressure,
+        lon,
+        lat,
+        dask="parallelized",
+        output_dtypes=[float],
     )
-    ct = xr.apply_ufunc(gsw.CT_from_pt, sa, temp, dask="parallelized", output_dtypes=[float])
-    sigma0 = xr.apply_ufunc(gsw.sigma0, sa, ct, dask="parallelized", output_dtypes=[float])
+    ct = xr.apply_ufunc(
+        gsw.CT_from_pt, sa, temp, dask="parallelized", output_dtypes=[float]
+    )
+    sigma0 = xr.apply_ufunc(
+        gsw.sigma0, sa, ct, dask="parallelized", output_dtypes=[float]
+    )
     sigma0.name = "sea_water_sigma_theta"
     sigma0.attrs = {
         "units": "kg m-3",
@@ -226,7 +236,11 @@ def _mld_attrs(method: str, threshold: float, ref_depth: float) -> dict[str, Any
 
 
 def mld_density_threshold(
-    ds, *, threshold: float = DENSITY_THRESHOLD, ref_depth: float = REF_DEPTH, s_dim: str = "s_rho"
+    ds,
+    *,
+    threshold: float = DENSITY_THRESHOLD,
+    ref_depth: float = REF_DEPTH,
+    s_dim: str = "s_rho",
 ):
     """MLD as the shallowest depth where sigma0 exceeds sigma0(ref_depth) + threshold.
 
@@ -246,7 +260,9 @@ def mld_density_threshold(
         )
     z_rho = ds.coords["z_rho"]
     sigma0 = potential_density(temp, salt, z_rho, ds.coords["lon"], ds.coords["lat"])
-    out = mld_threshold(sigma0, z_rho, threshold=threshold, ref_depth=ref_depth, s_dim=s_dim)
+    out = mld_threshold(
+        sigma0, z_rho, threshold=threshold, ref_depth=ref_depth, s_dim=s_dim
+    )
     # The variable's name *is* its standard_name; taking both from the one attrs dict
     # means they cannot drift apart.
     attrs = _mld_attrs("density_threshold", threshold, ref_depth)
@@ -256,7 +272,11 @@ def mld_density_threshold(
 
 
 def mld_temperature_threshold(
-    ds, *, threshold: float = TEMPERATURE_THRESHOLD, ref_depth: float = REF_DEPTH, s_dim: str = "s_rho"
+    ds,
+    *,
+    threshold: float = TEMPERATURE_THRESHOLD,
+    ref_depth: float = REF_DEPTH,
+    s_dim: str = "s_rho",
 ):
     """MLD as the shallowest depth where |T - T(ref_depth)| exceeds threshold.
 
@@ -274,7 +294,9 @@ def mld_temperature_threshold(
             "dataset has not been through the ROMS adapter."
         )
     z_rho = ds.coords["z_rho"]
-    out = mld_threshold(temp, z_rho, threshold=threshold, ref_depth=ref_depth, s_dim=s_dim)
+    out = mld_threshold(
+        temp, z_rho, threshold=threshold, ref_depth=ref_depth, s_dim=s_dim
+    )
     # Name and standard_name from one attrs dict, as in mld_density_threshold.
     attrs = _mld_attrs("temperature_threshold", threshold, ref_depth)
     out = out.rename(attrs["standard_name"])

@@ -129,6 +129,8 @@ def test_interactive_target_groups_defaults_color_by_to_group(items):
 
 
 def test_interactive_target_explicit_color_by_is_not_overridden(items):
-    obj = _interactive_target(items, groups=GROUPS, color_by="label", legend_style="legend")
+    obj = _interactive_target(
+        items, groups=GROUPS, color_by="label", legend_style="legend"
+    )
 
     assert {e.label for e in _points(obj)} == {"station A", "station B", "station C"}

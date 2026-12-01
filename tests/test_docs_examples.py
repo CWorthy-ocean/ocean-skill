@@ -41,9 +41,13 @@ from ocean_metrics.river_inputs import RiverInputs
 from ocean_metrics.run_health import RunHealth
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP_MARKER = re.compile(r"^\s*(<!--\s*docs-check:\s*skip\s*-->|%\s*docs-check:\s*skip)\s*$")
+SKIP_MARKER = re.compile(
+    r"^\s*(<!--\s*docs-check:\s*skip\s*-->|%\s*docs-check:\s*skip)\s*$"
+)
 FENCE = re.compile(r"^(?P<indent>\s*)(?P<fence>`{3,}|~{3,})\s*(?P<info>.*?)\s*$")
-PYTHON_INFO = re.compile(r"^(\{(code-block|code-cell|sourcecode)\}\s*)?(python3?|py|ipython3?)\b")
+PYTHON_INFO = re.compile(
+    r"^(\{(code-block|code-cell|sourcecode)\}\s*)?(python3?|py|ipython3?)\b"
+)
 EXCLUDED_DIRS = {"_build", "changes", "generated", "_templates"}
 
 
@@ -88,7 +92,10 @@ def python_blocks(text: str) -> list[tuple[int, str]]:
                 k -= 1
             skipped = k >= 0 and SKIP_MARKER.match(lines[k]) is not None
             if not skipped:
-                body = [ln[len(indent) :] if ln.startswith(indent) else ln.lstrip() for ln in lines[i + 1 : j]]
+                body = [
+                    ln[len(indent) :] if ln.startswith(indent) else ln.lstrip()
+                    for ln in lines[i + 1 : j]
+                ]
                 # MyST directive options (":caption: ...") precede the code
                 while body and body[0].startswith(":"):
                     body.pop(0)
@@ -207,7 +214,9 @@ class _Checker(ast.NodeVisitor):
         try:
             module = _import_module(mod)
         except ImportError:
-            self.problems.append((node.lineno, f"from {mod} import ...: no such module"))
+            self.problems.append(
+                (node.lineno, f"from {mod} import ...: no such module")
+            )
             return
         for alias in node.names:
             bound = alias.asname or alias.name
@@ -250,7 +259,9 @@ class _Checker(ast.NodeVisitor):
             try:
                 obj = getattr(obj, name)
             except AttributeError:
-                raise LookupError(f"{'.'.join([root, *attrs[: k + 1]])} does not exist") from None
+                raise LookupError(
+                    f"{'.'.join([root, *attrs[: k + 1]])} does not exist"
+                ) from None
         return obj
 
     def _infer(self, node: ast.AST) -> tuple[type, ...] | None:
@@ -304,7 +315,9 @@ class _Checker(ast.NodeVisitor):
                 self.problems.append((func.lineno, str(err)))
             else:
                 owner = None
-                if len(chain[1]) and isinstance(self._resolve(chain[0], chain[1][:-1]), type):
+                if len(chain[1]) and isinstance(
+                    self._resolve(chain[0], chain[1][:-1]), type
+                ):
                     owner, attr = self._resolve(chain[0], chain[1][:-1]), chain[1][-1]
                 err = (
                     _bind(obj, node, owner=owner, name=attr)
@@ -336,7 +349,14 @@ class _Checker(ast.NodeVisitor):
             self.problems.append((node.lineno, str(err)))
 
 
-INSTANCE_CLASSES = {om.XY, om.TS, om.Comparison, om.Field, om.FieldSet, om.ComparisonSet}
+INSTANCE_CLASSES = {
+    om.XY,
+    om.TS,
+    om.Comparison,
+    om.Field,
+    om.FieldSet,
+    om.ComparisonSet,
+}
 
 
 def check_code(code: str) -> list[tuple[int, str]]:
@@ -348,7 +368,12 @@ def check_code(code: str) -> list[tuple[int, str]]:
     try:
         tree = ast.parse(code)
     except SyntaxError as err:
-        return [(err.lineno or 1, f"does not parse ({err.msg}); fix it or mark the block skip")]
+        return [
+            (
+                err.lineno or 1,
+                f"does not parse ({err.msg}); fix it or mark the block skip",
+            )
+        ]
     checker = _Checker()
     checker.visit(tree)
     return sorted(checker.problems)
@@ -404,7 +429,9 @@ def test_checker_resolves_imports_and_bound_names():
 
 
 def test_checker_follows_returned_objects():
-    ok = "c = om.compare(reference='a', test='b', variables=['t'])\nc.plot(renderer='x')"
+    ok = (
+        "c = om.compare(reference='a', test='b', variables=['t'])\nc.plot(renderer='x')"
+    )
     assert check_code(ok) == []
     assert check_code(ok.replace("c.plot(renderer='x')", "c.no_such_method()")) != []
     pooled = ok + "\nc.pool(by='variable').no_such_method()"

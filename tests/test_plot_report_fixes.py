@@ -105,9 +105,7 @@ def test_interactive_clipped_tick_reads_plain_digits():
     pytest.importorskip("holoviews")
     from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
-    opts = _clip_colorbar_opts(
-        (0.0, 3.0), (0.0, 8440.0), label_clipped=True
-    )
+    opts = _clip_colorbar_opts((0.0, 3.0), (0.0, 8440.0), label_clipped=True)
     labels = list(opts["major_label_overrides"].values())
     assert any("max 8440" in label for label in labels)
     assert not any("e+03" in label for label in labels)
@@ -247,9 +245,7 @@ def test_dimensionless_units_are_blank_in_the_interactive_bar_too():
     import holoviews as hv
 
     item = _map_item(CO2, units="1")
-    obj = render(
-        PlotSpec(family="field_map_grid", items=[item]), renderer="holoviews"
-    )
+    obj = render(PlotSpec(family="field_map_grid", items=[item]), renderer="holoviews")
     meshes = obj.traverse(lambda x: x, [hv.QuadMesh])
     assert meshes
     assert all(not m.opts.get("plot").kwargs.get("clabel") for m in meshes)
@@ -334,9 +330,7 @@ def test_two_variables_sit_side_by_side_not_stacked():
 
 
 def test_three_variables_of_a_wide_domain_do_not_stack_three_full_width_maps():
-    items = [
-        _map_item(NITRATE, lon=(80.0, 300.0), lat=(-30.0, 30.0)) for _ in range(3)
-    ]
+    items = [_map_item(NITRATE, lon=(80.0, 300.0), lat=(-30.0, 30.0)) for _ in range(3)]
     fig = field_map_grid(items)
     columns = {round(a.get_position().x0, 2) for a in _panel_axes(fig)}
     assert len(columns) == 2

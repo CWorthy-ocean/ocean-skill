@@ -369,7 +369,9 @@ def test_field_map_grid_shared_limits_true_still_warns_the_old_way():
     items = _grouped_map_items()
     with pytest.warns(UserWarning, match="shared_limits=True but panels use"):
         render(
-            PlotSpec(family="field_map_grid", items=items, options={"shared_limits": True}),
+            PlotSpec(
+                family="field_map_grid", items=items, options={"shared_limits": True}
+            ),
         )
 
 

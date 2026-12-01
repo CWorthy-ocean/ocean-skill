@@ -227,3 +227,57 @@ def isolated_catalogs(tmp_path, monkeypatch):
         lambda: [p for p in real_search_paths() if p != packaged],
     )
     return cats
+
+
+@pytest.fixture
+def patched_sources(monkeypatch):
+    """Patch om.read/catalog.resolve for two distinct named sources."""
+    from types import SimpleNamespace
+
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+
+    def _patch(sources):
+        monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
+        monkeypatch.setattr(
+            catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
+        )
+
+    return _patch
+
+
+@pytest.fixture
+def patched_woa(monkeypatch):
+    """Patch om.read/catalog.resolve so a real pipeline runs against ``_woa_like``."""
+    from types import SimpleNamespace
+
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from tests.test_slab_section import _woa_like
+
+    def _patch(ds=None, *, meta=None):
+        ds = _woa_like() if ds is None else ds
+        meta = {} if meta is None else meta
+        monkeypatch.setattr(om, "read", lambda n, **kw: ds)
+        monkeypatch.setattr(
+            catalog, "resolve", lambda n: SimpleNamespace(metadata=meta)
+        )
+        return "woa_x"
+
+    return _patch
+
+
+@pytest.fixture
+def captured(monkeypatch):
+    """Stand in for the renderer registry: record the spec, draw nothing."""
+    from ocean_metrics.plot import registry
+
+    seen: dict = {}
+
+    def fake_render(spec, **kwargs):
+        seen["spec"] = spec
+        seen["kwargs"] = kwargs
+        return "figure"
+
+    monkeypatch.setattr(registry, "render", fake_render)
+    return seen

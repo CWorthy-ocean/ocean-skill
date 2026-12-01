@@ -150,7 +150,9 @@ def test_a_column_profile_draws_end_to_end_in_both_renderers(roms_column, monkey
     from ocean_metrics.field import field as make_field
 
     ds, meta = roms_column
-    da, actual = _prepare(ds, meta, "temp", {"depth": COLUMN, "eta_rho": 0, "xi_rho": 0})
+    da, actual = _prepare(
+        ds, meta, "temp", {"depth": COLUMN, "eta_rho": 0, "xi_rho": 0}
+    )
     monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (da, actual))
 
     f = make_field("stub_roms", "temperature")

@@ -19,8 +19,11 @@ from ocean_metrics.comparison import Comparison, compare
 def _bare(**kwargs):
     with pytest.warns(UserWarning, match="resolved to standard_name"):
         return Comparison(
-            reference="glodap", test="some_model", variable="temperature",
-            cache=False, **kwargs,
+            reference="glodap",
+            test="some_model",
+            variable="temperature",
+            cache=False,
+            **kwargs,
         )
 
 

@@ -254,8 +254,18 @@ def test_a_month_climatology_draws_jan_dec_ticks_in_both_renderers(stub):
     ax = fig.axes[0]
     assert ax.get_xlabel() == "month"
     assert [t.get_text() for t in ax.get_xticklabels()] == [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
     ]
     assert "by month" in fig._suptitle.get_text()
 
@@ -489,9 +499,7 @@ def test_a_time_depth_set_draws_a_stacked_column(stub):
     # panel axes are created (and registered in fig.axes) before any colorbar's
     # own axes, so the first two are the panels themselves
     panels = fig.axes[:2]
-    assert all(
-        any(isinstance(c, QuadMesh) for c in ax.collections) for ax in panels
-    )
+    assert all(any(isinstance(c, QuadMesh) for c in ax.collections) for ax in panels)
     # two panels, each with its own colorbar axes (four axes total)
     assert len(fig.axes) == 4
 

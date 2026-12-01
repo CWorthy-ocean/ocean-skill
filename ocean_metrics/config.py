@@ -259,9 +259,7 @@ class RefreshForcingConfig(BaseModel):
             )
         if self.kind == "initial_conditions":
             extra = [
-                key
-                for key in ("ref", "subchunk")
-                if getattr(self, key) is not None
+                key for key in ("ref", "subchunk") if getattr(self, key) is not None
             ] + (["climatology"] if self.climatology else [])
             if extra:
                 raise ValueError(

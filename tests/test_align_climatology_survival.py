@@ -64,9 +64,13 @@ def test_a_matching_fold_on_both_lanes_survives(agg, dim, size):
     out = A.align(test, reference, method="conservative_normed", over="Z")
     assert out.sizes[dim] == size
     assert "depth" in out.sizes or "z" in out.sizes
-    assert {"test", "reference", "difference", "test_spread", "reference_spread"} <= set(
-        out.data_vars
-    )
+    assert {
+        "test",
+        "reference",
+        "difference",
+        "test_spread",
+        "reference_spread",
+    } <= set(out.data_vars)
 
 
 def test_an_unreduced_time_axis_is_still_refused():

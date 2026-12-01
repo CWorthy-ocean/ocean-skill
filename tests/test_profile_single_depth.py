@@ -40,7 +40,9 @@ HEIGHT_SPEC = {
 def _install(monkeypatch, sources):
     """Stub the catalog and the reader for ``{name: (data, metadata)}``."""
     monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )

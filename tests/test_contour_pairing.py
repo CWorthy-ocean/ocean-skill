@@ -14,25 +14,14 @@ import xarray as xr
 import ocean_metrics as om
 from ocean_metrics.comparison import ComparisonSet
 from ocean_metrics.field import FieldSet
-from tests.test_combine import (  # noqa: F401  (captured is a fixture)
-    _section_comparisons,
-    _slab_fields,
-    captured,
-)
-from tests.test_section_comparison import (  # noqa: F401  (patched_sources: fixture)
-    HC,
-    _climatology,
-    _roms_run,
-    patched_sources,
-)
-from tests.test_slab_section import BOX, DEPTHS, VAR, patched_woa  # noqa: F401
+from tests.test_combine import _section_comparisons, _slab_fields
+from tests.test_section_comparison import HC, _climatology, _roms_run
+from tests.test_slab_section import BOX, VAR
 
 
 def _map(patched_woa, *, depth):
     """Return a map (or a depth-faceted map) of the patched climatology at ``depth``."""
-    return om.field(
-        patched_woa(), VAR, select={**BOX, "depth": depth}, cache=False
-    )
+    return om.field(patched_woa(), VAR, select={**BOX, "depth": depth}, cache=False)
 
 
 def test_a_field_overlay_rides_on_the_section_item(patched_woa, captured):
@@ -240,9 +229,7 @@ def test_om_plot_refuses_a_dict_overlay_with_other_labels(patched_woa, captured)
         om.plot({"A": first, "B": second}, contours={"A": second})
 
 
-def test_a_comparison_overlay_carries_its_test_and_reference(
-    patched_sources, captured
-):
+def test_a_comparison_overlay_carries_its_test_and_reference(patched_sources, captured):
     transect, _ = _section_comparisons(patched_sources)
     transect.plot(contours=transect)
     (item,) = captured["spec"].items
@@ -284,9 +271,7 @@ def _map_comparisons(patched_sources, *, depth=50.0):
     return make("a", {"depth": depth}), make("b", {"depth": 200.0})
 
 
-def test_a_comparison_map_row_carries_its_test_and_reference(
-    patched_sources, captured
-):
+def test_a_comparison_map_row_carries_its_test_and_reference(patched_sources, captured):
     row, other = _map_comparisons(patched_sources)
     assert row.family == "field_row"
     row.plot(contours=other)

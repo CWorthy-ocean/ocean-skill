@@ -1200,12 +1200,7 @@ def overlay_plan(
 
     def collide(mc, kc):
         # two boxes on one side of the panel that together are wider than it overlap
-        return (
-            box
-            and key
-            and mc.split()[0] == kc.split()[0]
-            and box[0] + key[0] > 0.98
-        )
+        return box and key and mc.split()[0] == kc.split()[0] and box[0] + key[0] > 0.98
 
     pairs = [
         (mc, kc)
@@ -1630,14 +1625,10 @@ def compose(
                 (n, i) for n, i in group if _group_key(i, "variable", 0) == variables[1]
             ]
         primary = tuple(
-            styled[(n, role)]
-            for n, it in primary_items
-            for role in item_roles(it)
+            styled[(n, role)] for n, it in primary_items for role in item_roles(it)
         )
         second = tuple(
-            styled[(n, role)]
-            for n, it in secondary_items
-            for role in item_roles(it)
+            styled[(n, role)] for n, it in secondary_items for role in item_roles(it)
         )
         # Title and corner ranking see the *whole* panel, secondary axis included: a
         # title naming one variable while a second is drawn beside it is wrong, and a

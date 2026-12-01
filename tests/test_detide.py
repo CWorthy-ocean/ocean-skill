@@ -45,7 +45,10 @@ def _index():
 def test_dataarray_subtidal_removes_tides_and_keeps_the_trend():
     _, trend, tidal, combined = _signal()
     da = xr.DataArray(
-        combined, dims=["time"], coords={"time": _index()}, name="zeta",
+        combined,
+        dims=["time"],
+        coords={"time": _index()},
+        name="zeta",
         attrs={"units": "m", "long_name": "sea surface height"},
     )
     sub = detide(da)
@@ -69,7 +72,10 @@ def test_dataarray_edges_are_nan_interior_is_finite():
 def test_dataarray_preserves_name_and_units_records_provenance():
     _, _, _, combined = _signal()
     da = xr.DataArray(
-        combined, dims=["time"], coords={"time": _index()}, name="zeta",
+        combined,
+        dims=["time"],
+        coords={"time": _index()},
+        name="zeta",
         attrs={"units": "m"},
     )
     sub = detide(da)
@@ -117,9 +123,11 @@ def test_larger_T_also_removes_a_longer_period_oscillation():
 
 
 def test_unknown_component_is_refused():
-    da = xr.DataArray(np.zeros(100), dims=["time"], coords={"time": pd.date_range(
-        "2020-01-01", periods=100, freq="h"
-    )})
+    da = xr.DataArray(
+        np.zeros(100),
+        dims=["time"],
+        coords={"time": pd.date_range("2020-01-01", periods=100, freq="h")},
+    )
     with pytest.raises(ValueError, match="component"):
         detide(da, component="bogus")
 
@@ -130,7 +138,7 @@ def test_unsupported_type_is_refused():
 
 
 def test_dataarray_chunked_into_many_pieces_along_time_matches_numpy():
-    """A lazily-read lane (a ROMS history file, most often) is routinely chunked
+    """A lazily-read lane (a ROMS history file, most often) is routinely chunked.
 
     one or a few steps at a time along time -- unlike every other test in this file,
     which is numpy-backed. ``pl33tn``'s rolling window and ``interpolate_na`` both go
@@ -155,7 +163,7 @@ def test_dataarray_chunked_into_many_pieces_along_time_matches_numpy():
 
 
 def test_dataset_chunked_into_many_pieces_along_time_matches_numpy():
-    """The Dataset path (:func:`_detide_dataset`) calls the same per-variable
+    """The Dataset path (:func:`_detide_dataset`) calls the same per-variable.
 
     DataArray worker, so it needs the identical rechunk -- checked here on a
     ``(time, depth)`` shape rather than re-testing the DataArray path alone.
@@ -272,9 +280,7 @@ def test_series_tidal_and_both():
 
 def test_dataframe_filters_numeric_columns_and_skips_qc():
     _, trend, tidal, combined = _signal()
-    df = pd.DataFrame(
-        {"zeta": combined, "temp_qc_agg": np.ones(N)}, index=_index()
-    )
+    df = pd.DataFrame({"zeta": combined, "temp_qc_agg": np.ones(N)}, index=_index())
     with pytest.warns(UserWarning, match="temp_qc_agg"):
         out = detide(df)
     assert isinstance(out, pd.DataFrame)

@@ -564,7 +564,11 @@ def _section_row_item(*, labels=("roms_run", "woa23"), offset: float = 3.0):
     )
     reference = test + offset
     return {
-        "aligned": {"test": test, "reference": reference, "difference": test - reference},
+        "aligned": {
+            "test": test,
+            "reference": reference,
+            "difference": test - reference,
+        },
         "units": "degC",
         "standard_name": None,
         "depth": "0-200 m",
@@ -602,10 +606,14 @@ def test_section_row_test_and_reference_share_one_colour_scale():
         renderer="matplotlib",
     )
     meshes = [
-        next(c for c in ax.collections if isinstance(c, QuadMesh)) for ax in fig.axes[:3]
+        next(c for c in ax.collections if isinstance(c, QuadMesh))
+        for ax in fig.axes[:3]
     ]
     test_norm, reference_norm, diff_norm = (m.norm for m in meshes)
-    assert (test_norm.vmin, test_norm.vmax) == (reference_norm.vmin, reference_norm.vmax)
+    assert (test_norm.vmin, test_norm.vmax) == (
+        reference_norm.vmin,
+        reference_norm.vmax,
+    )
     assert diff_norm.vmin == pytest.approx(-diff_norm.vmax)
     assert diff_norm.vmin != test_norm.vmin
 
@@ -771,9 +779,7 @@ def test_section_row_shares_the_static_colour_limits_interactively():
     )
     # hvplot's clim= sets the value dimension's own range rather than a plot-level
     # option, so it reads back off vdims[0].range, not .opts.get("plot").
-    clims = [
-        qm.vdims[0].range for qm in obj.traverse(lambda x: x, [hv.QuadMesh])
-    ]
+    clims = [qm.vdims[0].range for qm in obj.traverse(lambda x: x, [hv.QuadMesh])]
     test_clim, reference_clim, diff_clim = clims
     assert test_clim == reference_clim
     assert diff_clim[0] == pytest.approx(-diff_clim[1])
@@ -840,9 +846,7 @@ def _stacked_row_items(n: int = 2, *, same_path: bool = False) -> list[dict]:
     """
     items = []
     for i in range(n):
-        item = _section_row_item(
-            labels=("roms_run", f"ref_{i}"), offset=1.0 + 2.0 * i
-        )
+        item = _section_row_item(labels=("roms_run", f"ref_{i}"), offset=1.0 + 2.0 * i)
         item["row_label"] = f"row {i}"
         if not same_path:
             item["aligned"] = {
@@ -1101,9 +1105,9 @@ def test_stacked_section_row_interactive_keeps_rows_with_different_x_unlinked():
         PlotSpec(family="section_row", items=_stacked_row_items(2)),
         renderer="holoviews",
     )
-    assert {
-        qm.kdims[0].name for qm in same.traverse(lambda x: x, [hv.QuadMesh])
-    } == {"distance"}
+    assert {qm.kdims[0].name for qm in same.traverse(lambda x: x, [hv.QuadMesh])} == {
+        "distance"
+    }
 
     items = _stacked_row_items(2)
     items[1]["aligned"] = {

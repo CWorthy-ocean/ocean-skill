@@ -246,9 +246,7 @@ def _coasts(fig):
 
 
 def _scatters(fig):
-    return [
-        r for r in fig.renderers if type(r.glyph).__name__ in ("Scatter", "Circle")
-    ]
+    return [r for r in fig.renderers if type(r.glyph).__name__ in ("Scatter", "Circle")]
 
 
 def _mesh_span(fig):
@@ -309,9 +307,7 @@ def test_an_untiled_skill_map_draws_everything_in_one_frame(land, lon):
     stayed at their raw longitudes, a whole turn away from the field.
     """
     item = _skill_item(*lon, 18.0, 26.0)
-    figs = _figures(
-        _draw("skill_map", [item], tiles=False, land=land, domain=DOMAIN)
-    )
+    figs = _figures(_draw("skill_map", [item], tiles=False, land=land, domain=DOMAIN))
     assert len(figs) == 2  # bias and rmse
     for fig in figs:
         _assert_one_frame(fig)

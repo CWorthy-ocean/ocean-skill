@@ -668,8 +668,7 @@ def test_labels_naming_split_and_join_levels_are_rebuilt_into_one_row_per_variab
     comps = list(_target_set())
     labels = [
         " ".join(
-            str(x)
-            for x in (c.variable, c.select["depth"], c.select.get("time", "all"))
+            str(x) for x in (c.variable, c.select["depth"], c.select.get("time", "all"))
         )
         for c in comps
     ]
@@ -766,7 +765,9 @@ def _user_pool():
     comps, labels = [], []
     k = 0
     for var, by_depth in refs.items():
-        for depth, band, ns in zip(("Surface", "Full column"), ("0-5", "0-65"), by_depth):
+        for depth, band, ns in zip(
+            ("Surface", "Full column"), ("0-5", "0-65"), by_depth
+        ):
             for time, n in zip(("MAM", "JJA", "SON", "Mar–Nov"), ns):
                 k += 1
                 units = {TEMP: "degC", SALT: "PSU"}.get(var, "mmol/m3")

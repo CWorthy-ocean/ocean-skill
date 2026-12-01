@@ -1031,9 +1031,7 @@ def perimeter_of(lon, lat, *, max_points: int = 400) -> np.ndarray | None:
             float(np.nanmax(lon)),
             float(np.nanmax(lat)),
         )
-        return np.array(
-            [[lo0, la0], [lo1, la0], [lo1, la1], [lo0, la1], [lo0, la0]]
-        )
+        return np.array([[lo0, la0], [lo1, la0], [lo1, la1], [lo0, la1], [lo0, la0]])
     if lon.shape != lat.shape:
         return None
 
@@ -1292,9 +1290,7 @@ _TIE_K = 4
 _TREE_MIN_POINTS = 32
 
 
-def _nearest_indices_many(
-    lon_2d, lat_2d, lons, lats
-) -> tuple[np.ndarray, np.ndarray]:
+def _nearest_indices_many(lon_2d, lat_2d, lons, lats) -> tuple[np.ndarray, np.ndarray]:
     """Return ``(iy, ix)`` of the closest cell centre to each of many points.
 
     The vectorized twin of :func:`_nearest_indices`: one k-d tree over the grid's
@@ -2108,7 +2104,7 @@ def _match_vertical(test, reference, tdim: str, rdim: str, *, method: str = "nea
                 "own -- still in native s-coordinates (no 1-D coordinate for a "
                 "bare s_rho index, only a per-column z_rho), which varies by grid "
                 "column and so cannot be matched against the reference's fixed "
-                'levels before the test is sampled at a point. Use select='
+                "levels before the test is sampled at a point. Use select="
                 '{"depth": [...]} (a list of meters) to interpolate the test onto '
                 'fixed levels first, rather than select={"depth": "column"} or a '
                 "band."
@@ -2139,8 +2135,12 @@ def _match_vertical(test, reference, tdim: str, rdim: str, *, method: str = "nea
         # nearest real level, but not so wide that one clearly beyond the test's
         # deepest level gets pulled in as though measured there.
         sorted_pos = np.sort(test_pos)
-        tolerance = float(np.max(np.diff(sorted_pos)) / 2.0) if sorted_pos.size > 1 else 1.0
-        matched = test_sorted.reindex({tdim: ref_pos}, method="nearest", tolerance=tolerance)
+        tolerance = (
+            float(np.max(np.diff(sorted_pos)) / 2.0) if sorted_pos.size > 1 else 1.0
+        )
+        matched = test_sorted.reindex(
+            {tdim: ref_pos}, method="nearest", tolerance=tolerance
+        )
         match_reason = (
             "a vertical axis is matched by snapping each reference level to the "
             "test lane's nearest real level, not interpolated or binned the way "
@@ -2897,9 +2897,9 @@ def _shared_grid(test, reference) -> bool:
         # xarray's own name-based alignment misbehave on `test - reference` below,
         # so it is treated as not shared rather than risking a silent broadcast.
         return False
-    return bool(
-        np.array_equal(np.asarray(tlon_da), np.asarray(rlon_da))
-    ) and bool(np.array_equal(np.asarray(tlat_da), np.asarray(rlat_da)))
+    return bool(np.array_equal(np.asarray(tlon_da), np.asarray(rlon_da))) and bool(
+        np.array_equal(np.asarray(tlat_da), np.asarray(rlat_da))
+    )
 
 
 def _regrid_target(
@@ -3235,7 +3235,7 @@ def align(
         # One lane alone carrying it (an ordinary field a caller forgot to
         # reduce, or a resample only one side happened to apply) is still
         # refused below, unchanged.
-        from .operators import is_time_fold_coord
+        from ocean_metrics.operators import is_time_fold_coord
 
         test_extra = _extra_dims(test, keep)
         ref_extra = _extra_dims(reference, keep)
@@ -3504,7 +3504,12 @@ def _align_at_point(
     out.attrs["station_lon"], out.attrs["station_lat"] = station
     out.attrs["point_method"] = test.attrs.get("point_method", method)
     out.attrs["lon_convention"] = convention
-    for key in ("nearest_distance_km", "cell_km", "test_time", "time_to_reference_hours"):
+    for key in (
+        "nearest_distance_km",
+        "cell_km",
+        "test_time",
+        "time_to_reference_hours",
+    ):
         if key in test.attrs:
             out.attrs[key] = test.attrs[key]
     if over is not None:
@@ -3589,7 +3594,9 @@ def _bin_into_frame(frame, moving, *, frame_lon: str, frame_lat: str):
             for lo, la in zip(moving_lon_vals, moving_lat_vals, strict=True)
         ]
     )
-    offsets_km = _haversine_km(frame_lon_vals[j], frame_lat_vals[j], moving_lon_vals, moving_lat_vals)
+    offsets_km = _haversine_km(
+        frame_lon_vals[j], frame_lat_vals[j], moving_lon_vals, moving_lat_vals
+    )
 
     label = xr.DataArray(j, dims=ALONG_DIM, name="_om_section_bin")
     # Coordinates riding on the along dim (this lane's own lon/lat) do not survive
@@ -3775,7 +3782,8 @@ def _align_along_path(
     frame = reference if target == "reference" else test
     frame_spacing = _along_spacing_km(frame)
     threshold = max(
-        1.5 * (frame_spacing if np.isfinite(frame_spacing) and frame_spacing > 0 else 1.0),
+        1.5
+        * (frame_spacing if np.isfinite(frame_spacing) and frame_spacing > 0 else 1.0),
         1.0,
     )
     uncovered = offsets_km > threshold
@@ -3819,7 +3827,9 @@ def _align_along_path(
     out.attrs["reference_path_method"] = reference_path_method
     out.attrs["lon_convention"] = convention
     out.attrs["reference_levels"] = reference_levels
-    out.attrs["max_column_offset_km"] = float(np.max(offsets_km)) if offsets_km.size else 0.0
+    out.attrs["max_column_offset_km"] = (
+        float(np.max(offsets_km)) if offsets_km.size else 0.0
+    )
     out.attrs["section_target"] = target
 
     coverage = np.isfinite(test).any("z") & np.isfinite(reference).any("z")

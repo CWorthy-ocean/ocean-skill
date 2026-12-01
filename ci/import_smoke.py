@@ -41,7 +41,7 @@ def main() -> int:
     for name in sorted(set(names) | set(walk_errors)):
         try:
             importlib.import_module(name)
-        except Exception:  # noqa: BLE001 - report every failure, whatever its type
+        except Exception:
             failures[name] = traceback.format_exc(limit=-3)
     print(f"ocean_metrics {getattr(ocean_metrics, '__version__', '?')}")
     print(f"Imported {len(set(names) | set(walk_errors)) - len(failures)} modules.")

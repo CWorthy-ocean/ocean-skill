@@ -73,6 +73,7 @@ def test_a_narrow_panel_gets_fewer_meridians_so_its_labels_clear_each_other():
         texts = [t.get_text() for t in _bottom_labels(gl)]
         assert 2 <= len(texts) <= 4, texts
         assert not _crowded(fig, gl)
+
     # the thinned step is a round one, the same on every panel of the row
     def step(gl):
         values = [float(t.get_text().rstrip("°EW")) for t in _bottom_labels(gl)]

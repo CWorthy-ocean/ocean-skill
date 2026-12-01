@@ -68,8 +68,13 @@ def _good(label="good", n=30):
 def _degenerate(label="onepair"):
     """Build a comparison scored from a single pair: std collapses to zero, corr nan."""
     return _FakeComparison(
-        label=label, corr=float("nan"), std_test=0.0, std_reference=0.0, bias=0.0,
-        crmsd=0.0, n=1,
+        label=label,
+        corr=float("nan"),
+        std_test=0.0,
+        std_reference=0.0,
+        bias=0.0,
+        crmsd=0.0,
+        n=1,
     )
 
 

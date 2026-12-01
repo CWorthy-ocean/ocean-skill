@@ -133,7 +133,10 @@ def _seasonal_single_item(
     ).assign_coords(lon=-144.245, lat=49.978)
     if spread is not None:
         da = da.assign_coords(
-            spread=(("season", "depth"), np.broadcast_to(spread, values.shape).astype(float))
+            spread=(
+                ("season", "depth"),
+                np.broadcast_to(spread, values.shape).astype(float),
+            )
         )
     return {
         "aligned": xr.Dataset({"value": da}),
@@ -178,7 +181,10 @@ def _resample_single_item(
     da["time"].attrs[TIME_RESAMPLE_ATTR] = freq
     if spread is not None:
         da = da.assign_coords(
-            spread=(("time", "depth"), np.broadcast_to(spread, values.shape).astype(float))
+            spread=(
+                ("time", "depth"),
+                np.broadcast_to(spread, values.shape).astype(float),
+            )
         )
     return {
         "aligned": xr.Dataset({"value": da}),
@@ -579,7 +585,7 @@ def test_the_y_axis_reads_surface_at_top_in_both_renderers():
     assert bottom == pytest.approx(150.0)
 
     obj = render(_spec([_profile_item()]), renderer="holoviews")
-    (start, end), = _bokeh_y_range(obj)
+    ((start, end),) = _bokeh_y_range(obj)
     assert start > end
     assert end == pytest.approx(5.0)
     assert start == pytest.approx(150.0)
@@ -675,7 +681,7 @@ def test_a_literal_deep_model_level_draws_past_the_obs_gap_in_both_renderers():
     deepest = int(np.argmax(depths))
     assert float(depths[deepest]) == pytest.approx(300.0)
     assert np.isfinite(values[deepest])
-    (start, _end), = _bokeh_y_range(obj)
+    ((start, _end),) = _bokeh_y_range(obj)
     assert start == pytest.approx(300.0)
 
 
@@ -716,9 +722,13 @@ def test_the_reference_is_solid_and_the_test_is_dashed():
 def test_a_varying_time_earns_markers_and_a_constant_one_does_not():
     same = _profile.compose([_single_item(time="2015-01-15")]).panels[0].lines
     assert [line.marker for line in same] == [None]
-    varied = _profile.compose(
-        [_single_item(time="2015-01-15"), _single_item(time="2015-02-15")]
-    ).panels[0].lines
+    varied = (
+        _profile.compose(
+            [_single_item(time="2015-01-15"), _single_item(time="2015-02-15")]
+        )
+        .panels[0]
+        .lines
+    )
     assert all(line.marker is not None for line in varied)
 
 
@@ -760,7 +770,8 @@ def test_depth_facet_is_refused():
 def test_rows_and_cols_together_build_a_grid_instead_of_being_refused():
     """Two facets together now build the row x col cross-product (see the
     2-D facet tests below) rather than raising -- this only checks the old
-    refusal is gone; the 2-D tests check the grid itself is correct."""
+    refusal is gone; the 2-D tests check the grid itself is correct.
+    """
     fig = render(
         _spec([_profile_item()], rows="variable", cols="source"),
         renderer="matplotlib",
@@ -770,7 +781,8 @@ def test_rows_and_cols_together_build_a_grid_instead_of_being_refused():
 
 def test_ncols_with_a_two_axis_facet_is_still_refused():
     """Unlike a single facet, rows=/cols= together already fix the grid's
-    shape -- ncols=/nrows= (the single-facet wrap) conflicts with that."""
+    shape -- ncols=/nrows= (the single-facet wrap) conflicts with that.
+    """
     with pytest.raises(ValueError, match="already fix the grid's shape"):
         render(
             _spec([_profile_item()], rows="variable", cols="source", ncols=2),
@@ -788,7 +800,9 @@ def test_rows_month_cols_variable_builds_the_full_grid_in_both_renderers():
         _month_profile_item(SALINITY, units="1e-3", months=months),
     ]
     static = render(_spec(items, rows="month", cols="variable"), renderer="matplotlib")
-    interactive = render(_spec(items, rows="month", cols="variable"), renderer="holoviews")
+    interactive = render(
+        _spec(items, rows="month", cols="variable"), renderer="holoviews"
+    )
     assert len(static.axes) == len(months) * 2
     assert all(ax.get_visible() for ax in static.axes)
     titles = _matplotlib_titles(static)
@@ -809,7 +823,9 @@ def test_rows_time_is_an_alias_for_rows_month_on_a_groupby_climatology():
         _month_profile_item(TEMPERATURE, months=months),
         _month_profile_item(SALINITY, units="1e-3", months=months),
     ]
-    by_month = render(_spec(items, rows="month", cols="variable"), renderer="matplotlib")
+    by_month = render(
+        _spec(items, rows="month", cols="variable"), renderer="matplotlib"
+    )
     by_time = render(_spec(items, rows="time", cols="variable"), renderer="matplotlib")
     assert _matplotlib_titles(by_month) == _matplotlib_titles(by_time)
 
@@ -820,7 +836,8 @@ def test_rows_time_facets_pre_fanned_per_bin_comparisons_in_both_renderers():
     average(by=[..., "time"]) then pools stations while keeping bin apart --
     so these items arrive with no time/month/season coordinate on `aligned`
     at all, only each item's own pre-formatted "time" label. rows="time" must
-    facet those exactly like the groupby-month standing axis above."""
+    facet those exactly like the groupby-month standing axis above.
+    """
     months = ("2024-04", "2024-05", "2024-06", "2024-07")
     items = [
         item
@@ -831,7 +848,9 @@ def test_rows_time_facets_pre_fanned_per_bin_comparisons_in_both_renderers():
         )
     ]
     static = render(_spec(items, rows="time", cols="variable"), renderer="matplotlib")
-    interactive = render(_spec(items, rows="time", cols="variable"), renderer="holoviews")
+    interactive = render(
+        _spec(items, rows="time", cols="variable"), renderer="holoviews"
+    )
     assert len(static.axes) == len(months) * 2
     assert all(ax.get_visible() for ax in static.axes)
     titles = _matplotlib_titles(static)
@@ -854,7 +873,8 @@ def test_two_facet_legend_drops_the_faceted_fields_in_both_renderers():
     default would, is exactly the giant-legend redundancy a real pooled-station
     climatology (many stations averaged into one mean profile per month) hits.
     Only the source should remain to tell the two lines in a panel apart, and
-    rows="time" (the groupby-month alias) must drop the same fields."""
+    rows="time" (the groupby-month alias) must drop the same fields.
+    """
     from ocean_metrics.plot.series import month_label
 
     months = (4, 5, 6, 7)
@@ -882,13 +902,16 @@ def test_two_facet_legend_drops_the_faceted_fields_in_both_renderers():
 def test_model_and_obs_get_distinct_colors_in_every_grid_cell():
     """Colour follows what varies *within* a panel: month is a facet axis here
     (constant per cell), so model/obs colour by role instead -- the same two
-    colours in every cell, not one shared colour split only by dash."""
+    colours in every cell, not one shared colour split only by dash.
+    """
     months = (4, 5, 6, 7)
     items = [_month_profile_item(TEMPERATURE, months=months)]
     static = render(_spec(items, rows="month", cols="variable"), renderer="matplotlib")
     seen_pairs = set()
     for ax in static.axes:
-        lines = [line for line in ax.get_lines() if not line.get_label().startswith("_")]
+        lines = [
+            line for line in ax.get_lines() if not line.get_label().startswith("_")
+        ]
         assert len(lines) == 2
         colors = {line.get_color() for line in lines}
         assert len(colors) == 2  # distinct, not shared
@@ -899,13 +922,16 @@ def test_model_and_obs_get_distinct_colors_in_every_grid_cell():
 def test_a_ragged_grid_renders_a_hidden_blank_in_the_missing_cell():
     """A variable missing one of the months another one has draws a hidden
     blank panel in that cell, rather than shifting every later cell out of
-    place."""
+    place.
+    """
     items = [
         _month_profile_item(TEMPERATURE, months=(4, 5, 6, 7)),
         _month_profile_item(SALINITY, units="1e-3", months=(4, 5, 7)),  # no June
     ]
     static = render(_spec(items, rows="month", cols="variable"), renderer="matplotlib")
-    interactive = render(_spec(items, rows="month", cols="variable"), renderer="holoviews")
+    interactive = render(
+        _spec(items, rows="month", cols="variable"), renderer="holoviews"
+    )
     assert len(static.axes) == 4 * 2  # the full grid shape, blank cell included
     ncols = 2
     blank_index = 2 * ncols + 1  # row=June (index 2), col=salinity (index 1)
@@ -971,9 +997,7 @@ def test_secondary_glyphs_ride_the_secondary_range():
 
 
 def test_a_twin_panel_records_its_value_axis_label_colours():
-    layout = _profile.compose(
-        [_profile_item(), _profile_item(SALINITY, units="1e-3")]
-    )
+    layout = _profile.compose([_profile_item(), _profile_item(SALINITY, units="1e-3")])
     panel = layout.panels[0]
     assert panel.xlabel_color == panel.lines[0].color
     assert panel.secondary_xlabel_color == panel.secondary[0].color
@@ -994,7 +1018,9 @@ def test_twin_axis_label_colours_match_their_lines_in_both_renderers():
     plot = hv.render(obj, backend="bokeh")
     (bokeh_fig,) = plot.select({"type": figure})
     by_label = {axis.axis_label: axis for axis in bokeh_fig.xaxis}
-    assert by_label[ax.get_xlabel()].axis_label_text_color == ax.get_lines()[0].get_color()
+    assert (
+        by_label[ax.get_xlabel()].axis_label_text_color == ax.get_lines()[0].get_color()
+    )
     assert (
         by_label[twin.get_xlabel()].axis_label_text_color
         == twin.get_lines()[0].get_color()
@@ -1134,7 +1160,7 @@ def test_depth_range_stops_at_finite_data_not_the_coordinate():
     assert top == pytest.approx(5.0)
 
     obj = render(_spec([item]), renderer="holoviews")
-    (start, end), = _bokeh_y_range(obj)
+    ((start, end),) = _bokeh_y_range(obj)
     assert start == pytest.approx(30.0)
     assert end == pytest.approx(5.0)
 
@@ -1231,7 +1257,7 @@ def test_a_single_source_item_draws_one_solid_line_in_both_renderers():
     static = _matplotlib_lines(render(_spec([item]), renderer="matplotlib"))
     interactive = _holoviews_lines(render(_spec([item]), renderer="holoviews"))
     assert [(a, b, c) for a, b, c, _ in static] == interactive
-    (label, _, dash, _), = static
+    ((label, _, dash, _),) = static
     assert label == "run_new"
     assert dash == "-"
 
@@ -1270,7 +1296,7 @@ def test_ylim_orders_shallow_to_deep_regardless_of_input_order():
     assert (bottom, top) == (200.0, 0.0)
 
     obj = render(_spec([_profile_item()], ylim=(0.0, 200.0)), renderer="holoviews")
-    (start, end), = _bokeh_y_range(obj)
+    ((start, end),) = _bokeh_y_range(obj)
     assert (start, end) == (200.0, 0.0)
 
 
@@ -1363,7 +1389,10 @@ def test_cols_season_makes_one_panel_per_season_in_both_renderers():
     interactive = render(_spec([item], cols="season"), renderer="holoviews")
     assert len(static.axes) == 4
     assert _matplotlib_titles(static) == _holoviews_titles(interactive)
-    assert all("DJF" in t or "MAM" in t or "JJA" in t or "SON" in t for t in _matplotlib_titles(static))
+    assert all(
+        "DJF" in t or "MAM" in t or "JJA" in t or "SON" in t
+        for t in _matplotlib_titles(static)
+    )
 
 
 def test_rows_season_stacks_panels_in_chronological_order():
@@ -1446,7 +1475,8 @@ def test_rows_time_stacks_panels_in_chronological_order():
 
 def test_annual_resample_labels_by_year_only():
     """A coarser resample frequency labels to its own granularity -- a year, not
-    a month -- via ``_resample_label``'s freq-alias dispatch."""
+    a month -- via ``_resample_label``'s freq-alias dispatch.
+    """
     item = _resample_single_item(freq="1YS", periods=3)
     static = _matplotlib_lines(render(_spec([item]), renderer="matplotlib"))
     assert [label for label, *_ in static] == ["2024", "2025", "2026"]
@@ -1454,7 +1484,8 @@ def test_annual_resample_labels_by_year_only():
 
 def test_a_single_resample_period_changes_nothing():
     """One period is no more distinguishing than one variable or one source --
-    mirrors test_a_single_season_changes_nothing."""
+    mirrors test_a_single_season_changes_nothing.
+    """
     item = _resample_single_item(periods=1)
     static = _matplotlib_lines(render(_spec([item]), renderer="matplotlib"))
     assert len(static) == 1
@@ -1749,13 +1780,9 @@ def test_ncols_is_orthogonal_to_the_facet_choice():
 def test_ncols_and_nrows_together_must_cover_every_panel():
     items = [_profile_item(test=f"run{i}") for i in range(5)]
     with pytest.raises(ValueError, match=r"ncols=2 x nrows=2 holds 4 panels"):
-        render(
-            _spec(items, cols="comparison", ncols=2, nrows=2), renderer="matplotlib"
-        )
+        render(_spec(items, cols="comparison", ncols=2, nrows=2), renderer="matplotlib")
     with pytest.raises(ValueError, match=r"ncols=2 x nrows=2 holds 4 panels"):
-        render(
-            _spec(items, cols="comparison", ncols=2, nrows=2), renderer="holoviews"
-        )
+        render(_spec(items, cols="comparison", ncols=2, nrows=2), renderer="holoviews")
 
 
 def test_leaving_ncols_and_nrows_unset_reproduces_todays_layout():
@@ -2065,9 +2092,7 @@ def test_profile_metrics_labels_overrides_the_prefix_in_both_renderers():
 
 def test_profile_metrics_labels_wrong_length_lists_the_current_labels_to_copy():
     items = [_profile_item(), _profile_item(SALINITY, units="1e-3")]
-    with pytest.raises(
-        ValueError, match="needs one label per metrics-box row"
-    ) as exc:
+    with pytest.raises(ValueError, match="needs one label per metrics-box row") as exc:
         render(
             _spec(items, metric_keys=("bias",), metrics_labels=["only one"]),
             renderer="matplotlib",
@@ -2117,18 +2142,14 @@ def test_profile_line_labels_wrong_length_lists_the_current_labels_to_copy():
 
 def test_profile_legend_below_combines_even_when_the_panels_disagree():
     items = [_profile_item(test="modelA"), _profile_item(test="modelB")]
-    fig = render(
-        _spec(items, cols="comparison", legend="below"), renderer="matplotlib"
-    )
+    fig = render(_spec(items, cols="comparison", legend="below"), renderer="matplotlib")
     assert len(fig.legends) == 1
     assert all(ax.get_legend() is None for ax in fig.axes)
 
 
 def test_profile_legend_right_combines_outside_the_axes():
     items = [_profile_item(test="modelA"), _profile_item(test="modelB")]
-    fig = render(
-        _spec(items, cols="comparison", legend="right"), renderer="matplotlib"
-    )
+    fig = render(_spec(items, cols="comparison", legend="right"), renderer="matplotlib")
     assert len(fig.legends) == 1
     assert fig.legends[0].get_bbox_to_anchor()._bbox.x0 == pytest.approx(1.0)
     assert all(ax.get_legend() is None for ax in fig.axes)
@@ -2191,12 +2212,12 @@ def test_comparison_facet_drops_the_promoted_station_from_the_legend():
         _profile_item(test="his", reference="ctd_station_HV2"),
     ]
     spec = _spec(items, cols="comparison")
-    static_labels = {label for label, *_ in _matplotlib_lines(
-        render(spec, renderer="matplotlib")
-    )}
-    interactive_labels = {label for label, *_ in _holoviews_lines(
-        render(spec, renderer="holoviews")
-    )}
+    static_labels = {
+        label for label, *_ in _matplotlib_lines(render(spec, renderer="matplotlib"))
+    }
+    interactive_labels = {
+        label for label, *_ in _holoviews_lines(render(spec, renderer="holoviews"))
+    }
     # the model stays in the legend; the (now-titled) stations do not
     assert static_labels == interactive_labels == {"his"}
 
@@ -2350,7 +2371,5 @@ def test_zoom_grows_the_interactive_frame():
 def test_a_named_canvas_reaches_the_interactive_frame():
     items = [_profile_item()]
     page = _hv_frame_widths(render(_spec(items, size="page"), renderer="holoviews"))
-    column = _hv_frame_widths(
-        render(_spec(items, size="column"), renderer="holoviews")
-    )
+    column = _hv_frame_widths(render(_spec(items, size="column"), renderer="holoviews"))
     assert all(c < p for c, p in zip(column, page, strict=True))

@@ -273,9 +273,7 @@ def test_field_fans_into_a_fieldset():
 def test_field_fan_crosses_the_variable_fan():
     import ocean_metrics as om
 
-    out = om.field(
-        "model", ["temperature", "salinity"], aggregate=[MEAN, SEASONAL_VAR]
-    )
+    out = om.field("model", ["temperature", "salinity"], aggregate=[MEAN, SEASONAL_VAR])
     assert len(out) == 4
     assert len({f.label for f in out}) == 2  # same source, label varies by statistic
 
@@ -338,7 +336,9 @@ INDEX = pd.date_range("2010-01-05", periods=10, freq="7D")
 
 @pytest.fixture
 def _stub_time_index(monkeypatch):
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: INDEX
+    )
 
 
 def _fig4_suite():

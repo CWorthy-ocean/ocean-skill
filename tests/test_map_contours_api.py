@@ -26,13 +26,7 @@ import xarray as xr
 import ocean_metrics as om
 from ocean_metrics import catalog
 from ocean_metrics.suites import pages as P
-from tests.test_combine import captured  # noqa: F401  (fixture)
-from tests.test_section_comparison import (  # noqa: F401  (patched_sources: fixture)
-    HC,
-    _climatology,
-    _roms_run,
-    patched_sources,
-)
+from tests.test_section_comparison import HC, _climatology, _roms_run
 from tests.test_suites_pages import (  # noqa: F401  (fixtures + helpers)
     INDEX,
     _fake_field,
@@ -137,9 +131,7 @@ def test_build_compare_contours_mapping_pairs_map_rows_by_family(monkeypatch):
 
 
 def test_build_compare_contours_refuses_a_section_overlay_for_map_rows(monkeypatch):
-    _fake_om(
-        monkeypatch, test_families=["field_row"], contour_families=["section_row"]
-    )
+    _fake_om(monkeypatch, test_families=["field_row"], contour_families=["section_row"])
     page = {
         "title": "x",
         "compare": {"reference": ["woa"], "variables": ["temperature"]},

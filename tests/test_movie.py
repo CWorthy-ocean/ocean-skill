@@ -469,7 +469,9 @@ def test_the_notebook_repr_embeds_every_frame(frames):
     pane = _interactive(frames)
     html = pane._repr_mimebundle_()[0]["text/html"]
     for frame in frames:
-        assert frame["frame_label"] in html, "not every frame is in the cell's own output"
+        assert frame["frame_label"] in html, (
+            "not every frame is in the cell's own output"
+        )
 
 
 def test_the_player_repr_embeds_the_last_frame_too(frames):
@@ -857,7 +859,9 @@ def test_an_offline_movie_gets_one_static_coastline_shared_by_every_frame():
         next(n for n in frame.traverse() if type(n).__name__ == "Path")
         for frame in _frames(movie)
     ]
-    assert len(paths[0].dimension_values(0)) > 2, "the clipped coastline came back empty"
+    assert len(paths[0].dimension_values(0)) > 2, (
+        "the clipped coastline came back empty"
+    )
     assert all(p is paths[0] for p in paths), "frames rebuilt the coastline"
 
 
@@ -868,7 +872,9 @@ def test_the_comparison_movie_shares_one_offline_coastline_too(frames):
         for frame in _frames(holomap):
             kinds = [type(n).__name__ for n in frame.traverse()]
             assert "Feature" not in kinds, kinds
-            paths.append(next(n for n in frame.traverse() if type(n).__name__ == "Path"))
+            paths.append(
+                next(n for n in frame.traverse() if type(n).__name__ == "Path")
+            )
     assert all(p is paths[0] for p in paths), "panels or frames rebuilt the coastline"
 
 
@@ -876,7 +882,10 @@ def test_offline_movie_coastline_resolution_accepts_a_natural_earth_scale():
     """``coastline_resolution`` reaches the movie's one shared coastline outline."""
     movie = _hv(
         _facet_film(
-            _run(3), renderer="holoviews", domain=None, tiles=False,
+            _run(3),
+            renderer="holoviews",
+            domain=None,
+            tiles=False,
             coastline_resolution="10m",
         )
     )
@@ -889,7 +898,10 @@ def test_offline_movie_coastline_resolution_gshhs_falls_back_with_a_warning():
     with pytest.warns(UserWarning, match="GSHHS"):
         movie = _hv(
             _facet_film(
-                _run(3), renderer="holoviews", domain=None, tiles=False,
+                _run(3),
+                renderer="holoviews",
+                domain=None,
+                tiles=False,
                 coastline_resolution="full",
             )
         )

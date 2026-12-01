@@ -25,12 +25,11 @@ import ocean_metrics as om
 from ocean_metrics import catalog
 from ocean_metrics.align import ALONG_DIM
 from ocean_metrics.operators import aggregate, slab_axis, slab_in_spec
-from tests.test_section_comparison import (  # noqa: F401  (patched_sources is a fixture)
+from tests.test_section_comparison import (
     HC,
     N_S,
     _climatology,
     _roms_run,
-    patched_sources,
 )
 
 VAR = "sea_water_potential_temperature"
@@ -63,22 +62,6 @@ def _woa_like(*, descending_lat: bool = False) -> xr.Dataset:
         attrs={"units": "degC"},
     )
     return da.to_dataset()
-
-
-@pytest.fixture
-def patched_woa(monkeypatch):
-    """Patch om.read/catalog.resolve so a real pipeline runs against ``_woa_like``."""
-
-    def _patch(ds=None, *, meta=None):
-        ds = _woa_like() if ds is None else ds
-        meta = {} if meta is None else meta
-        monkeypatch.setattr(om, "read", lambda n, **kw: ds)
-        monkeypatch.setattr(
-            catalog, "resolve", lambda n: SimpleNamespace(metadata=meta)
-        )
-        return "woa_x"
-
-    return _patch
 
 
 # -- spec level: slab_axis ------------------------------------------------------------
@@ -195,9 +178,7 @@ def test_a_lone_lat_mean_on_a_curvilinear_grid_bins_by_longitude():
     assert set(out.dims) == {"z", "lon"}
     assert out.sizes["lon"] == 3
     # each column averages rows 0..5 -> 25 + xi; the top bin pools xi = 2 and 3
-    np.testing.assert_allclose(
-        out.isel(z=0).values, [25.0, 26.0, 0.5 * (27.0 + 28.0)]
-    )
+    np.testing.assert_allclose(out.isel(z=0).values, [25.0, 26.0, 0.5 * (27.0 + 28.0)])
 
 
 def test_a_curvilinear_mean_keeps_nan_out_of_the_bins():
@@ -283,9 +264,7 @@ def test_a_north_to_south_grid_still_draws_left_to_right(patched_woa):
     f = _field(patched_woa(_woa_like(descending_lat=True)))
     lat = f.data["lat"].values
     assert np.all(np.diff(lat) > 0)
-    np.testing.assert_allclose(
-        f.data.sel(depth=50.0).values, 0.5 + lat / 10 + 0.19
-    )
+    np.testing.assert_allclose(f.data.sel(depth=50.0).values, 0.5 + lat / 10 + 0.19)
 
 
 def test_a_slab_without_a_box_averages_the_whole_domain_and_records_its_extent(
@@ -313,7 +292,9 @@ def test_a_slab_with_a_surviving_extra_axis_is_refused_by_name(monkeypatch):
     ds = xr.concat([ds, ds + 1.0], dim="time").assign_coords(time=[0, 1])
     monkeypatch.setattr(om, "read", lambda n, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda n: SimpleNamespace(metadata={}))
-    f = om.field("woa_x", VAR, select={**BOX, "depth": DEPTHS}, aggregate=MEAN_LON, cache=False)
+    f = om.field(
+        "woa_x", VAR, select={**BOX, "depth": DEPTHS}, aggregate=MEAN_LON, cache=False
+    )
     with pytest.raises(ValueError, match="time"):
         f.plot()
 
@@ -357,9 +338,7 @@ def test_a_roms_slab_is_averaged_at_fixed_depths_then_binned(patched_roms):
 
 
 def test_a_roms_slab_needs_fixed_depths(patched_roms):
-    f = om.field(
-        patched_roms, VAR, select=ROMS_BOX, aggregate=MEAN_LON, cache=False
-    )
+    f = om.field(patched_roms, VAR, select=ROMS_BOX, aggregate=MEAN_LON, cache=False)
     with pytest.raises(ValueError, match="fixed depths"):
         f.data
 

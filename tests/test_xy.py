@@ -434,9 +434,7 @@ def test_woa_profile_draws_as_a_line_sorted_by_depth(table):
 def test_box_mean_profile_draws_as_a_line(table):
     table.put("glo", "temperature", _box_mean(10.0, *TEMP_UNITS))
     table.put("glo", "salinity", _box_mean(34.0, *SALT_UNITS))
-    glorys = om.field(
-        "glo", PAIR, select=BOX, aggregate={"lon": "mean", "lat": "mean"}
-    )
+    glorys = om.field("glo", PAIR, select=BOX, aggregate={"lon": "mean", "lat": "mean"})
     (item,) = TS({"GLORYS": glorys})._items()
     assert item["mark"] == "line"
     assert list(item["depth"]) == [0.0, 20.0, 100.0, 300.0]

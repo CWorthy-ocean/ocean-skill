@@ -62,9 +62,7 @@ def stubbed_station_fan():
 
 def test_no_depths_uses_the_stations_own_metadata_depth(stubbed_station_fan):
     with pytest.warns(UserWarning, match=r"~25 m"):
-        comparison.compare(
-            reference="ctd_mooring", test="his", variables=[TEMPERATURE]
-        )
+        comparison.compare(reference="ctd_mooring", test="his", variables=[TEMPERATURE])
     assert len(stubbed_station_fan) == 1
     _, _, select, _ = stubbed_station_fan[0]
     assert select == {"depth": 25.0}
@@ -102,9 +100,7 @@ def test_a_gridded_reference_still_gets_the_surface_default(stubbed_station_fan)
     """The station branch must not touch an ordinary gridded map comparison."""
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        comparison.compare(
-            reference="gridded_ref", test="his", variables=[TEMPERATURE]
-        )
+        comparison.compare(reference="gridded_ref", test="his", variables=[TEMPERATURE])
     assert len(stubbed_station_fan) == 1
     _, _, select, _ = stubbed_station_fan[0]
     assert select == {"depth": "surface"}
@@ -180,7 +176,8 @@ def test_an_unresolvable_source_derives_nothing():
 
 def test_a_vertical_select_on_the_reference_side_is_left_alone():
     """An explicit vertical select on the reference already answers the question;
-    the metadata depth must not silently override it."""
+    the metadata depth must not silently override it.
+    """
     with mock.patch(
         "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(

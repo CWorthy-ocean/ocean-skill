@@ -74,7 +74,11 @@ def _compared(**kwargs):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         result = compare(
-            reference="tide_gauge", test="his", variables=[ZETA], over="time", **kwargs,
+            reference="tide_gauge",
+            test="his",
+            variables=[ZETA],
+            over="time",
+            **kwargs,
         )
     comparisons = list(result)
     assert len(comparisons) == 1
@@ -115,7 +119,7 @@ def test_raw_and_detided_pool_as_two_distinct_points(tide_gauge_and_model):
 
 @pytest.fixture
 def tide_gauge_and_chunked_model(monkeypatch):
-    """Like ``tide_gauge_and_model``, but the "his" (test/model) lane is a
+    """Like ``tide_gauge_and_model``, but the "his" (test/model) lane is a.
 
     dask-chunked ``xr.Dataset`` -- one/a few time steps per chunk, the shape a
     lazily-read ROMS history file actually has -- rather than a plain pandas
@@ -153,7 +157,7 @@ def tide_gauge_and_chunked_model(monkeypatch):
 
 
 def test_detide_true_survives_a_dask_chunked_test_lane(tide_gauge_and_chunked_model):
-    """The bug this regresses: a test lane chunked along time (a ROMS/model lane,
+    """The bug this regresses: a test lane chunked along time (a ROMS/model lane,.
 
     not the tide-gauge DataFrame every other test in this file uses) must not raise
     when ``detide=True``, and the detided result must still show the tidal band

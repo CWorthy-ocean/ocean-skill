@@ -34,7 +34,6 @@ from ocean_metrics.plot.section import (
     prepare_section,
     seafloor_line,
 )
-from tests import test_section_comparison as _sc
 from tests.test_section_comparison import (
     _CAST_LONLATS,
     _CAST_META,
@@ -45,9 +44,6 @@ from tests.test_section_comparison import (
     _climatology,
     _stretch,
 )
-
-# the shared fixture, re-exported so this module's tests can ask for it by name
-patched_sources = _sc.patched_sources
 
 SELECT = {"transect": {"from": "reference"}, "depth": [50.0, 200.0]}
 ROMS_META = {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}}

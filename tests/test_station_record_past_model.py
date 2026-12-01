@@ -51,7 +51,6 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
-import pytest
 import xarray as xr
 
 TEMPERATURE = "sea_water_temperature"
@@ -78,7 +77,8 @@ def _station_dataset() -> xr.Dataset:
 def _bgc_grid() -> xr.Dataset:
     """A one-season model run, its time axis deliberately out of strict sorted
     order -- the shape that turns an out-of-range crop bound into a KeyError
-    (see the module docstring) rather than a silent, tolerant clip."""
+    (see the module docstring) rather than a silent, tolerant clip.
+    """
     lon = np.array([STATION_LON - 0.05, STATION_LON, STATION_LON + 0.05])
     lat = np.array([STATION_LAT - 0.05, STATION_LAT, STATION_LAT + 0.05])
     time = pd.to_datetime(
@@ -90,9 +90,8 @@ def _bgc_grid() -> xr.Dataset:
             "2024-11-29",
         ]
     )
-    values = (
-        BASE_BY_DEPTH[None, :, None, None]
-        + np.zeros((time.size, 1, lat.size, lon.size))
+    values = BASE_BY_DEPTH[None, :, None, None] + np.zeros(
+        (time.size, 1, lat.size, lon.size)
     )
     da = xr.DataArray(
         values,
@@ -158,7 +157,8 @@ def _plain_comparison(**overrides):
 def test_station_with_a_declared_record_past_the_model_is_not_dropped(monkeypatch):
     """Before the fix: KeyError during align(), swallowed by compare()'s
     skip_missing=True, dropping the whole station. After: the comparison
-    succeeds, restricted to the casts inside the model's own record."""
+    succeeds, restricted to the casts inside the model's own record.
+    """
     _install(monkeypatch)
     c = _plain_comparison()
     assert c.over == "time"  # sanity: this is the time-standing path the bug hit
@@ -195,7 +195,8 @@ def test_a_pair_spec_variable_is_not_dropped_either(monkeypatch):
     (An identity pair-spec -- both sides name the same field -- is enough to
     exercise ``is_pair_spec(self.variable)``; the units mismatch that made the
     real chl comparison's own numbers wrong is a separate, already-documented
-    issue, not this fix's concern.)"""
+    issue, not this fix's concern).
+    """
     _install(monkeypatch)
     c = _plain_comparison(
         variable={"test": "TEMP", "reference": "TEMP", "standard_name": TEMPERATURE}
@@ -228,9 +229,8 @@ def _bgc_grid_with_duplicate() -> xr.Dataset:
             "2024-11-29",  # repeated -- a concat seam, not just out of order
         ]
     )
-    values = (
-        BASE_BY_DEPTH[None, :, None, None]
-        + np.zeros((time.size, 1, lat.size, lon.size))
+    values = BASE_BY_DEPTH[None, :, None, None] + np.zeros(
+        (time.size, 1, lat.size, lon.size)
     )
     da = xr.DataArray(
         values,

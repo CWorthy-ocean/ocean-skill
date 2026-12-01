@@ -195,7 +195,9 @@ def test_the_translated_conservative_default_does_not_warn():
     with warnings.catch_warnings(record=True) as log:
         warnings.simplefilter("always")
         align.align(
-            monthly_grid(), monthly_station(), over="time",
+            monthly_grid(),
+            monthly_station(),
+            over="time",
             method="conservative_normed",
         )
     assert not [w for w in log if "is recommended" in str(w.message)]
@@ -203,7 +205,8 @@ def test_the_translated_conservative_default_does_not_warn():
 
 def test_a_conservative_method_cannot_sample_a_point():
     """Caller misuse, not a coverage gap -- stays a plain ValueError, not
-    NoValidData, so compare(skip_missing=True) does not swallow it."""
+    NoValidData, so compare(skip_missing=True) does not swallow it.
+    """
     with pytest.raises(ValueError, match="has no area") as exc_info:
         align.sample_at(
             monthly_grid().isel(time=0), *STATION, method="conservative_normed"
@@ -400,7 +403,8 @@ def test_as_xesmf_drops_a_bare_unattributed_lon_beside_a_cf_attributed_longitude
     """The other layout that collides: a CF-attributed ``longitude`` (what
     ``_lon_name`` resolves) beside a plain, attribute-less ``lon`` that some upstream
     step left behind without dropping (see :func:`ocean_metrics.sources`, which skips a
-    rename whose destination already exists)."""
+    rename whose destination already exists).
+    """
     grid = monthly_grid().isel(time=0)
     da = grid.rename(lon="longitude", lat="latitude")
     da["longitude"].attrs["units"] = "degrees_east"
@@ -717,7 +721,9 @@ def _resolved(monkeypatch, metadata):
 
     from ocean_metrics import catalog
 
-    monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=metadata))
+    monkeypatch.setattr(
+        catalog, "resolve", lambda name: SimpleNamespace(metadata=metadata)
+    )
 
 
 def test_time_coverage_prefers_minmax_time_over_the_truncated_pair(monkeypatch):
@@ -854,7 +860,8 @@ def test_time_targets_also_fires_for_a_groupby_climatology_under_over_z(monkeypa
     matching the model to the reference's own cast times, then folding *that*
     into a climatology, rather than reading a full window mostly never
     visited. This inverts the pre-feature behaviour (a groupby/resample used to
-    be the one exception left un-pruned)."""
+    be the one exception left un-pruned).
+    """
     import ocean_metrics as om
     from ocean_metrics.comparison import Comparison
 
@@ -878,7 +885,8 @@ def test_time_targets_also_fires_for_a_groupby_climatology_under_over_z(monkeypa
 def test_time_targets_also_fires_for_a_resample_fold_under_over_z(monkeypatch):
     """A resample fold (consecutive periods, not a climatology) gets the same
     treatment as groupby -- both keep a time axis :func:`_time_is_climatology`
-    recognizes, and neither discards the in-between steps downstream."""
+    recognizes, and neither discards the in-between steps downstream.
+    """
     import ocean_metrics as om
     from ocean_metrics.comparison import Comparison
 
@@ -905,7 +913,8 @@ def test_time_targets_still_none_for_a_gridded_reference_under_a_climatology(
     """The feature/point-population scope is unchanged: a gridded (WOA-style)
     reference is not a repeat-visit station -- there are no "cast times" to
     prune to -- so a groupby/resample aggregate still returns None for it,
-    the same as before this feature and the same as the plain-reducer case."""
+    the same as before this feature and the same as the plain-reducer case.
+    """
     import ocean_metrics as om
     from ocean_metrics.comparison import Comparison
 
@@ -926,7 +935,8 @@ def test_time_targets_still_none_for_a_pair_spec_select_under_a_climatology(
     monkeypatch,
 ):
     """A pair-spec select names two independently-narrowed positions on
-    purpose -- still left unrouted under a climatology fold, same as before."""
+    purpose -- still left unrouted under a climatology fold, same as before.
+    """
     import ocean_metrics as om
     from ocean_metrics.comparison import Comparison
 
@@ -1018,9 +1028,9 @@ def test_ref_time_targets_join_the_cache_key_when_present(monkeypatch):
     unpruned._reference_time_targets = lambda: None
 
     pruned = Comparison(**kwargs)
-    pruned._reference_time_targets = lambda: pd.to_datetime(
-        ["2024-04-04", "2024-05-01"]
-    ).values
+    pruned._reference_time_targets = lambda: (
+        pd.to_datetime(["2024-04-04", "2024-05-01"]).values
+    )
 
     assert unpruned._cache_key != pruned._cache_key
 

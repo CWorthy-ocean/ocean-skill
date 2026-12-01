@@ -24,7 +24,7 @@ from ocean_metrics.plot.section import (
     prepare_section_row,
 )
 from ocean_metrics.plot.spec import PlotSpec
-from tests.test_slab_section import VAR, patched_woa  # noqa: F401  (a fixture)
+from tests.test_slab_section import VAR
 
 LON_LABEL = "longitude"
 LAT_LABEL = "latitude"
@@ -568,12 +568,12 @@ def test_holoviews_invalid_section_x_raises(family):
 EQUATOR = {"transect": {"lat": 0, "lon": {"min": 160, "max": 220}}}
 
 
-def _equatorial_field(patched_woa):  # noqa: F811
+def _equatorial_field(patched_woa):
     return om.field(patched_woa(), VAR, select=EQUATOR, cache=False)
 
 
 def test_field_plot_labels_an_equatorial_transect_and_forwards_section_x(
-    patched_woa,  # noqa: F811
+    patched_woa,
 ):
     f = _equatorial_field(patched_woa)
     assert _static_x_labels(f.plot(renderer="matplotlib")) == {LON_LABEL}
@@ -587,7 +587,7 @@ def test_field_plot_labels_an_equatorial_transect_and_forwards_section_x(
         f.plot(renderer="matplotlib", section_x="east")
 
 
-def test_a_set_of_sections_forwards_section_x(patched_woa):  # noqa: F811
+def test_a_set_of_sections_forwards_section_x(patched_woa):
     f = _equatorial_field(patched_woa)
     g = _equatorial_field(patched_woa)
     assert _static_x_labels(om.plot([f, g], renderer="matplotlib")) == {LON_LABEL}

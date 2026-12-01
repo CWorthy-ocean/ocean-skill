@@ -279,8 +279,7 @@ def _refresh_sources(spec: list[dict[str, Any]], catalog_path: str | Path) -> No
             )
             for when, winner, loser in replaced:
                 print(
-                    f"  refresh: {entry['name']}: {when} from {winner} "
-                    f"replaces {loser}"
+                    f"  refresh: {entry['name']}: {when} from {winner} replaces {loser}"
                 )
         # Each left out entirely when the suite doesn't name it, so make_kerchunk's
         # own defaults (keep, automatic subchunking) take effect here too.
@@ -308,11 +307,15 @@ def _refresh_sources(spec: list[dict[str, Any]], catalog_path: str | Path) -> No
 #: such key).
 _FORCING_KEYS = {
     "boundary": (
-        "variables", "climatology", "sides", "strip", "ref", "subchunk", "label"
+        "variables",
+        "climatology",
+        "sides",
+        "strip",
+        "ref",
+        "subchunk",
+        "label",
     ),
-    "surface": (
-        "variables", "climatology", "time_coord", "ref", "subchunk", "label"
-    ),
+    "surface": ("variables", "climatology", "time_coord", "ref", "subchunk", "label"),
     "initial_conditions": ("variables", "label"),
     "river": ("ref", "label"),
 }
@@ -426,8 +429,10 @@ def _refresh_forcing(spec: list[dict[str, Any]], catalog_path: str | Path) -> No
         rebuilt.append(entry["name"])
         how = ""
         if sidecar is not None:
-            how = " (reference reused)" if _mtime(sidecar) == before else (
-                " (reference rebuilt)"
+            how = (
+                " (reference reused)"
+                if _mtime(sidecar) == before
+                else (" (reference rebuilt)")
             )
         print(
             f"  refresh: {entry['name']} <- {len(files)} files{how} -> "
@@ -974,7 +979,7 @@ def _smoke_expand(suite: Any, only: list[str]) -> list[Any] | None:
         with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
             warnings.simplefilter("ignore")
             expanded = _pages.expand(suite, thin_dates=True)
-    except Exception as exc:  # noqa: BLE001 -- any failure only costs the pins
+    except Exception as exc:
         warnings.warn(
             f"smoke: could not collect the time steps the pages name "
             f"({type(exc).__name__}: {exc}); keeping only the first and last steps",

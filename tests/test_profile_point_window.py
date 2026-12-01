@@ -111,7 +111,8 @@ def test_a_nearest_profile_comparison_reads_the_shrunk_window(
     station_and_fine_model, monkeypatch
 ):
     """The default method (conservative_normed -> nearest at a point) against a
-    timeSeriesProfile station shrinks the test lane to the 3x3 window."""
+    timeSeriesProfile station shrinks the test lane to the 3x3 window.
+    """
     from ocean_metrics.comparison import Comparison
 
     seen = _sizes_seen(monkeypatch)
@@ -135,7 +136,8 @@ def test_a_bilinear_profile_comparison_keeps_the_ordinary_window(
     station_and_fine_model, monkeypatch
 ):
     """An explicit interpolating method needs its full stencil, not the
-    nearest-only shrink -- the ordinary 11x11 window is kept."""
+    nearest-only shrink -- the ordinary 11x11 window is kept.
+    """
     from ocean_metrics.comparison import Comparison
 
     seen = _sizes_seen(monkeypatch)
@@ -161,7 +163,8 @@ def test_a_mooring_style_reference_keeps_the_ordinary_window(
     """The window shrink is scoped to a profile/timeSeriesProfile reference (see
     Comparison.align's own note) -- a timeSeries/point/station featureType, whose
     reference-lane bbox crop is not provably a no-op the same way, keeps the
-    ordinary window even at the package default (nearest) method."""
+    ordinary window even at the package default (nearest) method.
+    """
     import ocean_metrics.comparison as comparison
     from ocean_metrics.comparison import Comparison
 

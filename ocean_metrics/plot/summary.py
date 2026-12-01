@@ -258,7 +258,9 @@ def _target_xy(rec, normalize: bool) -> tuple[float, float]:
     return (rec["crmsd"] / denom) * sign, rec["bias"] / denom
 
 
-def _target_rings(circles, normalize: bool, recs) -> tuple[tuple[float, ...], float | None]:
+def _target_rings(
+    circles, normalize: bool, recs
+) -> tuple[tuple[float, ...], float | None]:
     """Resolve Target's guide-ring radii and the "beats-the-mean" dashed boundary.
 
     ``circles=None`` asks for the default rings, always in the axes' own units:
@@ -290,9 +292,9 @@ def _target_rings(circles, normalize: bool, recs) -> tuple[tuple[float, ...], fl
 
 
 def _target_labels(normalize: bool, recs, *, tex: bool) -> tuple[str, str]:
-    """Target's x/y axis labels — one source so both renderers agree on the wording.
+    r"""Target's x/y axis labels — one source so both renderers agree on the wording.
 
-    ``tex`` picks matplotlib mathtext (``$\\sigma_{ref}$``) over the plain-unicode
+    ``tex`` picks matplotlib mathtext (``$\sigma_{ref}$``) over the plain-unicode
     spelling (``σ_ref``) holoviews needs instead; the two used to drift independently.
     """
     if normalize:
@@ -346,8 +348,15 @@ def _robust_reach(radii, q: float | None) -> float:
     return float(np.max(finite) if q is None else np.quantile(finite, q))
 
 
-def _target_lim(x, y, rings, *, normalize: bool, robust: bool | float = False,
-                 lim: float | None = None) -> float:
+def _target_lim(
+    x,
+    y,
+    rings,
+    *,
+    normalize: bool,
+    robust: bool | float = False,
+    lim: float | None = None,
+) -> float:
     """Target's symmetric half-width — one source so both renderers agree.
 
     Defaults to the farthest point's radius (as before). ``robust`` frames the axes
@@ -827,9 +836,7 @@ def _grid_handles(
     level_scales = _resolve_per_level(
         marker_scale, rows, color_by, default=1.0, param="marker_scale"
     )
-    present = {
-        (_hashable(r.get(color_by)), _hashable(r.get(marker_by))) for r in recs
-    }
+    present = {(_hashable(r.get(color_by)), _hashable(r.get(marker_by))) for r in recs}
     header_size = 7 * _scalar_scale(marker_scale)
 
     def _blank(ms, label=""):
@@ -844,9 +851,7 @@ def _grid_handles(
         )
 
     for j, mlev in enumerate(cols):
-        handles.append(
-            _blank(header_size, pretty_level(marker_by, mlev, level_labels))
-        )
+        handles.append(_blank(header_size, pretty_level(marker_by, mlev, level_labels)))
         m = _MARKERS[j % len(_MARKERS)]
         for lev in rows:
             ms = 7 * level_scales[lev]
@@ -921,13 +926,18 @@ _SUMMARY_REDUCERS = {
 
 
 def _summary_point_specs(
-    recs, coord1, coord2, style_field, summary_points, weights_field=None,
+    recs,
+    coord1,
+    coord2,
+    style_field,
+    summary_points,
+    weights_field=None,
     marker_field=None,
 ):
     """One ``(coord1, coord2, rec, marker)`` tuple per group in ``recs`` — the
     per-group centroid overlay convenience. ``coord1``/``coord2`` are the same
     per-record coordinates the base cloud plots (Taylor's normalized std/corr, or
-    Target's signed x/y), reduced across each group named by ``style_field``:
+    Target's signed x/y), reduced across each group named by ``style_field``.
 
     * ``"median"`` (default) / ``"mean"`` — the plain component-wise reduction.
     * ``"signed_medabs"`` — see :func:`_signed_medabs`; use this on Target when a
@@ -1036,7 +1046,11 @@ def _summary_point_specs(
             # base cloud's own marker_by resolution, same as an individual point.
             specs.append((c1, c2, rec, None))
         else:
-            label = pretty_level(style_field, level) if style_field != "label" else str(level)
+            label = (
+                pretty_level(style_field, level)
+                if style_field != "label"
+                else str(level)
+            )
             # marker=None: defer to the group's own individual marker (see
             # _resolve_overlay_style), same as an individual point -- never a forced
             # shape of its own, so the centroid always reads as "this group, but bigger
@@ -1109,7 +1123,11 @@ def _resolve_overlay_style(
         overlay_alpha, levels, style_field, default=1.0, param="overlay_alpha"
     )
     scales = _resolve_per_level(
-        overlay_marker_scale, levels, style_field, default=1.8, param="overlay_marker_scale"
+        overlay_marker_scale,
+        levels,
+        style_field,
+        default=1.8,
+        param="overlay_marker_scale",
     )
     return _Styles(
         colors=[color_lookup.get(r.get(style_field), "0.2") for r in overlay_recs],
@@ -1683,7 +1701,9 @@ def taylor(
     if groups and not color_by and not marker_by:
         color_by = "group"
     marker_by = default_marker_by(recs, color_by, marker_by)
-    legend_style = _fallback_grid_without_both_channels(legend_style, color_by, marker_by)
+    legend_style = _fallback_grid_without_both_channels(
+        legend_style, color_by, marker_by
+    )
     style_field = color_by or marker_by or "label"
     arrows_field = _resolve_arrows(arrows)
     chains = _arrow_chains(recs, arrows_field) if arrows_field else []
@@ -1785,7 +1805,9 @@ def taylor(
         overlay_specs += _overlay_point_specs(
             overlay,
             groups,
-            lambda r: (r["std_test"] / r["std_reference"]) if normalize else r["std_test"],
+            lambda r: (
+                (r["std_test"] / r["std_reference"]) if normalize else r["std_test"]
+            ),
             lambda r: r["corr"],
         )
     if summary_points:
@@ -2087,7 +2109,11 @@ def target(
     if chains:
         points = list(zip(x, y, strict=True))
         _draw_arrows(
-            ax, chains, points, styles.colors, zorder=3.5,
+            ax,
+            chains,
+            points,
+            styles.colors,
+            zorder=3.5,
             clip_patch=ax.patch if clipping else None,
         )
 
@@ -2245,7 +2271,9 @@ def paired(
         # defaulting it to the group
         marker_by = default
         kwargs = {**kwargs, "color_by": color_by, "marker_by": marker_by}
-    legend_style = _fallback_grid_without_both_channels(legend_style, color_by, marker_by)
+    legend_style = _fallback_grid_without_both_channels(
+        legend_style, color_by, marker_by
+    )
     figsize = figsize or _diagram_figsize(PAIRED_FIGSIZE, size=size, zoom=zoom)
     scale = _scale(figsize, ncols=2, font_scale=font_scale, override=scale)
     fig = plt.figure(figsize=figsize)

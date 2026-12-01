@@ -810,7 +810,9 @@ def compose(
             # A two-axis grid's cell nothing matched (facet_grid's own empty
             # list) -- a blank panel, hidden by the renderer rather than
             # shifting every later cell out of the (row, col) it belongs in.
-            panels.append(_series_layout.Panel(title="", ylabel="", lines=(), blank=True))
+            panels.append(
+                _series_layout.Panel(title="", ylabel="", lines=(), blank=True)
+            )
             continue
         primary_items, secondary_items = group, []
         if use_secondary:
@@ -855,7 +857,9 @@ def compose(
         # lines overcount comparisons the moment more than one metric key is stacked.
         # _metrics_rows is the one place that already dedupes to "one entry per
         # distinct comparison" -- reuse its length instead of re-deriving it from text.
-        row_count = len(_series_layout._metrics_rows([i for _, i in group], metric_keys))
+        row_count = len(
+            _series_layout._metrics_rows([i for _, i in group], metric_keys)
+        )
         if row_count > _series_layout.METRICS_BOX_MAX_ROWS:
             warnings.warn(
                 f"{row_count} distinct stats rows would share one panel, which "
@@ -925,7 +929,9 @@ def compose(
             "something coarser, if it comes out cramped.",
             stacklevel=_stacklevel.find(),
         )
-    crowded = [p for p in panels if len(p.lines) + len(p.secondary) > _series_layout.LINE_CAP]
+    crowded = [
+        p for p in panels if len(p.lines) + len(p.secondary) > _series_layout.LINE_CAP
+    ]
     if crowded:
         warnings.warn(
             f"{max(len(p.lines) + len(p.secondary) for p in crowded)} lines in one "
@@ -958,9 +964,7 @@ def compose(
         # the caller forced. "corner" says so explicitly; "auto" is left for when
         # nothing was forced and the renderer is free to decide for itself.
         legend_placement=(
-            "corner"
-            if legend_placement in _series_layout.CORNERS
-            else legend_placement
+            "corner" if legend_placement in _series_layout.CORNERS else legend_placement
         ),
         xlabel="",  # unused: every panel carries its own value label (Panel.xlabel)
     )

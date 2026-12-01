@@ -44,32 +44,62 @@ def comparisons():
     """2 runs x 3 variables, one cell (runB/salinity) deliberately missing."""
     return [
         _FakeComparison(
-            "A-temp", test="runA", variable="sea_water_temperature",
-            bias=0.1, crmsd=0.3, corr=0.9, sigma_ratio=1.1,
-            std_test=1.1, std_reference=1.0,
+            "A-temp",
+            test="runA",
+            variable="sea_water_temperature",
+            bias=0.1,
+            crmsd=0.3,
+            corr=0.9,
+            sigma_ratio=1.1,
+            std_test=1.1,
+            std_reference=1.0,
         ),
         _FakeComparison(
-            "B-temp", test="runB", variable="sea_water_temperature",
-            bias=0.05, crmsd=0.2, corr=0.95, sigma_ratio=1.0,
-            std_test=1.0, std_reference=1.0,
+            "B-temp",
+            test="runB",
+            variable="sea_water_temperature",
+            bias=0.05,
+            crmsd=0.2,
+            corr=0.95,
+            sigma_ratio=1.0,
+            std_test=1.0,
+            std_reference=1.0,
         ),
         _FakeComparison(
-            "A-salt", test="runA", variable="sea_water_salinity",
-            bias=-0.2, crmsd=0.4, corr=0.8, sigma_ratio=0.9,
-            std_test=0.9, std_reference=1.0,
+            "A-salt",
+            test="runA",
+            variable="sea_water_salinity",
+            bias=-0.2,
+            crmsd=0.4,
+            corr=0.8,
+            sigma_ratio=0.9,
+            std_test=0.9,
+            std_reference=1.0,
         ),
         # runB/salinity: no comparison -- the deliberately missing cell
         _FakeComparison(
-            "A-no3", test="runA", variable="nitrate",
-            bias=0.3, crmsd=0.5, corr=0.7, sigma_ratio=1.3,
-            std_test=1.3, std_reference=1.0,
+            "A-no3",
+            test="runA",
+            variable="nitrate",
+            bias=0.3,
+            crmsd=0.5,
+            corr=0.7,
+            sigma_ratio=1.3,
+            std_test=1.3,
+            std_reference=1.0,
         ),
         _FakeComparison(
-            "B-no3", test="runB", variable="nitrate",
+            "B-no3",
+            test="runB",
+            variable="nitrate",
             # corr came back undefined (too few valid pairs) -- masks the same as
             # a genuinely missing cell, not as a plotted zero
-            bias=-0.15, crmsd=0.25, corr=float("nan"), sigma_ratio=0.95,
-            std_test=0.95, std_reference=1.0,
+            bias=-0.15,
+            crmsd=0.25,
+            corr=float("nan"),
+            sigma_ratio=0.95,
+            std_test=0.95,
+            std_reference=1.0,
         ),
     ]
 
@@ -129,9 +159,15 @@ def test_grid_refuses_two_comparisons_sharing_one_cell(comparisons):
     dup = [
         *comparisons,
         _FakeComparison(
-            "A-temp-2", test="runA", variable="sea_water_temperature",
-            bias=0.9, crmsd=0.9, corr=0.5, sigma_ratio=0.5,
-            std_test=0.5, std_reference=1.0,
+            "A-temp-2",
+            test="runA",
+            variable="sea_water_temperature",
+            bias=0.9,
+            crmsd=0.9,
+            corr=0.5,
+            sigma_ratio=0.5,
+            std_test=0.5,
+            std_reference=1.0,
         ),
     ]
     recs = _records(dup)
@@ -150,9 +186,21 @@ def test_grid_refuses_two_comparisons_sharing_one_cell(comparisons):
 
 def _band_depth_recs():
     return [
-        {"variable": "sea_water_temperature", "depth": {"min": 0, "max": 5}, "bias": 0.1},
-        {"variable": "sea_water_salinity", "depth": {"min": 10, "max": 15}, "bias": -0.2},
-        {"variable": "sea_water_temperature", "depth": {"min": 10, "max": 15}, "bias": 0.3},
+        {
+            "variable": "sea_water_temperature",
+            "depth": {"min": 0, "max": 5},
+            "bias": 0.1,
+        },
+        {
+            "variable": "sea_water_salinity",
+            "depth": {"min": 10, "max": 15},
+            "bias": -0.2,
+        },
+        {
+            "variable": "sea_water_temperature",
+            "depth": {"min": 10, "max": 15},
+            "bias": 0.3,
+        },
     ]
 
 
@@ -167,8 +215,16 @@ def test_grid_col_by_band_depth_does_not_crash():
 
 def test_grid_refuses_two_comparisons_sharing_one_band_depth_cell():
     recs = [
-        {"variable": "sea_water_temperature", "depth": {"min": 0, "max": 5}, "bias": 0.1},
-        {"variable": "sea_water_temperature", "depth": {"min": 0, "max": 5}, "bias": 0.2},
+        {
+            "variable": "sea_water_temperature",
+            "depth": {"min": 0, "max": 5},
+            "bias": 0.1,
+        },
+        {
+            "variable": "sea_water_temperature",
+            "depth": {"min": 0, "max": 5},
+            "bias": 0.2,
+        },
     ]
     with pytest.raises(ValueError, match="more than one comparison"):
         _grid(recs, "variable", "depth", "bias")
@@ -177,7 +233,11 @@ def test_grid_refuses_two_comparisons_sharing_one_band_depth_cell():
 def test_portrait_col_by_band_depth_does_not_crash():
     comparisons = [
         _FakeComparison(
-            f"c{i}", test="runA", variable=r["variable"], depth=r["depth"], bias=r["bias"]
+            f"c{i}",
+            test="runA",
+            variable=r["variable"],
+            depth=r["depth"],
+            bias=r["bias"],
         )
         for i, r in enumerate(_band_depth_recs())
     ]
@@ -212,12 +272,18 @@ def test_shared_standard_name_is_the_one_variable_when_there_is_only_one():
     recs = _records(
         [
             _FakeComparison(
-                "A", test="runA", variable="sea_water_temperature",
-                bias=0.1, corr=0.9,
+                "A",
+                test="runA",
+                variable="sea_water_temperature",
+                bias=0.1,
+                corr=0.9,
             ),
             _FakeComparison(
-                "B", test="runB", variable="sea_water_temperature",
-                bias=0.2, corr=0.8,
+                "B",
+                test="runB",
+                variable="sea_water_temperature",
+                bias=0.2,
+                corr=0.8,
             ),
         ]
     )

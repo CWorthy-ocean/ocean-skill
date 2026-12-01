@@ -115,9 +115,7 @@ def test_a_coarse_grid_sampled_exactly_on_its_row_boundary_stays_on_one_row():
     """Requests at exactly lat=0 tie between the rows, and the tie resolves one way."""
     ds = _coarse_climatology()
     n = 1240
-    out = sample_along(
-        ds, np.linspace(-60.0, 64.0, n), np.zeros(n), subject="coarse"
-    )
+    out = sample_along(ds, np.linspace(-60.0, 64.0, n), np.zeros(n), subject="coarse")
     assert np.unique(np.asarray(out["lat"])).size == 1
     assert np.all(np.diff(np.asarray(out[ALONG_DIM])) > 0)
     assert float(out[ALONG_DIM].max()) == pytest.approx(124.0 * KM_PER_DEG, rel=0.02)

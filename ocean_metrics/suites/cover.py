@@ -439,7 +439,7 @@ def _run_span(wp: dict, wp_path: Path | None, runtime: Any) -> str | None:
     if wp_path is not None and wp:
         try:
             starts, ends = _workplan_dates(wp, wp_path)
-        except Exception as exc:  # noqa: BLE001 -- a cover must never fail a run
+        except Exception as exc:
             warnings.warn(f"cover: no workplan run dates ({exc})", stacklevel=2)
     rt = runtime if isinstance(runtime, dict) else {}
     start = min(starts) if starts else rt.get("start_date")
@@ -511,9 +511,7 @@ def gather(
                 ("Refresh catalog", refresh.catalog if refresh else None),
                 (
                     "Refreshed files",
-                    "\n".join(
-                        f for s in refresh.sources for f in _globs(s.files)
-                    )
+                    "\n".join(f for s in refresh.sources for f in _globs(s.files))
                     if refresh
                     else None,
                 ),

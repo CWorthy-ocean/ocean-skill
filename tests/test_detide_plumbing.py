@@ -31,8 +31,11 @@ from ocean_metrics.field import Field, field
 def _bare(**kwargs):
     with pytest.warns(UserWarning, match="resolved to standard_name"):
         return Comparison(
-            reference="glodap", test="some_model", variable="temperature",
-            cache=False, **kwargs,
+            reference="glodap",
+            test="some_model",
+            variable="temperature",
+            cache=False,
+            **kwargs,
         )
 
 

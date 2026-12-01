@@ -538,7 +538,9 @@ def test_enlarging_a_figure_does_not_repeat_its_layout_warnings(tmp_path):
 
 @pytest.fixture(autouse=True)
 def _time_index(monkeypatch):
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: INDEX
+    )
 
 
 def _suite(pages, **top):
@@ -917,7 +919,7 @@ def test_a_real_grid_on_one_scale_is_one_figure_with_one_set_of_limits(lanes, sc
 
     assert [s for s, _ in results] == [""]
     assert any("max_rows=2 was not applied to 5" in str(w.message) for w in caught)
-    (_, fig), = results
+    ((_, fig),) = results
     # every row's colorbars read the same limits: data and difference alike
     bars = [ax for ax in fig.axes if ax.get_label() == "<colorbar>"]
     assert bars

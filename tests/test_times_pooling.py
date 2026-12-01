@@ -81,7 +81,9 @@ def pair(monkeypatch):
     test = ref + SIGN[:, None, None]
     sources = {"t": (_field(test), _meta(TIMES)), "r": (_field(ref), _meta(TIMES))}
     monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -292,7 +294,9 @@ def test_monthly_bins_pool_one_step_each_and_equal_the_mean_form(pair):
 def _install(monkeypatch, test, ref):
     sources = {"t": (_field(test), _meta(TIMES)), "r": (_field(ref), _meta(TIMES))}
     monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -408,7 +412,9 @@ def test_a_slab_section_pools_its_steps_too(monkeypatch):
         "r": (_four_d(np.zeros(len(TIMES))), meta),
     }
     monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -467,7 +473,9 @@ def test_pooling_against_a_climatology_pairs_each_step_with_its_month(monkeypatc
     }
     sources = {"t": (_field(test_values), _meta(TIMES)), "c": (clim, meta_clim)}
     monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )

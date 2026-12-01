@@ -59,7 +59,7 @@ def _extract_docstring(rel_path: str, func_name: str) -> str:
     raise LookupError(f"no function named {func_name!r} found in {rel_path}")
 
 
-def _append(fn: _F, block: str) -> _F:
+def _append[F: Callable](fn: F, block: str) -> F:
     """Append ``block`` to ``fn.__doc__``, after its own docstring."""
     base = (fn.__doc__ or "").rstrip()
     fn.__doc__ = f"{base}\n\n{block}" if base else block

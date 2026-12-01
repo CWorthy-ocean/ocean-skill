@@ -172,7 +172,7 @@ def test_compare_emits_one_summary_per_repeated_warning():
 def test_a_library_deprecation_stays_hidden_under_the_callers_filters():
     """Re-raised from where it came from, so filters decide as they always did."""
     library = {"__name__": "fakelib"}
-    exec(  # noqa: S102 -- a function whose code lives in a fake library file
+    exec(
         compile(
             "import warnings\n"
             "def old_api():\n"

@@ -182,7 +182,13 @@ def test_an_unclipped_bar_ticks_at_the_shared_round_values_each_labelled():
     assert opts["major_label_overrides"] == dict(zip(ticks.values, ticks.labels))
     # what the reader sees: shared decimals, nothing like 0.466 / 0.911
     assert list(opts["major_label_overrides"].values()) == [
-        "0.0", "0.5", "1.0", "1.5", "2.0", "2.5", "3.0"
+        "0.0",
+        "0.5",
+        "1.0",
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
     ]
 
 

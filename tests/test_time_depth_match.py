@@ -130,7 +130,9 @@ def test_nearest_vs_interp_give_different_depth_matches():
     # nearest snaps to the model's own 10 m or 30 m level; interp blends them --
     # the two are not the same number for a level the model does not carry itself
     assert nearest_value != pytest.approx(interp_value)
-    expected_interp = 20.0 - 0.1 * 20.0  # linear in depth, by _model_column's own recipe
+    expected_interp = (
+        20.0 - 0.1 * 20.0
+    )  # linear in depth, by _model_column's own recipe
     assert interp_value == pytest.approx(expected_interp, abs=0.05)
 
 
@@ -144,9 +146,7 @@ def test_both_axes_match_when_the_references_depth_coordinate_is_named_different
     model_times = pd.date_range("2024-01-01", periods=8, freq="MS")
     test = _model_column(model_times, z)
     depth = DEPTH
-    values = np.stack(
-        [20.0 - 0.1 * depth + 0.1 * i for i in range(len(TIMES))], axis=0
-    )
+    values = np.stack([20.0 - 0.1 * depth + 0.1 * i for i in range(len(TIMES))], axis=0)
     reference = (
         xr.DataArray(values, dims=("time", "DEPTH"), coords={"time": TIMES})
         .assign_coords(depth=("DEPTH", depth))

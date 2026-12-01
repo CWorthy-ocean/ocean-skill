@@ -412,9 +412,18 @@ def test_a_summary_table_draws_two_statistics_of_one_variable(tmp_path):
         cache=False,
     )
     pooled = [
-        {"label": "temperature", "variable": "temperature", "statistic": s,
-         "bias": b, "rmse": 1.0, "crmsd": 0.9, "corr": 0.9, "sigma_ratio": 1.1,
-         "n": 10, "units": "degC"}
+        {
+            "label": "temperature",
+            "variable": "temperature",
+            "statistic": s,
+            "bias": b,
+            "rmse": 1.0,
+            "crmsd": 0.9,
+            "corr": 0.9,
+            "sigma_ratio": 1.1,
+            "n": 10,
+            "units": "degC",
+        }
         for s, b in (("mean", 0.1), ("std", 0.2))
     ]
     figs = P.build(page, pooled_records=pooled)
@@ -493,9 +502,10 @@ def test_table_text_wraps_at_words_and_cuts_long_tokens_only_at_underscores():
     for line in lines:
         # every line is whole words, or pieces cut right after an underscore
         assert not line.startswith("_")
-    assert "".join(
-        ln if ln.endswith("_") else ln + " " for ln in lines
-    ).split() == f"{_OXYGEN} 2010-01 · mld_bry_bgc_strip".split()
+    assert (
+        "".join(ln if ln.endswith("_") else ln + " " for ln in lines).split()
+        == f"{_OXYGEN} 2010-01 · mld_bry_bgc_strip".split()
+    )
     assert all(len(line) <= 24 for line in lines)
     # a token with nothing to cut at overflows rather than splitting
     assert _wrap_cell("a" * 30 + " b", 10) == ["a" * 30, "b"]

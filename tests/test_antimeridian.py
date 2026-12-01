@@ -77,7 +77,10 @@ def test_natural_convention_treats_180_as_a_seam_not_a_wrap():
     edge = xr.DataArray(
         np.full((5, 41), 5.0),
         dims=("lat", "lon"),
-        coords={"lat": np.linspace(-10.0, 10.0, 5), "lon": np.linspace(120.0, 180.0, 41)},
+        coords={
+            "lat": np.linspace(-10.0, 10.0, 5),
+            "lon": np.linspace(120.0, 180.0, 41),
+        },
     )
     assert A.natural_convention(edge) == "-180-180"
 
@@ -172,7 +175,9 @@ def _fake_entry(monkeypatch, lon_min, lat_min, lon_max, lat_max):
             "geospatial_lat_max": lat_max,
         }
     )
-    monkeypatch.setattr("ocean_metrics.catalog.resolve", lambda name: entry, raising=True)
+    monkeypatch.setattr(
+        "ocean_metrics.catalog.resolve", lambda name: entry, raising=True
+    )
 
 
 def test_domain_box_stays_contiguous_for_a_straddling_domain(monkeypatch):
@@ -207,7 +212,8 @@ def test_domain_box_of_a_globe_spanning_0_360_grid_is_the_whole_globe(monkeypatc
 
 def test_domain_box_of_a_near_global_180_grid_is_the_whole_globe(monkeypatch):
     """WOA-style ±180 declaration (-179.5..179.5) is the same globe-spanning case,
-    just already expressed in the ±180 convention."""
+    just already expressed in the ±180 convention.
+    """
     from ocean_metrics import comparison
 
     _fake_entry(monkeypatch, -179.5, -89.5, 179.5, 89.5)
@@ -382,9 +388,7 @@ def _stub_comparison(monkeypatch, *, test_name="test_src", domain_outline=None):
     )
 
     entry_meta = {"geospatial_lon_min": 77.4, "geospatial_lat_min": -20.0}
-    entry_meta.update(
-        {"geospatial_lon_max": 316.2, "geospatial_lat_max": 20.0}
-    )
+    entry_meta.update({"geospatial_lon_max": 316.2, "geospatial_lat_max": 20.0})
     if domain_outline is not None:
         entry_meta["domain_outline"] = domain_outline
     entry = SimpleNamespace(metadata=entry_meta)
@@ -445,9 +449,7 @@ def test_comparison_plot_domain_none_still_suppresses_it(monkeypatch):
 
 
 def test_comparison_plot_a_user_bbox_overrides_the_outline(monkeypatch):
-    comp = _stub_comparison(
-        monkeypatch, domain_outline=[[1.0, 1.0], [2, 1], [2, 2]]
-    )
+    comp = _stub_comparison(monkeypatch, domain_outline=[[1.0, 1.0], [2, 1], [2, 2]])
     captured = _capture_rendered_domain(monkeypatch)
 
     comp.plot(domain=(0.0, 0.0, 5.0, 5.0))
@@ -689,7 +691,9 @@ def test_interactive_still_projects_a_straddling_mesh_onto_the_180_frame():
     fig = hv.render(mesh)
     start, end = float(fig.x_range.start), float(fig.x_range.end)
     # torn (project=False) => the whole planet; projected => the ~100 deg domain plus pad
-    assert end - start < 200.0, f"mesh was not projected onto its frame: x_range=({start}, {end})"
+    assert end - start < 200.0, (
+        f"mesh was not projected onto its frame: x_range=({start}, {end})"
+    )
     # and it sits inside the 180-centred frame, not pinned to the global seam edges
     assert start > -180.0 + 1.0 and end < 180.0 - 1.0
 
@@ -950,7 +954,10 @@ def test_a_fixed_lon_line_trims_to_a_rotated_domain_with_one_warning():
     with pytest.warns(UserWarning, match="dropped"):
         out = apply_transect(
             field.to_dataset(name="v"),
-            {"lon": target_lon, "lat": {"min": float(lat.min()) - 5, "max": float(lat.max()) + 5}},
+            {
+                "lon": target_lon,
+                "lat": {"min": float(lat.min()) - 5, "max": float(lat.max()) + 5},
+            },
             subject="test",
         )
     assert np.all(np.isfinite(np.asarray(out["lat"])))

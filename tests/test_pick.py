@@ -23,7 +23,15 @@ from ocean_metrics.pick import PathPicker, _domain_paths, pick_path  # noqa: E40
 
 # A domain declared 0-360, straddling the antimeridian the long way -- the same
 # stress case tests/test_antimeridian.py builds around (pac_dt_ramp-style).
-STRADDLING_META = {"domain_outline": [[170.0, -10.0], [200.0, -10.0], [200.0, 10.0], [170.0, 10.0], [170.0, -10.0]]}
+STRADDLING_META = {
+    "domain_outline": [
+        [170.0, -10.0],
+        [200.0, -10.0],
+        [200.0, 10.0],
+        [170.0, 10.0],
+        [170.0, -10.0],
+    ]
+}
 
 BBOX_META = {
     "geospatial_lon_min": -96.0,
@@ -124,7 +132,10 @@ def _picker() -> PathPicker:
 def test_waypoints_preserve_click_order_and_are_plain_floats():
     picker = _picker()
     picker.stream.update(
-        data={"lon": np.array([-95.0, -94.0, -93.0]), "lat": np.array([24.0, 25.0, 26.0])}
+        data={
+            "lon": np.array([-95.0, -94.0, -93.0]),
+            "lat": np.array([24.0, 25.0, 26.0]),
+        }
     )
     wp = picker.waypoints
     assert wp == [[-95.0, 24.0], [-94.0, 25.0], [-93.0, 26.0]]

@@ -36,7 +36,9 @@ def _hvalfjordur_frame() -> pd.DataFrame:
         ("2024-04-01", 2, -21.9865, 64.2638, 7.2),
         ("2024-04-01", 10, -21.9865, 64.2638, 7.0),
     ]
-    return pd.DataFrame(rows, columns=["time", "depth (m)", "lon", "lat", "Temperature (degC)"])
+    return pd.DataFrame(
+        rows, columns=["time", "depth (m)", "lon", "lat", "Temperature (degC)"]
+    )
 
 
 def _hvalfjordur_meta() -> dict:
@@ -288,7 +290,8 @@ def test_times_fan_gives_one_profile_per_visit(hvalfjordur_and_model):
         assert c.family == "profile"
     # visit 2 (2024-02-01) is the single-depth cast -- one level, not the union
     depths_by_visit = {
-        c.label: sorted(float(v) for v in c.aligned["depth"].values) for c in comparisons
+        c.label: sorted(float(v) for v in c.aligned["depth"].values)
+        for c in comparisons
     }
     assert depths_by_visit["2024-02-01"] == [5.0]
     assert depths_by_visit["2024-01-01"] == [1.0, 10.0, 30.0]
@@ -340,7 +343,7 @@ def time_depth_comparison(hvalfjordur_and_model):
         result = compare(
             reference="hvalfjordur_hv1", test="run_new", variables=[TEMPERATURE]
         )
-    c = list(result)[0]
+    c = next(iter(result))
     assert c.is_time_depth
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -369,7 +372,9 @@ def test_holoviews_plot_draws_a_time_depth_row(time_depth_comparison):
     assert len(out) == 3  # test, reference, difference
 
 
-def test_plot_routes_through_the_time_depth_row_family(time_depth_comparison, monkeypatch):
+def test_plot_routes_through_the_time_depth_row_family(
+    time_depth_comparison, monkeypatch
+):
     """The family translation this feature depends on: self.family stays "time_depth"
     (see test_a_bare_compare_keeps_both_axes_standing), but the spec actually
     rendered must be "time_depth_row" -- the family the static/interactive renderers
@@ -417,9 +422,9 @@ def test_comparison_set_of_one_time_depth_comparison_plots(time_depth_comparison
     ComparisonSet.plot's own "family" translation must apply too, not just
     Comparison.plot's.
     """
-    from ocean_metrics.comparison import ComparisonSet
-
     import matplotlib
+
+    from ocean_metrics.comparison import ComparisonSet
 
     matplotlib.use("Agg")
     fig = ComparisonSet([time_depth_comparison]).plot(renderer="matplotlib")

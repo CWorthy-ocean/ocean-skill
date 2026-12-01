@@ -104,8 +104,7 @@ def test_the_interactive_target_keys_depth_too():
     from ocean_metrics.plot.spec import PlotSpec
 
     items = [
-        {"metrics": c.metrics(), "label": c.label, "units": None}
-        for c in _at_depths()
+        {"metrics": c.metrics(), "label": c.label, "units": None} for c in _at_depths()
     ]
     obj = render(
         PlotSpec(

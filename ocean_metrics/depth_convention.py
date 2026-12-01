@@ -53,7 +53,7 @@ import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from numbers import Real
-from typing import Any, NoReturn, TypeVar
+from typing import Any, NoReturn
 
 import numpy as np
 from pydantic import (
@@ -387,9 +387,6 @@ class _Declared(_Entry):
         return self
 
 
-_Block = TypeVar("_Block", bound=_Entry)
-
-
 def _as_mapping(declared: Any) -> dict[str, Any]:
     """Return a declaration as a fresh dict (``"surface"`` -> ``{"origin": ...}``)."""
     if declared is None:
@@ -440,7 +437,7 @@ def _entry_fields(entry: _Entry) -> dict[str, Any]:
     return {f: getattr(entry, f) for f in FIELDS if getattr(entry, f) is not None}
 
 
-def _validate_block(data: Mapping[str, Any], model: type[_Block]) -> _Block:
+def _validate_block[B: _Entry](data: Mapping[str, Any], model: type[B]) -> B:
     """Validate ``data`` as ``model``; a pydantic failure becomes a ``ValueError``."""
     try:
         return model.model_validate(data)

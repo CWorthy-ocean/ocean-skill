@@ -220,7 +220,11 @@ def _collapses_vertical(select: dict[str, Any], agg: dict[str, Any] | None) -> b
     them (a ``groupby``/``resample`` keeps an axis, exactly as it does for time).
     """
     depth = next((select[k] for k in _VERTICAL_KEYS if k in select), None)
-    if not (is_depth_band(depth) or isinstance(depth, list | tuple) or is_column_request(depth)):
+    if not (
+        is_depth_band(depth)
+        or isinstance(depth, list | tuple)
+        or is_column_request(depth)
+    ):
         return True
     from ocean_metrics.operators import final_step
 
@@ -328,7 +332,11 @@ def _implied_over(
         time_collapsed = _time_collapsed(select, agg)
         climatology = _time_is_climatology(agg)
         depth_named = any(k in select for k in _VERTICAL_KEYS)
-        if climatology and not time_collapsed and not (depth_named and vertical_collapsed):
+        if (
+            climatology
+            and not time_collapsed
+            and not (depth_named and vertical_collapsed)
+        ):
             # groupby/resample *folds* the raw record into bins (a month, a season) --
             # categorically different from a bare, un-reduced time axis (the genuinely
             # ambiguous case below). Each bin is a full profile once depth is not
@@ -815,7 +823,7 @@ def band_keeps_levels(depth: Any) -> bool:
         return False
     flag = depth["average"]
     if not isinstance(flag, bool):
-        raise ValueError(  # noqa: TRY004 -- a bad value, not a type error
+        raise ValueError(
             f"a depth band's 'average' must be True or False, got {flag!r}: "
             '{"min": 0, "max": 5, "average": False} keeps the observed levels '
             "inside the band; leave it out (or True) to average over the band."
@@ -1291,9 +1299,7 @@ def detide_for(spec: dict[str, Any] | None, role: str) -> dict[str, Any] | None:
     return (spec or {}).get(role)
 
 
-def _normalize_pair(
-    spec: Any, kind: str, *, normalize_side=lambda x: x
-) -> Any:
+def _normalize_pair(spec: Any, kind: str, *, normalize_side=lambda x: x) -> Any:
     """Validate ``spec`` as a possible select/aggregate pair-spec, and normalize it.
 
     Any top-level ``test``/``reference`` key signals pair intent: both are then
@@ -1807,11 +1813,13 @@ def _build_shared_slabs(
                 lon_values, lat_values, wrapped, [p_lat for _, p_lat in positions]
             )
             for iy, ix in zip(snapped_y.tolist(), snapped_x.tolist(), strict=True):
-                e0, e1 = max(iy - POINT_WINDOW_CELLS, 0), min(
-                    iy + POINT_WINDOW_CELLS + 1, n_eta
+                e0, e1 = (
+                    max(iy - POINT_WINDOW_CELLS, 0),
+                    min(iy + POINT_WINDOW_CELLS + 1, n_eta),
                 )
-                x0, x1 = max(ix - POINT_WINDOW_CELLS, 0), min(
-                    ix + POINT_WINDOW_CELLS + 1, n_xi
+                x0, x1 = (
+                    max(ix - POINT_WINDOW_CELLS, 0),
+                    min(ix + POINT_WINDOW_CELLS + 1, n_xi),
                 )
                 eta0 = e0 if eta0 is None else min(eta0, e0)
                 eta1 = e1 if eta1 is None else max(eta1, e1)
@@ -2684,9 +2692,7 @@ def _require_reduced(da, role: str, source: str, *, keep: tuple[str, ...] = ()):
     for name in (_lon_name(da), _lat_name(da)):
         if name is not None:
             spatial |= {str(d) for d in da[name].dims}
-    singles = [
-        str(d) for d in da.dims if d not in spatial and da.sizes[d] == 1
-    ]
+    singles = [str(d) for d in da.dims if d not in spatial and da.sizes[d] == 1]
     if singles:
         da = da.squeeze(dim=singles, drop=True)
     extra = [str(d) for d in da.dims if d not in spatial]
@@ -3109,8 +3115,7 @@ def _slab_to_section(da, axis: str, band: tuple[float, float]):
     stale = [
         str(n)
         for n in da.coords
-        if n in (operators._POINT_LON_KEYS | operators._POINT_LAT_KEYS)
-        and n != hdim
+        if n in (operators._POINT_LON_KEYS | operators._POINT_LAT_KEYS) and n != hdim
     ]
     da = da.drop_vars(stale).rename({hdim: ALONG_DIM})
     # `rename` turned the surviving coordinate into `along` itself; the real
@@ -3300,7 +3305,9 @@ def _prepare(
     # deepest level. Scoped to profile-shaped featureTypes -- a gridded/timeSeries
     # reference has no "clamp to the deepest reported level" behavior to relax in the
     # first place.
-    _deepen = literal_depths and str(meta.get("featureType") or "") in PROFILE_FEATURE_TYPES
+    _deepen = (
+        literal_depths and str(meta.get("featureType") or "") in PROFILE_FEATURE_TYPES
+    )
     agg = NO_AGGREGATION if aggregate is None else aggregate
     # A registered calculator (mixed layer depth, ...) reads the whole water column
     # itself and returns a field with no vertical axis at all -- there is nothing
@@ -3409,9 +3416,8 @@ def _prepare(
     horizontal_mean = _horizontal_mean_part(_without_vertical(agg))
     if slab_hit is not None and operators._curvilinear_coords(da) is not None:
         _horizontal_keys = operators._POINT_LON_KEYS | operators._POINT_LAT_KEYS
-        if (
-            operators.box_in_spec(horizontal) is None
-            and any(k in horizontal for k in _horizontal_keys)
+        if operators.box_in_spec(horizontal) is None and any(
+            k in horizontal for k in _horizontal_keys
         ):
             raise ValueError(
                 f"{source!r}: select={horizontal!r} narrows only one of longitude/"
@@ -3481,7 +3487,9 @@ def _prepare(
         bad = (
             "sigma0"
             if sigma is not None
-            else "depth" if (depth is not None and not surface) else None
+            else "depth"
+            if (depth is not None and not surface)
+            else None
         )
         if bad is not None:
             raise ValueError(
@@ -3840,14 +3848,14 @@ def _prepare(
                 # "surface" in a list means what it means as a scalar here: the
                 # nearest standard level to 0 m (products report at real levels, so
                 # the row honestly labels itself with the level it is).
-                targets = [
-                    0.0 if is_surface_request(d) else float(d) for d in depth
-                ]
+                targets = [0.0 if is_surface_request(d) else float(d) for d in depth]
                 if _deepen:
                     # A caller-named depth list is honored literally: read at exactly
                     # these targets, NaN below the obs's own deepest report, rather
                     # than the ordinary nearest-level clamp just below.
-                    da = _reindex_onto_literal_depths(da, zname, levels, targets, source)
+                    da = _reindex_onto_literal_depths(
+                        da, zname, levels, targets, source
+                    )
                 else:
                     keep = [int(np.abs(levels - t).argmin()) for t in targets]
                     attrs = dict(da.attrs)
@@ -4117,9 +4125,7 @@ def _load_by_time(da, tdim: str | None, step_bytes: int):
     axis = da.get_axis_num(tdim)
     sizes = da.chunks[axis]
     n = da.sizes[tdim]
-    per_batch = max(
-        1, LOAD_BATCH_BYTES // step_bytes, math.ceil(n / MAX_LOAD_BATCHES)
-    )
+    per_batch = max(1, LOAD_BATCH_BYTES // step_bytes, math.ceil(n / MAX_LOAD_BATCHES))
     if n <= per_batch:
         return da.load()
     data = np.empty(da.shape, dtype=da.dtype)
@@ -4864,11 +4870,14 @@ def prepare_source(
     #   roms._add_geographic_velocity.
     from ocean_metrics.align import _is_point_bbox
 
-    roms_velocity_requested = meta.get("model") == "roms" and _names_geographic_velocity(
-        variable
-    )
+    roms_velocity_requested = meta.get(
+        "model"
+    ) == "roms" and _names_geographic_velocity(variable)
     roms_velocity_point = (
-        roms_velocity_requested and pre_crop and bbox is not None and _is_point_bbox(bbox)
+        roms_velocity_requested
+        and pre_crop
+        and bbox is not None
+        and _is_point_bbox(bbox)
     )
     if roms_velocity_point:
         from ocean_metrics.roms import GEOGRAPHIC_VELOCITY_NAMES
@@ -5062,7 +5071,7 @@ def _cast_labels(names: Sequence[str]) -> list[str]:
     parts = [casts.split_name(n) for n in names]
     if len({base for base, _ in parts}) == 1 and all(cast_id for _, cast_id in parts):
         return [cast_id for _, cast_id in parts]
-    prefix = os.path.commonprefix(names)
+    prefix = os.path.commonprefix(names)  # noqa: RUF071  (character prefix, cut at a separator below)
     cut = max((prefix.rfind(sep) for sep in "_- ."), default=-1) + 1
     labels = [n[cut:] for n in names]
     return names if not all(labels) else labels
@@ -5956,7 +5965,12 @@ class Comparison:
 
         import ocean_metrics as om
         from ocean_metrics import operators
-        from ocean_metrics.align import _is_point_bbox, _lon_name, bbox_of, subset_to_bbox
+        from ocean_metrics.align import (
+            _is_point_bbox,
+            _lon_name,
+            bbox_of,
+            subset_to_bbox,
+        )
         from ocean_metrics.cf import find_coord
 
         if region is not None and _is_point_bbox(region):
@@ -6092,7 +6106,9 @@ class Comparison:
         test-lane narrowing either way, automatically -- rather than each
         needing its own copy of the same fix (see :meth:`_prepare_lane`).
         """
-        return list(self._section_casts) if self._section_casts else [self.reference_name]
+        return (
+            list(self._section_casts) if self._section_casts else [self.reference_name]
+        )
 
     def _reference_depth_frame(self) -> dict[str, Any] | None:
         """Return the depth frame the *test* lane matches its depths in.
@@ -7194,9 +7210,7 @@ class Comparison:
 
         time_like = _ALL_TIME_KEYS | {"season"}
         passed = {
-            k: v
-            for k, v in select.items()
-            if k in time_like or k in _VERTICAL_KEYS
+            k: v for k, v in select.items() if k in time_like or k in _VERTICAL_KEYS
         }
         # What the basic comparison keeps: the horizontal/point keys and declarations,
         # i.e. everything neither narrowing time nor naming a depth.
@@ -7279,9 +7293,7 @@ class Comparison:
                 )
         # Only a cast or a profiling station has a depth axis for depth_method to act
         # on; a station's one level is its own and nothing is read off or between it.
-        depth_method = (
-            self.depth_method if feature in PROFILE_FEATURE_TYPES else None
-        )
+        depth_method = self.depth_method if feature in PROFILE_FEATURE_TYPES else None
         ok, why = pairs.derivable(
             passed,
             aggregate,
@@ -7442,9 +7454,7 @@ class Comparison:
             target = np.asarray(attrs.get("actual_depth"), dtype=float).reshape(-1)
             if between.size == 2:
                 zi, zj = between.reshape(-1)
-                where = (
-                    f"{float(target[0]):g} m between its levels {zi:g} and {zj:g} m"
-                )
+                where = f"{float(target[0]):g} m between its levels {zi:g} and {zj:g} m"
             else:
                 where = (
                     f"{', '.join(f'{z:g}' for z in target)} m between the levels "
@@ -7461,9 +7471,7 @@ class Comparison:
             # interpolate between, but the model side of those pairs was still taken at
             # its nearest level rather than interpolated to the observation's
             target = np.asarray(attrs.get("actual_depth", []), dtype=float).reshape(-1)
-            at = (
-                f" at {', '.join(f'{z:g}' for z in target)} m" if target.size else ""
-            )
+            at = f" at {', '.join(f'{z:g}' for z in target)} m" if target.size else ""
             warnings.warn(
                 f"{ref}: compared{at} from the saved model-data pairs, whose model "
                 "values were matched with depth_method='nearest' (no 'interp' set is "
@@ -9986,9 +9994,7 @@ def _identity(c) -> tuple:
         # workflow this option exists for.
         tuple(
             sorted(
-                r
-                for r, on in (getattr(c, "subtract_mean", None) or {}).items()
-                if on
+                r for r, on in (getattr(c, "subtract_mean", None) or {}).items() if on
             )
         ),
         # Same reasoning as subtract_mean just above, for detide= -- a detided
@@ -10303,7 +10309,7 @@ def _warn_sparse_time_overlap(stacked: Any) -> None:
         return
     warnings.warn(
         f"average(): {n_any - n_shared} of {n_any} timestamps hold data from only "
-        f"one of the {stacked.sizes['_average']} members, so the \"average\" there "
+        f'one of the {stacked.sizes["_average"]} members, so the "average" there '
         "is just that member's own value and the line will zigzag between them. "
         "Bin time first so the members share timestamps, e.g. "
         'aggregate={"time": {"resample": "1D", "reduce": "mean"}}.',
@@ -10398,9 +10404,7 @@ def _average_aligned(comps: list[Comparison]) -> Any:
     members = _poolable_members([c.aligned for c in comps])
     dims = [tuple(sorted(m["reference"].dims)) for m in members]
     if len(set(dims)) > 1:
-        shapes = "; ".join(
-            f"{c.label}: ({', '.join(d)})" for c, d in zip(comps, dims)
-        )
+        shapes = "; ".join(f"{c.label}: ({', '.join(d)})" for c, d in zip(comps, dims))
         raise ValueError(
             "cannot average comparisons whose pairs have different dimensions -- "
             "xr.concat would copy a member's values along every axis it lacks "
@@ -10876,9 +10880,7 @@ class ComparisonSet:
             items.append(item)
         return items
 
-    def _metric_items(
-        self, labels: list[str] | None = None
-    ) -> list[dict[str, Any]]:
+    def _metric_items(self, labels: list[str] | None = None) -> list[dict[str, Any]]:
         """Spec items carrying only what a summary diagram reads: metrics, a label,
         the reference's units, and the statistic those units describe.
 
@@ -10920,7 +10922,9 @@ class ComparisonSet:
         items = []
         for i, c in enumerate(self.comparisons):
             aligned = getattr(c, "aligned", None)
-            units = aligned["reference"].attrs.get("units") if aligned is not None else None
+            units = (
+                aligned["reference"].attrs.get("units") if aligned is not None else None
+            )
             statistic = (
                 statistic_of(aligned)
                 if aligned is not None
@@ -11197,9 +11201,7 @@ class ComparisonSet:
             renderer=renderer,
         )
 
-    @graft_from(
-        "plot/summary.py", "taylor", label="ocean_metrics.plot.summary.taylor"
-    )
+    @graft_from("plot/summary.py", "taylor", label="ocean_metrics.plot.summary.taylor")
     def taylor(
         self,
         *,
@@ -11240,9 +11242,7 @@ class ComparisonSet:
             renderer=renderer,
         )
 
-    @graft_from(
-        "plot/summary.py", "target", label="ocean_metrics.plot.summary.target"
-    )
+    @graft_from("plot/summary.py", "target", label="ocean_metrics.plot.summary.target")
     def target(
         self,
         *,
@@ -11284,12 +11284,8 @@ class ComparisonSet:
     # are the actual sources of truth for what a caller can pass here, not `paired`
     # itself. Order matters: `target`'s docstring says "see taylor's docstring",
     # so taylor's is grafted first.
-    @graft_from(
-        "plot/summary.py", "target", label="ocean_metrics.plot.summary.target"
-    )
-    @graft_from(
-        "plot/summary.py", "taylor", label="ocean_metrics.plot.summary.taylor"
-    )
+    @graft_from("plot/summary.py", "target", label="ocean_metrics.plot.summary.target")
+    @graft_from("plot/summary.py", "taylor", label="ocean_metrics.plot.summary.taylor")
     def summary(
         self,
         *,
@@ -11576,7 +11572,7 @@ class ComparisonSet:
             if len({c.test_name for c in comps}) > 1:
                 warnings.warn(
                     f"{caller}(): a group spans multiple test sources; their "
-                    f"fields were {verb} together. Pass by=[..., \"test\"] to "
+                    f'fields were {verb} together. Pass by=[..., "test"] to '
                     "keep them distinct if that wasn't intended.",
                     stacklevel=3,
                 )
@@ -11799,7 +11795,9 @@ _SUMMARY_KINDS = {
 # set of forwardable keywords spans all three: `taylor`/`target` for kind="both"/
 # "taylor"/"target" (paired's own docstring defers to taylor's for what they share --
 # see the note on `ComparisonSet.summary`), `portrait` for kind="portrait".
-@graft_from("plot/portrait.py", "portrait", label="ocean_metrics.plot.portrait.portrait")
+@graft_from(
+    "plot/portrait.py", "portrait", label="ocean_metrics.plot.portrait.portrait"
+)
 @graft_from("plot/summary.py", "target", label="ocean_metrics.plot.summary.target")
 @graft_from("plot/summary.py", "taylor", label="ocean_metrics.plot.summary.taylor")
 def summary(
@@ -12086,11 +12084,16 @@ def _is_profile_reference(
     from ocean_metrics.align import TIME_DEPTH_OVER
     from ocean_metrics.operators import _CF_AXES
 
-    if over is not None and _CF_AXES.get(over) != "vertical" and over != TIME_DEPTH_OVER:
+    if (
+        over is not None
+        and _CF_AXES.get(over) != "vertical"
+        and over != TIME_DEPTH_OVER
+    ):
         return False
     feature = _feature_type(source)
     return feature == "profile" or (
-        feature == "timeSeriesProfile" and (time_collapsed or climatology or both_standing)
+        feature == "timeSeriesProfile"
+        and (time_collapsed or climatology or both_standing)
     )
 
 
@@ -12438,9 +12441,7 @@ class _DepthProblem(NamedTuple):
     advice: str
 
 
-def _no_data_in_layer(
-    bands: list[tuple[float, float]], levels: Any
-) -> _DepthProblem:
+def _no_data_in_layer(bands: list[tuple[float, float]], levels: Any) -> _DepthProblem:
     """Say that a cast's or station's levels hold nothing in ``bands``, and name some.
 
     The nearest few levels are named so the caller can see where the data *is*: all of
@@ -13769,7 +13770,9 @@ def _resolve_compare_variable(v: Any) -> Any:
                 else v["reference"]
             ),
         }
-    return resolve_and_report(v, context="compare variables=") if isinstance(v, str) else v
+    return (
+        resolve_and_report(v, context="compare variables=") if isinstance(v, str) else v
+    )
 
 
 def _compare_aggregate_fan(kwargs: dict[str, Any]) -> ComparisonSet:
@@ -15286,8 +15289,7 @@ def compare(
                 else (select or {},)
             )
             if _has_season_entry(select) or any(
-                any(k in side for k in _TIME_KEYS)
-                and _time_window_entry(side) is None
+                any(k in side for k in _TIME_KEYS) and _time_window_entry(side) is None
                 for side in sides
             ):
                 warnings.warn(
@@ -15369,9 +15371,7 @@ def compare(
         # Same test, same function, as om.find(variable=...) -- a source a search
         # returns is a source this pairs (see catalog._declares_variable: the ROMS
         # derived-velocity names, and the vocabulary's broad/specific rule).
-        if any(
-            all(_declares_variable(entry_meta, n) for n in opt) for opt in options
-        ):
+        if any(all(_declares_variable(entry_meta, n) for n in opt) for opt in options):
             return True  # positively offered
 
         # Not positively offered -- but "absent" and "unknowable" are different.
@@ -15414,9 +15414,7 @@ def compare(
     # the reference's own depths, so a timeSeriesProfile reference gets the same
     # "use my own levels" treatment _profile_depth_plan already gives the
     # single-instant case, one comparison per depth *list*, faceted by the bins.
-    _ref_time_climatology = _time_is_climatology(
-        aggregate_for(aggregate, "reference")
-    )
+    _ref_time_climatology = _time_is_climatology(aggregate_for(aggregate, "reference"))
 
     # Both lanes reduce time away -- the read-free disjoint-in-time skip is then
     # moot (see _provably_disjoint_axes). Computed once: it depends only on the

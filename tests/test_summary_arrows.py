@@ -262,7 +262,8 @@ def test_target_arrows_field_is_itself_a_band_depth():
 
 def test_target_arrows_chain_a_section_with_a_depth_list():
     """A section comparison's ``depth`` identity is the list of levels it was
-    sampled at; grouping on it raised ``TypeError: unhashable type: 'list'``."""
+    sampled at; grouping on it raised ``TypeError: unhashable type: 'list'``.
+    """
     recs = [
         _FakeComparison(
             f"runA {t}",
@@ -392,16 +393,12 @@ def _bokeh_arrows(obj):
 
 
 def _rounded(segments):
-    return {
-        tuple(round(v, 9) for v in (*start, *end)) for start, end in segments
-    }
+    return {tuple(round(v, 9) for v in (*start, *end)) for start, end in segments}
 
 
 def test_interactive_target_arrows_match_static(comparisons, items):
     static_fig = target(comparisons, color_by="test", arrows=True, legend_style=None)
-    static_segments = _rounded(
-        (a.xyann, a.xy) for a in _arrows(static_fig.axes[0])
-    )
+    static_segments = _rounded((a.xyann, a.xy) for a in _arrows(static_fig.axes[0]))
 
     obj = _interactive_target(items, color_by="test", arrows=True, legend_style=None)
     arrows = _bokeh_arrows(obj)
@@ -453,7 +450,9 @@ def test_interactive_target_all_starts_group_keeps_legend(items):
     import holoviews as hv
 
     two_step = [i for i in items if i["metrics"]["time"] in ("2010", "2015")]
-    obj = _interactive_target(two_step, color_by="time", arrows=True, legend_style="legend")
+    obj = _interactive_target(
+        two_step, color_by="time", arrows=True, legend_style="legend"
+    )
     hollow_2010 = [
         e
         for e in obj

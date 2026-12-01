@@ -515,9 +515,10 @@ def test_static_colors_dict_and_string():
 def test_static_colors_can_recolour_the_domain_ring():
     fig = map_locations(_three_fields(), colors={"domain": "orange"})
     labels, handle_colors = _legend(_static_axes(fig))
-    assert dict(zip(labels, _rgba(handle_colors), strict=True))["domain"] == _rgba(
-        ["orange"]
-    )[0]
+    assert (
+        dict(zip(labels, _rgba(handle_colors), strict=True))["domain"]
+        == _rgba(["orange"])[0]
+    )
 
 
 def test_static_labelcolor_linecolor_matches_legend_text_to_the_entries():
@@ -618,8 +619,14 @@ def test_interactive_colors_string_reaches_markers_too():
     _extension()
     hover = dict.fromkeys(HOVER_FIELDS, "")
     items = [
-        {**hover, "kind": "point", "featureType": "selection", "legend_label": "P",
-         "lon": 4.0, "lat": 4.0},
+        {
+            **hover,
+            "kind": "point",
+            "featureType": "selection",
+            "legend_label": "P",
+            "lon": 4.0,
+            "lat": 4.0,
+        },
     ]
     elements = _location_elements(
         items, xform=lambda x, y: (x, y), marker_size=9.0, legend=True, colors="k"

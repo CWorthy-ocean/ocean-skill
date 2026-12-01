@@ -19,35 +19,15 @@ from ocean_metrics import catalog
 from ocean_metrics.comparison import ComparisonSet
 from ocean_metrics.field import Field, FieldSet
 from ocean_metrics.plot import registry
-from tests.test_section_comparison import (  # noqa: F401  (patched_sources is a fixture)
-    HC,
-    _climatology,
-    _roms_run,
-    patched_sources,
-)
-from tests.test_slab_section import (  # noqa: F401  (fixtures)
+from tests.test_section_comparison import HC, _climatology, _roms_run
+from tests.test_slab_section import (
     BOX,
     DEPTHS,
     MEAN_LON,
     ROMS_BOX,
     VAR,
     _woa_like,
-    patched_woa,
 )
-
-
-@pytest.fixture
-def captured(monkeypatch):
-    """Stand in for the renderer registry: record the spec, draw nothing."""
-    seen: dict = {}
-
-    def fake_render(spec, **kwargs):
-        seen["spec"] = spec
-        seen["kwargs"] = kwargs
-        return "figure"
-
-    monkeypatch.setattr(registry, "render", fake_render)
-    return seen
 
 
 def _section_comparisons(patched_sources):
@@ -60,9 +40,7 @@ def _section_comparisons(patched_sources):
             "woa_ref": (_climatology(), {}),
         }
     )
-    kwargs = dict(
-        test="roms_test", reference="woa_ref", variable=VAR, cache=False
-    )
+    kwargs = dict(test="roms_test", reference="woa_ref", variable=VAR, cache=False)
     transect = om.Comparison(
         label="line",
         select={"transect": {"xi_rho": 1}, "depth": [50.0, 200.0]},
@@ -202,7 +180,11 @@ def test_a_section_field_set_with_a_further_axis_names_it(monkeypatch, captured)
     monkeypatch.setattr(catalog, "resolve", lambda n: SimpleNamespace(metadata={}))
     fields = [
         om.field(
-            "woa_x", VAR, select={**BOX, "depth": DEPTHS}, aggregate=MEAN_LON, cache=False
+            "woa_x",
+            VAR,
+            select={**BOX, "depth": DEPTHS},
+            aggregate=MEAN_LON,
+            cache=False,
         )
         for _ in range(2)
     ]
@@ -210,9 +192,7 @@ def test_a_section_field_set_with_a_further_axis_names_it(monkeypatch, captured)
         om.plot(fields)
 
 
-def test_sections_mixed_with_other_shapes_are_refused_and_say_so(
-    patched_woa, captured
-):
+def test_sections_mixed_with_other_shapes_are_refused_and_say_so(patched_woa, captured):
     first, _ = _slab_fields(patched_woa)
     point = om.field(
         "woa_x",

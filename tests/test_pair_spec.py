@@ -89,9 +89,7 @@ def test_prepare_resolves_each_side_independently():
     )
     pair = {"test": "a", "reference": "b"}
     test_da, _ = _prepare(test_ds, {}, variable_for(pair, "test"), {})
-    reference_da, _ = _prepare(
-        reference_ds, {}, variable_for(pair, "reference"), {}
-    )
+    reference_da, _ = _prepare(reference_ds, {}, variable_for(pair, "reference"), {})
     assert float(test_da.mean()) == 1.0
     assert float(reference_da.mean()) == 2.0
 
@@ -99,7 +97,9 @@ def test_prepare_resolves_each_side_independently():
 def test_comparison_resolves_a_string_on_each_side():
     """A plain-name side gets the same vocabulary treatment a lone variable= does."""
     c = Comparison(
-        reference="r", test="t", variable={"test": "temperature", "reference": "temperature"}
+        reference="r",
+        test="t",
+        variable={"test": "temperature", "reference": "temperature"},
     )
     assert c.variable["test"] == "sea_water_potential_temperature"
     assert c.variable["reference"] == "sea_water_potential_temperature"
@@ -257,7 +257,9 @@ def test_mismatch_warning_is_silent_for_two_spellings_of_one_quantity(
 
 
 def test_identity_distinguishes_pairs_by_either_side():
-    base = Comparison(reference="r", test="t", variable={"test": "a", "reference": "b1"})
+    base = Comparison(
+        reference="r", test="t", variable={"test": "a", "reference": "b1"}
+    )
     other_ref = Comparison(
         reference="r", test="t", variable={"test": "a", "reference": "b2"}
     )
@@ -297,8 +299,7 @@ def test_variable_label_uses_the_calculator_name_not_its_letters():
 
 def test_variable_label_on_a_pair_prefers_the_explicit_standard_name():
     assert (
-        _variable_label({**PAIR, "standard_name": MLD})
-        == f"{MLD} (density_threshold)"
+        _variable_label({**PAIR, "standard_name": MLD}) == f"{MLD} (density_threshold)"
     )
 
 
@@ -330,8 +331,7 @@ def test_short_variable_label_folds_the_method_into_a_bracketed_short_name():
         "standard_name": MLD_TEMPERATURE,
     }
     assert (
-        _short_variable_label(temperature)
-        == "MLD (temperature, temperature_threshold)"
+        _short_variable_label(temperature) == "MLD (temperature, temperature_threshold)"
     )
 
 
@@ -615,7 +615,9 @@ def test_offers_does_not_fall_closed_for_a_calculator_with_no_registered_inputs(
         ),
     ):
         comparison.compare(
-            reference=["obs"], test=["model"], variables=[{"calculate": "eke_test_offers"}]
+            reference=["obs"],
+            test=["model"],
+            variables=[{"calculate": "eke_test_offers"}],
         )
     assert formed == [1]
 
@@ -638,7 +640,8 @@ def test_compare_warns_rather_than_silently_dropping_an_explicit_depth():
             comparison.Comparison,
             "align",
             lambda self, refresh=False: seen.append(self.select),
-        ),pytest.warns(UserWarning, match="calculated diagnostic")
+        ),
+        pytest.warns(UserWarning, match="calculated diagnostic"),
     ):
         comparison.compare(
             reference=["holte_talley"],
@@ -662,7 +665,9 @@ def test_compare_stays_silent_for_the_bare_surface_default():
         mock.patch(
             "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
-        mock.patch.object(comparison.Comparison, "align", lambda self, refresh=False: None),
+        mock.patch.object(
+            comparison.Comparison, "align", lambda self, refresh=False: None
+        ),
         warnings.catch_warnings(),
     ):
         warnings.simplefilter("error")
@@ -725,9 +730,12 @@ def test_a_one_sided_pair_in_a_variables_list_is_caught_before_any_fan_out_runs(
     from unittest import mock
 
     ran = []
-    with mock.patch.object(
-        comparison.Comparison, "align", lambda self, refresh=False: ran.append(1)
-    ), pytest.raises(ValueError, match="reference"):
+    with (
+        mock.patch.object(
+            comparison.Comparison, "align", lambda self, refresh=False: ran.append(1)
+        ),
+        pytest.raises(ValueError, match="reference"),
+    ):
         comparison.compare(
             reference=["r"],
             test=["t"],
@@ -747,7 +755,9 @@ def test_a_derived_name_wrapping_a_calculate_spec_is_still_calculated():
     """register_derived("x", {"calculate": ...}) makes "x" a calculate-spec in every
     way that matters, even spelled as a plain string.
     """
-    register_derived("mld_via_derived", {"calculate": "mld", "method": "temperature_threshold"})
+    register_derived(
+        "mld_via_derived", {"calculate": "mld", "method": "temperature_threshold"}
+    )
     assert _is_calculated("mld_via_derived")
     assert _is_calculated({"test": "mld_via_derived", "reference": "mld_dt_mean"})
 
@@ -817,7 +827,9 @@ def test_comparison_metrics_report_no_vertical_axis_for_a_calculated_variable():
     from unittest import mock
 
     c = Comparison(
-        reference="r", test="t", variable={"calculate": "mld", "method": "density_threshold"}
+        reference="r",
+        test="t",
+        variable={"calculate": "mld", "method": "density_threshold"},
     )
     aligned = xr.Dataset(
         {

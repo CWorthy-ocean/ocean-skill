@@ -111,7 +111,9 @@ def test_as_transect_tuple_and_list_waypoints_normalize_identically():
 
 
 def test_as_transect_reads_points_with_no_densification():
-    parsed = as_transect({"points": [[-95.0, 24.0], [-94.0, 25.0]], "method": "bilinear"})
+    parsed = as_transect(
+        {"points": [[-95.0, 24.0], [-94.0, 25.0]], "method": "bilinear"}
+    )
     assert parsed == {
         "kind": "points",
         "points": [[-95.0, 24.0], [-94.0, 25.0]],
@@ -361,7 +363,9 @@ def test_bilinear_curvilinear_drops_a_staggered_variable_with_a_warning(roms_gri
         u=(("s_rho", "eta_rho", "xi_u"), np.zeros((N, ds.sizes["eta_rho"], 2)))
     )
     with pytest.warns(UserWarning, match="cannot interpolate"):
-        out = sample_along(ds, [-95.3, -94.0], [23.7, 27.1], method="bilinear", subject="t")
+        out = sample_along(
+            ds, [-95.3, -94.0], [23.7, 27.1], method="bilinear", subject="t"
+        )
     assert "u" not in out.data_vars
     assert "chl" in out.data_vars
 
@@ -454,9 +458,7 @@ def test_apply_transect_waypoints(roms_grid):
 
 def test_apply_transect_points_samples_exactly_two(roms_grid):
     ds, _ = roms_grid
-    out = apply_transect(
-        ds, {"points": [[-95.5, 24.0], [-94.0, 26.0]]}, subject="test"
-    )
+    out = apply_transect(ds, {"points": [[-95.5, 24.0], [-94.0, 26.0]]}, subject="test")
     assert out.sizes[ALONG_DIM] == 2  # no densification
 
 

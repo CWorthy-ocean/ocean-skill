@@ -285,9 +285,9 @@ def test_numeric_in_range_drops_out_of_range_fill_values():
     cleaned = tabular.numeric_in_range(s, "X")
     assert cleaned.dropna().tolist() == [-21.5, -20.0]
     # Latitude's tighter bound catches a value longitude would accept.
-    assert tabular.numeric_in_range(pd.Series([64.0, 100.0]), "Y").dropna().tolist() == [
-        64.0
-    ]
+    assert tabular.numeric_in_range(
+        pd.Series([64.0, 100.0]), "Y"
+    ).dropna().tolist() == [64.0]
 
 
 def test_probe_seanoe_frame_gets_real_times_and_extents():
@@ -333,7 +333,13 @@ def test_to_dataset_masks_in_place_and_carries_flag_attrs_with_a_contract():
     ds = tabular.to_dataset(applied, meta)
 
     # flags = [2, 3, 4, 9, 2] -- keep=[GOOD] masks everything but the two 2s.
-    assert ds["Temperature"].isnull().values.tolist() == [False, True, True, True, False]
+    assert ds["Temperature"].isnull().values.tolist() == [
+        False,
+        True,
+        True,
+        True,
+        False,
+    ]
     assert set(ds["Temperature_flag"].values.tolist()) == {2, 3, 4, 9}
 
     assert ds["Temperature"].attrs["ancillary_variables"] == "Temperature_flag"
@@ -385,9 +391,7 @@ def test_depth_of_recognizes_bracket_and_pressure():
     assert source == "sea_water_pressure"
     assert approximate is True
 
-    both = pd.DataFrame(
-        {"Depth[m]": np.full(3, 28.0), "PRES[dbar]": np.full(3, 28.2)}
-    )
+    both = pd.DataFrame({"Depth[m]": np.full(3, 28.0), "PRES[dbar]": np.full(3, 28.2)})
     depth, source, _ = tabular.depth_of(both, {})
     assert source == "depth"
     assert depth == pytest.approx(28.0)
@@ -780,27 +784,48 @@ def timeseriesprofile_frame() -> pd.DataFrame:
             # NaTs whatever does not match), which has nothing to do with the
             # builder this fixture is testing.
             "time": [
-                "2024-01-01T00:00:00", "2024-01-01T00:00:00",
-                "2024-01-01T00:00:00", "2024-01-01T00:00:00",  # dup pair
+                "2024-01-01T00:00:00",
+                "2024-01-01T00:00:00",
+                "2024-01-01T00:00:00",
+                "2024-01-01T00:00:00",  # dup pair
                 "2024-02-01T00:00:00",
-                "2024-03-01T00:00:00", "2024-03-01T00:00:00",
-                "2024-03-01T00:00:00", "2024-03-01T00:00:00",
-                "2024-04-01T00:00:00", "2024-04-01T00:00:00",
+                "2024-03-01T00:00:00",
+                "2024-03-01T00:00:00",
+                "2024-03-01T00:00:00",
+                "2024-03-01T00:00:00",
+                "2024-04-01T00:00:00",
+                "2024-04-01T00:00:00",
                 "2024-04-01T01:00:00",
             ],
             "depth (m)": [1, 10, 30, 1, 5, 2, 15, 31, 35, 1, 10, 30],
             "lon": [
-                -21.987, -21.988, -21.986, -21.987,
+                -21.987,
+                -21.988,
+                -21.986,
+                -21.987,
                 -21.9895,
-                -21.9877, -21.987, -21.986, -21.988,
-                -21.9865, -21.9865, -21.984,
+                -21.9877,
+                -21.987,
+                -21.986,
+                -21.988,
+                -21.9865,
+                -21.9865,
+                -21.984,
             ],
             "lat": [64.2638] * 12,
             "Temperature (degC)": [
-                8.1, 7.9, 7.5, 999.0,
+                8.1,
+                7.9,
+                7.5,
+                999.0,
                 8.3,
-                6.0, 5.9, 5.8, 5.5,
-                7.2, 7.0, 6.8,
+                6.0,
+                5.9,
+                5.8,
+                5.5,
+                7.2,
+                7.0,
+                6.8,
             ],
             "Temperature_flag": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
         }
@@ -850,7 +875,9 @@ def test_timeseriesprofile_position_wobble_is_median_not_trajectory():
         ds = tabular.to_dataset(timeseriesprofile_frame(), TSP_META)
     assert not any("rather than a fixed station" in str(w.message) for w in record)
     assert ds["lon"].shape == () and ds["lat"].shape == ()
-    assert float(ds["lon"]) == pytest.approx(np.median(timeseriesprofile_frame()["lon"]))
+    assert float(ds["lon"]) == pytest.approx(
+        np.median(timeseriesprofile_frame()["lon"])
+    )
 
 
 def test_timeseriesprofile_two_start_times_become_two_time_entries():
@@ -898,7 +925,9 @@ def test_probe_infers_timeseriesprofile_despite_sub_tolerance_position_noise():
     from ocean_metrics import build
 
     frame = timeseriesprofile_frame()
-    tiny_jitter = np.array([1e-6, -1e-6, 1e-6, -1e-6, 0.0, 1e-6, -1e-6, 1e-6, 0.0, 1e-6, -1e-6, 1e-6])
+    tiny_jitter = np.array(
+        [1e-6, -1e-6, 1e-6, -1e-6, 0.0, 1e-6, -1e-6, 1e-6, 0.0, 1e-6, -1e-6, 1e-6]
+    )
     frame["lon"] = -21.987 + tiny_jitter
     frame["lat"] = 64.2638 + tiny_jitter
 

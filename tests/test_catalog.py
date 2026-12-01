@@ -898,9 +898,7 @@ def test_roms_source_is_findable_by_its_derived_geographic_velocity(
     .derived_geographic_velocities) keeps a ROMS source findable by the variable
     its own standardize() actually produces.
     """
-    assert roms_velocity_catalog.find(variable="eastward_sea_water_velocity") == [
-        "his"
-    ]
+    assert roms_velocity_catalog.find(variable="eastward_sea_water_velocity") == ["his"]
 
 
 def test_the_augmentation_is_roms_only(roms_velocity_catalog):
@@ -984,9 +982,7 @@ def mld_definitions(monkeypatch):
     )
 
 
-@pytest.mark.parametrize(
-    "spelling", ["mld", "MLD", "mixed_layer_depth", MLD_GENERIC]
-)
+@pytest.mark.parametrize("spelling", ["mld", "MLD", "mixed_layer_depth", MLD_GENERIC])
 def test_a_broad_name_finds_every_definition_of_it(mld_definitions, spelling):
     """Asking for mixed layer depth finds every source holding *any* mixed layer depth.
 
@@ -1252,7 +1248,7 @@ def test_match_report_unknown_name_raises_like_describe(match_report_sources):
 
 
 def test_describe_catalog_includes_a_vocabulary_section(isolated_catalogs):
-    """"foo" declares sea_water_temperature -- a plain alias of "temperature"."""
+    """Entry "foo" declares sea_water_temperature -- a plain alias of "temperature"."""
     text = catalog.describe("example")  # the catalog's name (file stem), not its title
     assert "vocabulary:" in text
     assert "temperature" in text
@@ -1514,7 +1510,11 @@ def test_overlap_true_on_both_axes(monkeypatch):
 
 def test_overlap_false_reports_the_offending_axis(monkeypatch):
     """The Anvil case: a station's own record predates the model's declared run."""
-    far_future = {**GULF, "time_coverage_start": "2099-01-01", "time_coverage_end": "2099-02-01"}
+    far_future = {
+        **GULF,
+        "time_coverage_start": "2099-01-01",
+        "time_coverage_end": "2099-02-01",
+    }
     cat = _fake_index(monkeypatch, {"a": ("C", GULF), "b": ("C", far_future)})
     ov = cat.overlap("a", "b")
     assert (ov.space, ov.time) == (True, False)
@@ -1561,7 +1561,11 @@ def test_overlap_handles_an_antimeridian_straddling_domain(monkeypatch):
     }
     cat = _fake_index(
         monkeypatch,
-        {"straddling": ("C", straddling), "inside": ("C", inside), "outside": ("C", outside)},
+        {
+            "straddling": ("C", straddling),
+            "inside": ("C", inside),
+            "outside": ("C", outside),
+        },
     )
     assert cat.overlap("straddling", "inside").space is True
     assert cat.overlap("straddling", "outside").space is False

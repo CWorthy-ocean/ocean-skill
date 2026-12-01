@@ -63,16 +63,32 @@ TIMES = pd.date_range("2024-01-01", periods=4, freq="D")
 
 def _two_station_set() -> ComparisonSet:
     """2 stations (HV1, HV5) x 2 variables (temperature, salinity), same time axis."""
-    hv1_temp = _series_pair(TIMES, [10, 11, 12, 13], [10.5, 11.2, 12.1, 13.4], lon=-150.0, lat=20.0)
-    hv5_temp = _series_pair(TIMES, [14, 15, 16, 17], [14.4, 15.3, 16.2, 17.1], lon=-152.0, lat=22.0)
-    hv1_salt = _series_pair(TIMES, [34, 34.1, 34.2, 34.3], [34.1, 34.2, 34.3, 34.4], lon=-150.0, lat=20.0)
-    hv5_salt = _series_pair(TIMES, [35, 35.1, 35.2, 35.3], [35.2, 35.3, 35.4, 35.5], lon=-152.0, lat=22.0)
+    hv1_temp = _series_pair(
+        TIMES, [10, 11, 12, 13], [10.5, 11.2, 12.1, 13.4], lon=-150.0, lat=20.0
+    )
+    hv5_temp = _series_pair(
+        TIMES, [14, 15, 16, 17], [14.4, 15.3, 16.2, 17.1], lon=-152.0, lat=22.0
+    )
+    hv1_salt = _series_pair(
+        TIMES, [34, 34.1, 34.2, 34.3], [34.1, 34.2, 34.3, 34.4], lon=-150.0, lat=20.0
+    )
+    hv5_salt = _series_pair(
+        TIMES, [35, 35.1, 35.2, 35.3], [35.2, 35.3, 35.4, 35.5], lon=-152.0, lat=22.0
+    )
     return ComparisonSet(
         [
-            _station_comparison(reference="HV1", test="his", variable=TEMPERATURE, aligned=hv1_temp),
-            _station_comparison(reference="HV5", test="his", variable=TEMPERATURE, aligned=hv5_temp),
-            _station_comparison(reference="HV1", test="his", variable=SALINITY, aligned=hv1_salt),
-            _station_comparison(reference="HV5", test="his", variable=SALINITY, aligned=hv5_salt),
+            _station_comparison(
+                reference="HV1", test="his", variable=TEMPERATURE, aligned=hv1_temp
+            ),
+            _station_comparison(
+                reference="HV5", test="his", variable=TEMPERATURE, aligned=hv5_temp
+            ),
+            _station_comparison(
+                reference="HV1", test="his", variable=SALINITY, aligned=hv1_salt
+            ),
+            _station_comparison(
+                reference="HV5", test="his", variable=SALINITY, aligned=hv5_salt
+            ),
         ]
     )
 
@@ -91,7 +107,7 @@ def test_average_by_variable_groups_stations_into_one_series_each():
 
 
 def test_average_keeps_test_and_reference_separate():
-    """test averages only with test, reference only with reference -- never mixed."""
+    """Test averages only with test, reference only with reference -- never mixed."""
     pooled = _two_station_set()
     averaged = pooled.average(by="variable")
 
@@ -155,8 +171,12 @@ def test_average_unions_mismatched_time_axes_with_skipna():
     hv5 = _series_pair(extra, [20, 21, 22, 23], [20, 21, 22, 23], lon=-152.0, lat=22.0)
     pooled = ComparisonSet(
         [
-            _station_comparison(reference="HV1", test="his", variable=TEMPERATURE, aligned=hv1),
-            _station_comparison(reference="HV5", test="his", variable=TEMPERATURE, aligned=hv5),
+            _station_comparison(
+                reference="HV1", test="his", variable=TEMPERATURE, aligned=hv1
+            ),
+            _station_comparison(
+                reference="HV5", test="his", variable=TEMPERATURE, aligned=hv5
+            ),
         ]
     )
     averaged = pooled.average(by="variable")
@@ -164,7 +184,8 @@ def test_average_unions_mismatched_time_axes_with_skipna():
 
     # First 3 days: mean of both stations' reference values.
     np.testing.assert_allclose(
-        temp.aligned["reference"].sel(time=common).values, [(10 + 20) / 2, (11 + 21) / 2, (12 + 22) / 2]
+        temp.aligned["reference"].sel(time=common).values,
+        [(10 + 20) / 2, (11 + 21) / 2, (12 + 22) / 2],
     )
     # The extra day: only HV5 has a value, so skipna gives HV5's own value.
     assert temp.aligned["reference"].sel(time=extra[-1]).item() == pytest.approx(23)
@@ -178,8 +199,12 @@ def test_average_pools_members_that_spell_the_time_axis_differently():
     ).rename({"time": "TIME"})
     pooled = ComparisonSet(
         [
-            _station_comparison(reference="HV1", test="his", variable=TEMPERATURE, aligned=bottle),
-            _station_comparison(reference="HVSV1", test="his", variable=TEMPERATURE, aligned=mooring),
+            _station_comparison(
+                reference="HV1", test="his", variable=TEMPERATURE, aligned=bottle
+            ),
+            _station_comparison(
+                reference="HVSV1", test="his", variable=TEMPERATURE, aligned=mooring
+            ),
         ]
     )
     ref = pooled.average(by="variable").comparisons[0].aligned["reference"]
@@ -194,7 +219,8 @@ def test_average_pools_profiles_whose_axes_differ_in_name_and_order():
 
     def profile(tname, zname, values, lon):
         da = xr.DataArray(
-            np.asarray(values, float), dims=("time", "depth"),
+            np.asarray(values, float),
+            dims=("time", "depth"),
             coords={"time": times, "depth": depths},
         ).assign_coords(lon=lon, lat=20.0)
         ds = xr.Dataset({"test": da, "reference": da, "difference": da * 0})
@@ -204,8 +230,12 @@ def test_average_pools_profiles_whose_axes_differ_in_name_and_order():
     b = profile("TIME", "DEPTH", [[5, 6], [7, 8]], -151.0).transpose("DEPTH", "TIME")
     pooled = ComparisonSet(
         [
-            _station_comparison(reference="A", test="his", variable=TEMPERATURE, aligned=a),
-            _station_comparison(reference="B", test="his", variable=TEMPERATURE, aligned=b),
+            _station_comparison(
+                reference="A", test="his", variable=TEMPERATURE, aligned=a
+            ),
+            _station_comparison(
+                reference="B", test="his", variable=TEMPERATURE, aligned=b
+            ),
         ]
     )
     ref = pooled.average(by="variable").comparisons[0].aligned["reference"]
@@ -218,7 +248,8 @@ def test_average_pools_members_whose_position_coords_differ_in_name():
     """A mooring labelling its position ``LONGITUDE``/``LATITUDE`` pools with bottles
     that say ``lon``/``lat``; the composite position is the members' mean. (Two
     bottles: xr.concat only refuses once two or more, but not all, members carry
-    ``lat``.)"""
+    ``lat``).
+    """
     hv1 = _series_pair(TIMES, [10, 11, 12, 13], [10, 11, 12, 13], lon=-150.0, lat=20.0)
     hv5 = _series_pair(TIMES, [13, 14, 15, 16], [13, 14, 15, 16], lon=-151.0, lat=21.0)
     mooring = _series_pair(
@@ -226,9 +257,15 @@ def test_average_pools_members_whose_position_coords_differ_in_name():
     ).rename({"lon": "LONGITUDE", "lat": "LATITUDE"})
     pooled = ComparisonSet(
         [
-            _station_comparison(reference="HV1", test="his", variable=TEMPERATURE, aligned=hv1),
-            _station_comparison(reference="HV5", test="his", variable=TEMPERATURE, aligned=hv5),
-            _station_comparison(reference="HVSV1", test="his", variable=TEMPERATURE, aligned=mooring),
+            _station_comparison(
+                reference="HV1", test="his", variable=TEMPERATURE, aligned=hv1
+            ),
+            _station_comparison(
+                reference="HV5", test="his", variable=TEMPERATURE, aligned=hv5
+            ),
+            _station_comparison(
+                reference="HVSV1", test="his", variable=TEMPERATURE, aligned=mooring
+            ),
         ]
     )
     ref = pooled.average(by="variable").comparisons[0].aligned["reference"]
@@ -240,18 +277,28 @@ def test_average_pools_members_whose_position_coords_differ_in_name():
 
 def test_average_refuses_to_pool_a_series_with_a_profile():
     """xr.concat would copy the series' value to every depth of the profile."""
-    series = _series_pair(TIMES, [10, 11, 12, 13], [10, 11, 12, 13], lon=-150.0, lat=20.0)
+    series = _series_pair(
+        TIMES, [10, 11, 12, 13], [10, 11, 12, 13], lon=-150.0, lat=20.0
+    )
     da = xr.DataArray(
-        np.ones((4, 2)), dims=("time", "depth"), coords={"time": TIMES, "depth": [0.0, 10.0]}
+        np.ones((4, 2)),
+        dims=("time", "depth"),
+        coords={"time": TIMES, "depth": [0.0, 10.0]},
     ).assign_coords(lon=-151.0, lat=21.0)
     profile = xr.Dataset({"test": da, "reference": da, "difference": da * 0})
     pooled = ComparisonSet(
         [
-            _station_comparison(reference="HV1", test="his", variable=TEMPERATURE, aligned=series),
-            _station_comparison(reference="CTD", test="his", variable=TEMPERATURE, aligned=profile),
+            _station_comparison(
+                reference="HV1", test="his", variable=TEMPERATURE, aligned=series
+            ),
+            _station_comparison(
+                reference="CTD", test="his", variable=TEMPERATURE, aligned=profile
+            ),
         ]
     )
-    with pytest.raises(ValueError, match=r"different dimensions.*\(time\).*\(depth, time\)"):
+    with pytest.raises(
+        ValueError, match=r"different dimensions.*\(time\).*\(depth, time\)"
+    ):
         pooled.average(by="variable")
 
 
@@ -259,14 +306,19 @@ def test_average_refuses_to_pool_a_series_with_a_profile():
 
 
 def test_average_of_a_single_member_group_is_a_no_op():
-    hv1_temp = _series_pair(TIMES, [10, 11, 12, 13], [10.5, 11.2, 12.1, 13.4], lon=-150.0, lat=20.0)
-    c = _station_comparison(reference="HV1", test="his", variable=TEMPERATURE, aligned=hv1_temp)
+    hv1_temp = _series_pair(
+        TIMES, [10, 11, 12, 13], [10.5, 11.2, 12.1, 13.4], lon=-150.0, lat=20.0
+    )
+    c = _station_comparison(
+        reference="HV1", test="his", variable=TEMPERATURE, aligned=hv1_temp
+    )
     pooled = ComparisonSet([c])
     averaged = pooled.average(by="variable")
 
     assert len(averaged) == 1
     np.testing.assert_allclose(
-        averaged.comparisons[0].aligned["reference"].values, c.aligned["reference"].values
+        averaged.comparisons[0].aligned["reference"].values,
+        c.aligned["reference"].values,
     )
     assert averaged.comparisons[0].reference_name == "HV1"
 
@@ -333,15 +385,22 @@ def test_average_rejects_an_unknown_grouping_dimension():
 
 
 def test_average_warns_when_a_group_spans_multiple_test_sources():
-    hv1_temp = _series_pair(TIMES, [10, 11, 12, 13], [10.5, 11.2, 12.1, 13.4], lon=-150.0, lat=20.0)
+    hv1_temp = _series_pair(
+        TIMES, [10, 11, 12, 13], [10.5, 11.2, 12.1, 13.4], lon=-150.0, lat=20.0
+    )
     hv1_temp_other_model = _series_pair(
         TIMES, [10, 11, 12, 13], [9.5, 10.2, 11.1, 12.4], lon=-150.0, lat=20.0
     )
     pooled = ComparisonSet(
         [
-            _station_comparison(reference="HV1", test="his_a", variable=TEMPERATURE, aligned=hv1_temp),
             _station_comparison(
-                reference="HV1", test="his_b", variable=TEMPERATURE, aligned=hv1_temp_other_model
+                reference="HV1", test="his_a", variable=TEMPERATURE, aligned=hv1_temp
+            ),
+            _station_comparison(
+                reference="HV1",
+                test="his_b",
+                variable=TEMPERATURE,
+                aligned=hv1_temp_other_model,
             ),
         ]
     )
@@ -351,15 +410,22 @@ def test_average_warns_when_a_group_spans_multiple_test_sources():
 
 
 def test_average_by_variable_and_test_keeps_models_distinct():
-    hv1_temp = _series_pair(TIMES, [10, 11, 12, 13], [10.5, 11.2, 12.1, 13.4], lon=-150.0, lat=20.0)
+    hv1_temp = _series_pair(
+        TIMES, [10, 11, 12, 13], [10.5, 11.2, 12.1, 13.4], lon=-150.0, lat=20.0
+    )
     hv1_temp_other_model = _series_pair(
         TIMES, [10, 11, 12, 13], [9.5, 10.2, 11.1, 12.4], lon=-150.0, lat=20.0
     )
     pooled = ComparisonSet(
         [
-            _station_comparison(reference="HV1", test="his_a", variable=TEMPERATURE, aligned=hv1_temp),
             _station_comparison(
-                reference="HV1", test="his_b", variable=TEMPERATURE, aligned=hv1_temp_other_model
+                reference="HV1", test="his_a", variable=TEMPERATURE, aligned=hv1_temp
+            ),
+            _station_comparison(
+                reference="HV1",
+                test="his_b",
+                variable=TEMPERATURE,
+                aligned=hv1_temp_other_model,
             ),
         ]
     )
@@ -380,7 +446,9 @@ LON = np.linspace(-90, -80, 6)
 def _grid_pair(offset: float, seed: int) -> xr.Dataset:
     rng = np.random.default_rng(seed)
     reference = xr.DataArray(
-        20 + rng.normal(0, 1, (5, 6)), dims=("lat", "lon"), coords={"lat": LAT, "lon": LON}
+        20 + rng.normal(0, 1, (5, 6)),
+        dims=("lat", "lon"),
+        coords={"lat": LAT, "lon": LON},
     )
     test = reference + offset
     return xr.Dataset(
@@ -397,8 +465,12 @@ def test_average_of_gridded_comparisons_on_the_same_grid():
     b = _grid_pair(2.0, 1)
     pooled = ComparisonSet(
         [
-            _station_comparison(reference="obsA", test="his", variable=TEMPERATURE, aligned=a),
-            _station_comparison(reference="obsB", test="his", variable=TEMPERATURE, aligned=b),
+            _station_comparison(
+                reference="obsA", test="his", variable=TEMPERATURE, aligned=a
+            ),
+            _station_comparison(
+                reference="obsB", test="his", variable=TEMPERATURE, aligned=b
+            ),
         ]
     )
     averaged = pooled.average(by="variable")

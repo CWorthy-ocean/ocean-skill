@@ -25,7 +25,6 @@ import xarray as xr
 from ocean_metrics import comparison
 from ocean_metrics.comparison import (
     _is_profile_reference,
-    _profile_depth_plan,
     _profile_reference_depths,
 )
 
@@ -80,9 +79,7 @@ def stubbed_profile_fan():
 
 
 def test_no_depths_uses_the_reference_profiles_own_levels(stubbed_profile_fan):
-    comparison.compare(
-        reference="ctd_profile", test="his", variables=[TEMPERATURE]
-    )
+    comparison.compare(reference="ctd_profile", test="his", variables=[TEMPERATURE])
     assert len(stubbed_profile_fan) == 1
     ref, over, select, _ = stubbed_profile_fan[0]
     assert over == "Z"
@@ -92,15 +89,14 @@ def test_no_depths_uses_the_reference_profiles_own_levels(stubbed_profile_fan):
 
 def test_it_is_one_comparison_not_a_per_depth_fan(stubbed_profile_fan):
     """The reference has five levels; a naive fan would make five comparisons."""
-    comparison.compare(
-        reference="ctd_profile", test="his", variables=[TEMPERATURE]
-    )
+    comparison.compare(reference="ctd_profile", test="his", variables=[TEMPERATURE])
     assert len(stubbed_profile_fan) == 1
 
 
 def test_explicit_depths_become_the_one_profile_axis_not_a_fan(stubbed_profile_fan):
     """depths=[...] against a profile is the profile's y-axis, one comparison --
-    not compare()'s ordinary one-map-per-depth fan (which collapses the axis)."""
+    not compare()'s ordinary one-map-per-depth fan (which collapses the axis).
+    """
     comparison.compare(
         reference="ctd_profile",
         test="his",
@@ -114,7 +110,8 @@ def test_explicit_depths_become_the_one_profile_axis_not_a_fan(stubbed_profile_f
 
 def test_explicit_select_depth_list_is_left_untouched(stubbed_profile_fan):
     """An explicit select={"depth": [...]} already yields one whole-list comparison
-    (the pre-existing working path) and must not be replaced by the reference's."""
+    (the pre-existing working path) and must not be replaced by the reference's.
+    """
     comparison.compare(
         reference="ctd_profile",
         test="his",
@@ -128,9 +125,7 @@ def test_explicit_select_depth_list_is_left_untouched(stubbed_profile_fan):
 
 def test_a_gridded_reference_still_gets_the_surface_default(stubbed_profile_fan):
     """The profile branch must not touch an ordinary gridded map comparison."""
-    comparison.compare(
-        reference="gridded_ref", test="his", variables=[TEMPERATURE]
-    )
+    comparison.compare(reference="gridded_ref", test="his", variables=[TEMPERATURE])
     assert len(stubbed_profile_fan) == 1
     _, over, select, _ = stubbed_profile_fan[0]
     assert over is None
@@ -142,7 +137,8 @@ def test_a_gridded_reference_still_gets_the_surface_default(stubbed_profile_fan)
 
 def test_reference_depths_are_read_deduped_and_sorted():
     """A profile logged with duplicate depths (the '60 duplicate depths' case) still
-    yields each level once, ascending."""
+    yields each level once, ascending.
+    """
     src = _profile_source(depths=[50.0, 5.0, 25.0, 25.0, 5.0])
     meta = {"axes": {"Z": "DEPTH"}}
     with (

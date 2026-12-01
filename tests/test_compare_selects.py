@@ -166,7 +166,9 @@ INDEX = pd.date_range("2010-01-05", periods=10, freq="7D")
 
 @pytest.fixture
 def _stub_time_index(monkeypatch):
-    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: INDEX
+    )
 
 
 def _suite(**compare_kwargs):

@@ -171,9 +171,13 @@ def test_display_time_reads_the_test_side_of_a_pair_spec():
 
 def test_selected_time_reads_a_scalar_season_first():
     """A season fan's distinguishing identity, even alongside a time window that
-    only narrows which years feed the climatology."""
+    only narrows which years feed the climatology.
+    """
     assert _selected_time({"season": "JJA"}) == "JJA"
-    assert _selected_time({"season": "JJA", "time": {"min": "2010", "max": "2012"}}) == "JJA"
+    assert (
+        _selected_time({"season": "JJA", "time": {"min": "2010", "max": "2012"}})
+        == "JJA"
+    )
 
 
 # -- _fanned_time_select: strip-then-write-back, like _fanned_select -------------
@@ -245,7 +249,8 @@ def test_fanned_season_select_writes_both_sides_of_a_pair_spec():
 def test_fanned_season_select_keeps_a_time_window():
     """Unlike the bins form's strip-then-replace, a season select narrows an axis
     the aggregate creates -- an existing time entry (which years feed the
-    climatology) is orthogonal to it and survives untouched."""
+    climatology) is orthogonal to it and survives untouched.
+    """
     sel = {"time": {"min": "2010", "max": "2012"}}
     assert _fanned_season_select(sel, "JJA") == {
         "time": {"min": "2010", "max": "2012"},
@@ -267,7 +272,8 @@ def test_merged_season_aggregate_narrows_to_one_season_per_comparison():
 def test_merged_season_aggregate_keeps_groupby_unlike_the_bins_form():
     """The bins form drops 'resample' because select already isolates the bin;
     a season select narrows an axis the aggregate itself has to create, so
-    'groupby' has to survive for that axis to exist at all."""
+    'groupby' has to survive for that axis to exist at all.
+    """
     entry = {"groupby": "season", "reduce": "mean", "seasons": ["DJF"]}
     reduction = _merged_season_aggregate(None, entry, "DJF")["time"]
     assert reduction["groupby"] == "season"
@@ -277,8 +283,13 @@ def test_merged_season_aggregate_folds_into_both_sides_of_a_pair_spec():
     entry = {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}
     pair = {"test": {"Z": "mean"}, "reference": None}
     assert _merged_season_aggregate(pair, entry, "JJA") == {
-        "test": {"Z": "mean", "time": {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}},
-        "reference": {"time": {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}},
+        "test": {
+            "Z": "mean",
+            "time": {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]},
+        },
+        "reference": {
+            "time": {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}
+        },
     }
 
 
@@ -301,18 +312,14 @@ def daily_dataset():
 
 
 def test_monthly_bins_cover_each_month_present(monkeypatch, daily_dataset):
-    monkeypatch.setattr(
-        "ocean_metrics.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     bins = _time_bins("fake", "1MS", None)
     starts = [str(s)[:7] for s, _ in bins]
     assert starts == ["2010-01", "2010-02", "2010-03"]
 
 
 def test_a_window_narrows_which_bins_are_returned(monkeypatch, daily_dataset):
-    monkeypatch.setattr(
-        "ocean_metrics.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     bins = _time_bins("fake", "1MS", "2010-02")
     assert [str(s)[:7] for s, _ in bins] == ["2010-02"]
 
@@ -330,17 +337,13 @@ def test_a_window_of_one_exact_timestamp_is_one_bin_not_no_data(monkeypatch):
 
 
 def test_a_period_window_matching_nothing_raises_valueerror(monkeypatch, daily_dataset):
-    monkeypatch.setattr(
-        "ocean_metrics.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     with pytest.raises(ValueError, match="matched no data"):
         _time_bins("fake", "1MS", "2099-01")
 
 
 def test_a_slice_window_matching_nothing_raises_valueerror(monkeypatch, daily_dataset):
-    monkeypatch.setattr(
-        "ocean_metrics.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     with pytest.raises(ValueError, match="matched no data"):
         _time_bins("fake", "1MS", {"min": "2099-01-01", "max": "2099-06-01"})
 
@@ -399,9 +402,7 @@ def test_sparse_snapshots_keep_only_the_bins_with_data(monkeypatch, use_cftime):
 def test_time_select_value_uses_a_partial_date_for_whole_calendar_units(
     monkeypatch, daily_dataset
 ):
-    monkeypatch.setattr(
-        "ocean_metrics.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     (start, last), *_ = _time_bins("fake", "1MS", None)
     assert _time_select_value(start, last, "1MS") == "2010-01"
 
@@ -409,9 +410,7 @@ def test_time_select_value_uses_a_partial_date_for_whole_calendar_units(
 def test_time_select_value_falls_back_to_a_window_for_other_frequencies(
     monkeypatch, daily_dataset
 ):
-    monkeypatch.setattr(
-        "ocean_metrics.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     (start, last), *_ = _time_bins("fake", "3MS", None)
     value = _time_select_value(start, last, "3MS")
     assert isinstance(value, dict) and {"min", "max"} <= set(value)
@@ -569,7 +568,11 @@ def test_custom_seasons_fan_in_given_order(stubbed_fan):
         reference=["obs"],
         test=["model"],
         variables=["temperature"],
-        times={"groupby": "season", "seasons": ["JFMA", "MJJA", "SOND"], "reduce": "mean"},
+        times={
+            "groupby": "season",
+            "seasons": ["JFMA", "MJJA", "SOND"],
+            "reduce": "mean",
+        },
     )
     assert [label for _, _, label in stubbed_fan] == ["JFMA", "MJJA", "SOND"]
 
@@ -640,7 +643,8 @@ def test_seasons_fan_and_over_time_conflict():
 
 def test_a_dataless_season_is_skipped_not_fatal():
     """One season's aggregate raises KeyError (operators' all-missing case); the
-    others still form, matching a missing-variable/missing-bin skip."""
+    others still form, matching a missing-variable/missing-bin skip.
+    """
     from ocean_metrics.comparison import select_for
 
     formed = []
@@ -703,7 +707,9 @@ def test_a_bare_seasons_dict_is_the_season_mask_form():
 
 
 def test_season_mask_form_is_distinct_from_the_averaging_seasons_form():
-    kind, _ = _normalize_times({"groupby": "season", "reduce": "mean", "seasons": ["JJA"]})
+    kind, _ = _normalize_times(
+        {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}
+    )
     assert kind == "seasons"
 
 
@@ -750,7 +756,9 @@ def test_mask_labels_read_the_season_or_months_and_the_window():
         == "MAM 2024-01-01–2024-12-31"
     )
     assert _display_time({"time": {"season": "JJA"}}) == "JJA"
-    assert _display_time({"test": {"time": {"season": "JJA"}}, "reference": {}}) == "JJA"
+    assert (
+        _display_time({"test": {"time": {"season": "JJA"}}, "reference": {}}) == "JJA"
+    )
     # a bare window is unchanged: still a dict, as before
     assert _display_time({"time": {"min": "2020", "max": "2021"}}) == {
         "min": "2020",
@@ -841,11 +849,15 @@ def test_mask_fan_drops_another_time_entry_with_a_warning(stubbed_fan):
 
 def test_mask_fan_is_stable_across_spellings_of_the_season_names(stubbed_fan):
     comparison.compare(
-        reference=["obs"], test=["model"], variables=["temperature"],
+        reference=["obs"],
+        test=["model"],
+        variables=["temperature"],
         times={"seasons": ["mam", "jja"]},
     )
     comparison.compare(
-        reference=["obs"], test=["model"], variables=["temperature"],
+        reference=["obs"],
+        test=["model"],
+        variables=["temperature"],
         times={"seasons": ["MAM", "JJA"]},
     )
     assert [s for s, _, _ in stubbed_fan[:2]] == [s for s, _, _ in stubbed_fan[2:]]
@@ -862,10 +874,14 @@ def test_mask_fan_and_over_time_conflict():
         )
 
 
-def test_an_invalid_season_in_compare_raises_before_any_comparison_is_built(stubbed_fan):
+def test_an_invalid_season_in_compare_raises_before_any_comparison_is_built(
+    stubbed_fan,
+):
     with pytest.raises(ValueError, match="XYZ"):
         comparison.compare(
-            reference=["obs"], test=["model"], variables=["temperature"],
+            reference=["obs"],
+            test=["model"],
+            variables=["temperature"],
             times={"seasons": ["MAM", "XYZ"]},
         )
     assert stubbed_fan == []

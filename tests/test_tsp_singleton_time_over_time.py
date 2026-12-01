@@ -65,14 +65,19 @@ def _singleton_tsp_dataset() -> xr.Dataset:
 @pytest.mark.parametrize("over", [None, "Z"])
 def test_prepare_still_squeezes_when_time_is_not_the_scored_axis(over):
     """Unchanged behavior: over=None/"Z" still collapses the singleton time
-    dimension to a scalar coordinate, exactly as before this fix."""
+    dimension to a scalar coordinate, exactly as before this fix.
+    """
     from ocean_metrics.comparison import _prepare
 
     meta = {"featureType": "timeSeriesProfile", "standard_names": {"TEMP": TEMPERATURE}}
     with pytest.warns(UserWarning):
         da, _ = _prepare(
-            _singleton_tsp_dataset(), meta, TEMPERATURE,
-            {"depth": {"min": 0, "max": 5}}, {"Z": "mean"}, over=over,
+            _singleton_tsp_dataset(),
+            meta,
+            TEMPERATURE,
+            {"depth": {"min": 0, "max": 5}},
+            {"Z": "mean"},
+            over=over,
         )
     assert "time" not in da.dims
     assert "time" in da.coords, "the stamp itself is kept, just not as a dimension"
@@ -82,7 +87,8 @@ def test_prepare_still_squeezes_when_time_is_not_the_scored_axis(over):
 def test_prepare_keeps_time_standing_when_it_is_the_scored_axis(over_name):
     """The fix: over="time" (or the TIME_DEPTH_OVER sentinel, which also keeps
     time standing) leaves the singleton time dimension in place -- one point
-    to score, not zero dimensions."""
+    to score, not zero dimensions.
+    """
     from ocean_metrics.align import TIME_DEPTH_OVER
     from ocean_metrics.comparison import _prepare
 
@@ -90,8 +96,12 @@ def test_prepare_keeps_time_standing_when_it_is_the_scored_axis(over_name):
     meta = {"featureType": "timeSeriesProfile", "standard_names": {"TEMP": TEMPERATURE}}
     with pytest.warns(UserWarning):
         da, _ = _prepare(
-            _singleton_tsp_dataset(), meta, TEMPERATURE,
-            {"depth": {"min": 0, "max": 5}}, {"Z": "mean"}, over=over,
+            _singleton_tsp_dataset(),
+            meta,
+            TEMPERATURE,
+            {"depth": {"min": 0, "max": 5}},
+            {"Z": "mean"},
+            over=over,
         )
     assert da.sizes["time"] == 1
 
@@ -103,7 +113,8 @@ def _hv2_one_visit_frame() -> pd.DataFrame:
     """A repeat-visit station's read that happens to carry exactly one visit --
     the shape _prepare's squeeze fires on (featureType=timeSeriesProfile, time
     dim size 1), reached here directly rather than via some other narrowing
-    chain, to isolate this bug from any other fix."""
+    chain, to isolate this bug from any other fix.
+    """
     rows = [
         ("2024-04-10", 1, -158.0, 22.75, 12.0),
         ("2024-04-10", 4, -158.0, 22.75, 11.5),
@@ -121,9 +132,11 @@ def _his_grid() -> xr.Dataset:
     base = 12.0 - 0.1 * depth
     values = base[None, :, None, None] + np.zeros((5, 1, lat.size, lon.size))
     da = xr.DataArray(
-        values, dims=("time", "depth", "lat", "lon"),
+        values,
+        dims=("time", "depth", "lat", "lon"),
         coords={"time": time, "depth": depth, "lat": lat, "lon": lon},
-        name=TEMPERATURE, attrs={"units": "degC"},
+        name=TEMPERATURE,
+        attrs={"units": "degC"},
     )
     return da.to_dataset()
 
@@ -140,13 +153,17 @@ def one_visit_station_and_his(monkeypatch):
             "featureType_source": "declared",
             "datasetID": "ctd_station_HV2",
             "standard_names": {"Temperature (degC)": TEMPERATURE},
-            "geospatial_lon_min": -158.0, "geospatial_lon_max": -158.0,
-            "geospatial_lat_min": 22.75, "geospatial_lat_max": 22.75,
+            "geospatial_lon_min": -158.0,
+            "geospatial_lon_max": -158.0,
+            "geospatial_lat_min": 22.75,
+            "geospatial_lat_max": 22.75,
         },
         "his": {
             "standard_names": {TEMPERATURE: TEMPERATURE},
-            "geospatial_lon_min": -158.05, "geospatial_lon_max": -157.95,
-            "geospatial_lat_min": 22.7, "geospatial_lat_max": 22.8,
+            "geospatial_lon_min": -158.05,
+            "geospatial_lon_max": -157.95,
+            "geospatial_lat_min": 22.7,
+            "geospatial_lat_max": 22.8,
         },
     }
     monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
@@ -161,8 +178,12 @@ def test_a_single_surviving_cast_scores_instead_of_crashing(one_visit_station_an
     from ocean_metrics.comparison import Comparison
 
     c = Comparison(
-        reference="ctd_station_HV2", test="his", variable=TEMPERATURE,
-        select={"depth": {"min": 0, "max": 5}}, aggregate={"Z": "mean"}, cache=False,
+        reference="ctd_station_HV2",
+        test="his",
+        variable=TEMPERATURE,
+        select={"depth": {"min": 0, "max": 5}},
+        aggregate={"Z": "mean"},
+        cache=False,
     )
     assert c.over == "time"
 
@@ -177,8 +198,12 @@ def test_compare_does_not_abort_the_whole_batch(one_visit_station_and_his, capsy
 
     with pytest.warns(UserWarning):
         out = comparison.compare(
-            reference="ctd_station_HV2", test="his", variables=[TEMPERATURE],
-            depths=[{"min": 0, "max": 5}], aggregate={"Z": "mean"}, cache=False,
+            reference="ctd_station_HV2",
+            test="his",
+            variables=[TEMPERATURE],
+            depths=[{"min": 0, "max": 5}],
+            aggregate={"Z": "mean"},
+            cache=False,
         )
     assert len(out) == 1
     assert "0 skipped" in capsys.readouterr().out

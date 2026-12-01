@@ -54,8 +54,11 @@ def _comparison(subtract_mean=False, *, aligned=None) -> Comparison:
     """
     with pytest.warns(UserWarning, match="resolved to standard_name"):
         c = Comparison(
-            reference="glodap", test="some_model", variable="temperature",
-            cache=False, subtract_mean=subtract_mean,
+            reference="glodap",
+            test="some_model",
+            variable="temperature",
+            cache=False,
+            subtract_mean=subtract_mean,
         )
     c._aligned = (aligned if aligned is not None else _grid(2.0, 0)).copy(deep=True)
     return c
@@ -193,8 +196,11 @@ def test_a_demeaned_run_reuses_the_raw_runs_cached_pair_without_recomputing():
 
     with pytest.warns(UserWarning, match="resolved to standard_name"):
         demeaned = Comparison(
-            reference="glodap", test="some_model", variable="temperature",
-            cache=True, subtract_mean=True,
+            reference="glodap",
+            test="some_model",
+            variable="temperature",
+            cache=True,
+            subtract_mean=True,
         )
     assert demeaned._cache_key == raw._cache_key  # the shared entry
 

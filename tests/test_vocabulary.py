@@ -293,7 +293,17 @@ def test_short_symbol_alias_resolves_whole_name_any_case(spelling):
 # long CF name. Kept in sync with build.ROMS_STANDARD_NAMES below; the ones left out
 # (zeta/u/v/hbls/FG_CO2) reach the same concept through their friendly keys instead.
 _TYPEABLE_TRACERS = [
-    "temp", "salt", "w", "NO3", "PO4", "SiO3", "NH4", "Fe", "O2", "DIC", "ALK",
+    "temp",
+    "salt",
+    "w",
+    "NO3",
+    "PO4",
+    "SiO3",
+    "NH4",
+    "Fe",
+    "O2",
+    "DIC",
+    "ALK",
 ]
 
 
@@ -596,9 +606,7 @@ def test_match_report_on_no_variables_is_empty():
 
 def test_match_report_collisions_flags_a_nickname_claimed_twice():
     report = vocabulary.match_report(["Temperature", "Temperature_CTD", "PSAL"])
-    assert report.collisions == {
-        "temperature": ["Temperature", "Temperature_CTD"]
-    }
+    assert report.collisions == {"temperature": ["Temperature", "Temperature_CTD"]}
     assert "salinity" not in report.collisions
 
 

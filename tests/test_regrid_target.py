@@ -137,8 +137,12 @@ def test_coverage_masks_the_regridded_reference_on_the_test_grid():
     reference = _fine_reference()
     # hole in the satellite data over part of the domain, as clouds would leave
     reference = reference.where(
-        ~((reference.lat > 18) & (reference.lat < 22) & (reference.lon > -155)
-          & (reference.lon < -145))
+        ~(
+            (reference.lat > 18)
+            & (reference.lat < 22)
+            & (reference.lon > -155)
+            & (reference.lon < -145)
+        )
     )
     out = A.align(
         _coarse_test(), reference, method="conservative_normed", min_coverage=0.5
@@ -176,8 +180,10 @@ def _test_with_land_band(cutoff_lat=20.0, value=10.0):
 def test_a_partly_land_covered_cell_stays_finite_not_nan():
     """The bug report: a NaN source cell must not poison a cell it only partly covers."""
     out = A.align(
-        _test_with_land_band(), _coarse_reference(),
-        method="conservative_normed", min_coverage=1e-9,
+        _test_with_land_band(),
+        _coarse_reference(),
+        method="conservative_normed",
+        min_coverage=1e-9,
     )
     partly_covered = out["test"].sel(lat=20.0, lon=-150.0, method="nearest")
     assert np.isfinite(partly_covered)
@@ -194,8 +200,10 @@ def test_a_partly_land_covered_cell_stays_finite_not_nan():
 def test_coverage_is_a_true_fraction_not_nan_or_one():
     """``coverage`` must report how much of a cell is valid, not NaN-or-1."""
     out = A.align(
-        _test_with_land_band(), _coarse_reference(),
-        method="conservative_normed", min_coverage=1e-9,
+        _test_with_land_band(),
+        _coarse_reference(),
+        method="conservative_normed",
+        min_coverage=1e-9,
     )
     open_ocean = out["coverage"].sel(lat=14.0, lon=-150.0, method="nearest")
     assert float(open_ocean) == pytest.approx(1.0)
@@ -208,8 +216,12 @@ def test_coverage_is_a_true_fraction_not_nan_or_one():
 def test_min_coverage_threshold_still_drops_a_too_thinly_covered_cell():
     """The renormalized value is real, but still gated by ``min_coverage``."""
     common = dict(method="conservative_normed")
-    strict = A.align(_test_with_land_band(), _coarse_reference(), min_coverage=0.5, **common)
-    lenient = A.align(_test_with_land_band(), _coarse_reference(), min_coverage=0.3, **common)
+    strict = A.align(
+        _test_with_land_band(), _coarse_reference(), min_coverage=0.5, **common
+    )
+    lenient = A.align(
+        _test_with_land_band(), _coarse_reference(), min_coverage=0.3, **common
+    )
     cell = dict(lat=20.0, lon=-150.0, method="nearest")
     assert not np.isfinite(strict["test"].sel(**cell))
     assert np.isfinite(lenient["test"].sel(**cell))
@@ -225,12 +237,16 @@ def test_plain_conservative_is_exempt_from_the_renormalization():
     land band, the two methods must disagree at the partly-covered cell.
     """
     normed = A.align(
-        _test_with_land_band(), _coarse_reference(),
-        method="conservative_normed", min_coverage=1e-9,
+        _test_with_land_band(),
+        _coarse_reference(),
+        method="conservative_normed",
+        min_coverage=1e-9,
     )
     plain = A.align(
-        _test_with_land_band(), _coarse_reference(),
-        method="conservative", min_coverage=1e-9,
+        _test_with_land_band(),
+        _coarse_reference(),
+        method="conservative",
+        min_coverage=1e-9,
     )
     cell = dict(lat=20.0, lon=-150.0, method="nearest")
     assert np.isfinite(normed["test"].sel(**cell))

@@ -26,10 +26,10 @@ import xarray as xr
 
 import ocean_metrics as om
 import ocean_metrics.roms as roms
-from ocean_metrics import catalog, comparison
+from ocean_metrics import catalog
 from ocean_metrics.comparison import (
-    _build_shared_slabs,
     _SHARED_SLABS,
+    _build_shared_slabs,
     _shared_slab,
     prepare_source,
 )
@@ -229,7 +229,10 @@ def test_prepare_source_uses_the_slab_instead_of_reading_again(monkeypatch):
         assert bool(np.isfinite(da).any())
 
 
-@pytest.mark.parametrize("name,pos", [("interior_a", _INTERIOR_A), ("interior_b", _INTERIOR_B), ("edge", _EDGE)])
+@pytest.mark.parametrize(
+    "name,pos",
+    [("interior_a", _INTERIOR_A), ("interior_b", _INTERIOR_B), ("edge", _EDGE)],
+)
 def test_byte_identical_with_and_without_the_slab(monkeypatch, name, pos):
     """The whole point: a station sampled through the shared slab must match the
     same station sampled by reading the test source directly, edge case included
@@ -241,7 +244,7 @@ def test_byte_identical_with_and_without_the_slab(monkeypatch, name, pos):
     lon, lat = pos
 
     # -- with the slab --
-    read_calls = _catalog_stub(monkeypatch, grid, positions)
+    _catalog_stub(monkeypatch, grid, positions)
     _build_shared_slabs(list(positions), ["his"], qc=None)
     assert _shared_slab("his", None) is not None
     da_slab, depth_slab = prepare_source(

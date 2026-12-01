@@ -18,7 +18,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import numpy as np
-import pytest
 import xarray as xr
 
 import ocean_metrics as om
@@ -129,7 +128,9 @@ def test_a_gridded_lane_is_never_eagerly_loaded(monkeypatch):
 
     monkeypatch.setattr(roms, "to_depth", spy)
 
-    prepare_source("his", "temp", {"depth": 10.0}, None, use_cache=False, depth_method="interp")
+    prepare_source(
+        "his", "temp", {"depth": 10.0}, None, use_cache=False, depth_method="interp"
+    )
     assert captured["chunks"] is not None
 
 
