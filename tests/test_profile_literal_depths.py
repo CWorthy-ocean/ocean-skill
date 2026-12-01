@@ -6,7 +6,7 @@ past the observation's deepest reported level was silently *clamped* to that
 deepest level (the ordinary nearest-level ``isel`` always finds *some* real
 level) -- so the model's own, separately-interpolated value at the requested
 depth was discarded by ``align()``'s "always lands on the reference" rule
-(``ocean_skill.align._match_vertical``) before a caller ever saw it. Naming a
+(``ocean_metrics.align._match_vertical``) before a caller ever saw it. Naming a
 depth is now honored: the observation reads ``NaN`` there instead of a repeated
 shallower value, so the model -- interpolated onto the same literal targets --
 is free to be finite past the data, exactly the "see the model below the data"
@@ -78,16 +78,18 @@ def _gridded_test_lane() -> xr.Dataset:
 
 @pytest.fixture
 def profile_and_model(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog, comparison, sources
+    import ocean_metrics as om
+    from ocean_metrics import catalog, comparison, sources
 
     lanes = {"ctd_cast": _profile_dataset(), "run_new": _gridded_test_lane()}
     metas = {
         "ctd_cast": _profile_meta(),
-        "run_new": {"standard_names": {"sea_water_temperature": "sea_water_temperature"}},
+        "run_new": {
+            "standard_names": {"sea_water_temperature": "sea_water_temperature"}
+        },
     }
 
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(sources, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
@@ -101,14 +103,14 @@ def profile_and_model(monkeypatch):
 
 
 def test_reindex_tolerance_is_half_the_largest_gap():
-    from ocean_skill.comparison import _reindex_tolerance
+    from ocean_metrics.comparison import _reindex_tolerance
 
     # Gaps are 20, 35, 40, 50 -- half the largest (50) is 25.
     assert _reindex_tolerance(np.array([5.0, 25.0, 60.0, 100.0, 150.0])) == 25.0
 
 
 def test_reindex_tolerance_floor_for_a_single_level():
-    from ocean_skill.comparison import _reindex_tolerance
+    from ocean_metrics.comparison import _reindex_tolerance
 
     assert _reindex_tolerance(np.array([42.0])) == 1.0
 
@@ -121,7 +123,7 @@ def test_prepare_honors_a_literal_depth_past_the_obs_range():
     observation reads NaN there instead of being clamped to 150 m, and every
     in-range target still reads its own real value.
     """
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     obj = _profile_dataset()
     meta = _profile_meta()
@@ -148,7 +150,7 @@ def test_prepare_clamps_without_literal_depths():
     default), 300 m clamps to the nearest real level (150 m) instead of
     reading NaN -- silently duplicating that level's own reading.
     """
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     obj = _profile_dataset()
     meta = _profile_meta()
@@ -168,7 +170,7 @@ def test_band_request_with_literal_depths_warns_and_is_unaffected():
     takes the levels inside it (or the nearest one), unchanged, with a warning
     that the caller's literal-depths intent does not apply to it.
     """
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     obj = _profile_dataset()
     meta = _profile_meta()
@@ -182,7 +184,7 @@ def test_band_request_with_literal_depths_warns_and_is_unaffected():
 
 
 def test_a_direct_comparison_with_an_explicit_depth_list_is_literal():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -197,7 +199,7 @@ def test_a_direct_comparison_with_an_explicit_depth_list_is_literal():
 
 
 def test_a_bare_direct_comparison_is_not_literal():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -206,7 +208,7 @@ def test_a_bare_direct_comparison_is_not_literal():
 
 
 def test_an_explicit_literal_depths_argument_overrides_inference():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -225,7 +227,7 @@ def test_an_explicit_literal_depths_argument_overrides_inference():
 
 
 def test_explicit_depths_through_compare_are_marked_literal():
-    from ocean_skill.comparison import _profile_depth_plan
+    from ocean_metrics.comparison import _profile_depth_plan
 
     with pytest_mock_profile_reference():
         values, many, literal = _profile_depth_plan(
@@ -243,7 +245,7 @@ def test_explicit_depths_through_compare_are_marked_literal():
 
 
 def test_auto_filled_reference_levels_through_compare_are_not_literal():
-    from ocean_skill.comparison import _profile_depth_plan
+    from ocean_metrics.comparison import _profile_depth_plan
 
     with pytest_mock_profile_reference():
         values, many, literal = _profile_depth_plan(
@@ -259,7 +261,7 @@ def pytest_mock_profile_reference():
     from unittest import mock
 
     return mock.patch.multiple(
-        "ocean_skill.comparison",
+        "ocean_metrics.comparison",
         _is_profile_reference=lambda *a, **k: True,
         _profile_reference_depths=lambda *a, **k: list(_CAST_DEPTHS),
     )
@@ -271,7 +273,7 @@ def pytest_mock_profile_reference():
 def test_a_literal_depth_past_the_obs_range_survives_to_the_aligned_pair(
     profile_and_model,
 ):
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -305,7 +307,7 @@ def test_a_literal_depth_past_the_obs_range_survives_to_the_aligned_pair(
 
 
 def test_literal_depths_folds_into_the_cache_key():
-    from ocean_skill.cache import key_for_prepared
+    from ocean_metrics.cache import key_for_prepared
 
     plain = key_for_prepared(
         source="ctd_cast", variable=TEMPERATURE, select={"depth": [5.0, 300.0]}

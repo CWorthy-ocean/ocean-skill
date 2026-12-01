@@ -1,13 +1,13 @@
 """Shared multi-point model read: `_build_shared_slabs` / `_shared_slab`.
 
-The reported problem: `osk.compare(reference=<~14 ADCP moorings>, test="his",
+The reported problem: `om.compare(reference=<~14 ADCP moorings>, test="his",
 variables=["eastward_sea_water_velocity"], select={"depth": 10})` decompressed the
 same model time-chunks once per mooring (the moorings cluster in one spatial
-region), because ocean-skill's read memo only shares the *lazy* dataset, never
+region), because ocean-metrics's read memo only shares the *lazy* dataset, never
 decompressed data. `_build_shared_slabs` reads the ROMS test source once, decompressed,
 over a window that covers every point-like reference `compare()` is about to fan
 over, and stores it in the module-level `_SHARED_SLABS` registry; `prepare_source`
-consults it (via `_shared_slab`) before falling back to `osk.read`.
+consults it (via `_shared_slab`) before falling back to `om.read`.
 
 This must be a pure optimization -- every value byte-identical to reading the test
 lane fresh per pair -- so the tests here drive `_build_shared_slabs`/`prepare_source`
@@ -24,12 +24,12 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-import ocean_skill.roms as roms
-from ocean_skill import catalog, comparison
-from ocean_skill.comparison import (
-    _build_shared_slabs,
+import ocean_metrics as om
+import ocean_metrics.roms as roms
+from ocean_metrics import catalog
+from ocean_metrics.comparison import (
     _SHARED_SLABS,
+    _build_shared_slabs,
     _shared_slab,
     prepare_source,
 )
@@ -42,7 +42,7 @@ TEST_META = {"model": "roms", "vertical": {"hc": 20.0, "s_dim": "s_rho"}}
 def _roms_multi_time(ny=10, nx=12, nt=6) -> xr.Dataset:
     """A curvilinear, time-varying ROMS-like Dataset, chunked one step per chunk
     (like a real history file), with the pre-derived geographic velocity a real
-    `osk.read` would already carry -- exactly what `_build_shared_slabs` must drop
+    `om.read` would already carry -- exactly what `_build_shared_slabs` must drop
     before cropping+loading (see its own comment on why).
     """
     rng = np.random.default_rng(3)
@@ -96,7 +96,7 @@ _EDGE = (-89.0, 20.0)  # nearest row is eta_rho=0
 
 
 def _catalog_stub(monkeypatch, grid: xr.Dataset, station_positions: dict[str, tuple]):
-    """Route `osk.read`/`catalog.resolve` for one ROMS test source ``"his"`` and one
+    """Route `om.read`/`catalog.resolve` for one ROMS test source ``"his"`` and one
     fixed-point catalog entry per name in ``station_positions``, counting reads of
     ``"his"``.
     """
@@ -106,7 +106,7 @@ def _catalog_stub(monkeypatch, grid: xr.Dataset, station_positions: dict[str, tu
         if name == "his":
             read_calls["his"] += 1
             return grid
-        raise AssertionError(f"unexpected osk.read({name!r}) in this test")
+        raise AssertionError(f"unexpected om.read({name!r}) in this test")
 
     def fake_resolve(name):
         if name == "his":
@@ -122,7 +122,7 @@ def _catalog_stub(monkeypatch, grid: xr.Dataset, station_positions: dict[str, tu
             }
         )
 
-    monkeypatch.setattr(osk, "read", fake_read)
+    monkeypatch.setattr(om, "read", fake_read)
     monkeypatch.setattr(catalog, "resolve", fake_resolve)
     return read_calls
 
@@ -209,12 +209,12 @@ def test_prepare_source_uses_the_slab_instead_of_reading_again(monkeypatch):
     _build_shared_slabs(list(positions), ["his"], qc=None)
     assert read_calls["his"] == 1
 
-    # osk.read now raises for "his" if called again -- proves prepare_source uses
+    # om.read now raises for "his" if called again -- proves prepare_source uses
     # the slab rather than re-reading, for every one of the three stations.
     def refuse_read(name, **kw):
-        raise AssertionError(f"osk.read({name!r}) should not run -- the slab exists")
+        raise AssertionError(f"om.read({name!r}) should not run -- the slab exists")
 
-    monkeypatch.setattr(osk, "read", refuse_read)
+    monkeypatch.setattr(om, "read", refuse_read)
 
     for lon, lat in positions.values():
         da, _ = prepare_source(
@@ -229,7 +229,10 @@ def test_prepare_source_uses_the_slab_instead_of_reading_again(monkeypatch):
         assert bool(np.isfinite(da).any())
 
 
-@pytest.mark.parametrize("name,pos", [("interior_a", _INTERIOR_A), ("interior_b", _INTERIOR_B), ("edge", _EDGE)])
+@pytest.mark.parametrize(
+    "name,pos",
+    [("interior_a", _INTERIOR_A), ("interior_b", _INTERIOR_B), ("edge", _EDGE)],
+)
 def test_byte_identical_with_and_without_the_slab(monkeypatch, name, pos):
     """The whole point: a station sampled through the shared slab must match the
     same station sampled by reading the test source directly, edge case included
@@ -241,7 +244,7 @@ def test_byte_identical_with_and_without_the_slab(monkeypatch, name, pos):
     lon, lat = pos
 
     # -- with the slab --
-    read_calls = _catalog_stub(monkeypatch, grid, positions)
+    _catalog_stub(monkeypatch, grid, positions)
     _build_shared_slabs(list(positions), ["his"], qc=None)
     assert _shared_slab("his", None) is not None
     da_slab, depth_slab = prepare_source(

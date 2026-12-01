@@ -1,8 +1,8 @@
 """``subtract_mean`` reaches every layer, the way ``min_coverage`` does.
 
 Mirrors ``tests/test_min_coverage_plumbing.py`` in structure: defaults have to
-match across :class:`~ocean_skill.comparison.Comparison` and
-:func:`~ocean_skill.comparison.compare`, distinct requests must land distinct
+match across :class:`~ocean_metrics.comparison.Comparison` and
+:func:`~ocean_metrics.comparison.compare`, distinct requests must land distinct
 cache entries and distinct pooling identities (a demeaned comparison and its raw
 twin must never dedup into one point), and the normalizer's accepted shapes and
 error messages are pinned down on their own.
@@ -14,7 +14,7 @@ import inspect
 
 import pytest
 
-from ocean_skill.comparison import (
+from ocean_metrics.comparison import (
     Comparison,
     _identity,
     _normalize_subtract_mean,
@@ -25,8 +25,11 @@ from ocean_skill.comparison import (
 def _bare(**kwargs):
     with pytest.warns(UserWarning, match="resolved to standard_name"):
         return Comparison(
-            reference="glodap", test="some_model", variable="temperature",
-            cache=False, **kwargs,
+            reference="glodap",
+            test="some_model",
+            variable="temperature",
+            cache=False,
+            **kwargs,
         )
 
 
@@ -104,9 +107,9 @@ def test_an_explicit_request_is_stored_normalized():
 
 def test_subtract_mean_is_a_keyword_of_compare_and_defaults_to_the_same_value():
     compare_default = inspect.signature(compare).parameters["subtract_mean"].default
-    init_default = inspect.signature(Comparison.__init__).parameters[
-        "subtract_mean"
-    ].default
+    init_default = (
+        inspect.signature(Comparison.__init__).parameters["subtract_mean"].default
+    )
     assert compare_default is False and init_default is False
     # And both normalize to "neither lane", the same as an explicit Comparison().
     assert _normalize_subtract_mean(compare_default) == _bare().subtract_mean

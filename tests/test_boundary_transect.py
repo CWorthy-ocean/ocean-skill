@@ -3,7 +3,7 @@
 Two things about a ROMS grid's open boundaries:
 
 * a boundary row whose cells include land has NaN ``lon``/``lat`` on those columns;
-  :meth:`~ocean_skill.comparison.Comparison._resolved_path` re-spells the test lane's
+  :meth:`~ocean_metrics.comparison.Comparison._resolved_path` re-spells the test lane's
   path as ``points`` for the reference lane and used to hand the sampler the NaNs, which
   it refuses (the end-to-end case lives in ``test_suite_smoke_fixture.py``);
 * ``select={"transect": {"boundary": ["west", "south"]}}`` joins the named boundaries'
@@ -19,10 +19,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
-from ocean_skill.align import ALONG_DIM, _haversine_km
-from ocean_skill.comparison import Comparison, _fill_missing_positions
-from ocean_skill.transect import apply_transect, as_transect, boundary_strip
+from ocean_metrics import roms
+from ocean_metrics.align import ALONG_DIM, _haversine_km
+from ocean_metrics.comparison import Comparison, _fill_missing_positions
+from ocean_metrics.transect import apply_transect, as_transect, boundary_strip
 
 NY, NX, NS = 6, 4, 8
 HC = 250.0
@@ -195,8 +195,8 @@ def test_a_boundary_the_grid_lacks_is_refused(grid):
 def test_a_boundary_strip_compares_against_a_gridded_reference(monkeypatch):
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
     from tests.test_section_comparison import VAR, _climatology, _roms_run
 
     sources = {
@@ -206,11 +206,11 @@ def test_a_boundary_strip_compares_against_a_gridded_reference(monkeypatch):
             {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}},
         ),
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
-    cs = osk.compare(
+    cs = om.compare(
         reference="clim",
         test="roms_test",
         variables=[VAR],

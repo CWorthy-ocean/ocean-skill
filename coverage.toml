@@ -1,8 +1,10 @@
-[run]
-source = ["ocean_skill"]
+[tool.coverage.run]
+source = ["ocean_metrics"]
 branch = true
-omit = ["**/__init__.py"]
+# Relative paths so Codecov can map the report onto the repository.
+relative_files = true
+omit = ["**/__init__.py", "tests/*", "ci/*", "docs/*"]
 
-[report]
+[tool.coverage.report]
 skip_covered = true
 show_missing = true

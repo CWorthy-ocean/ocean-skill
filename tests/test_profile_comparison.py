@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.comparison import Comparison
+from ocean_metrics.comparison import Comparison
 
 TEMPERATURE = "sea_water_temperature"
 
@@ -72,9 +72,7 @@ def test_family_reason_names_the_depth_axis():
 
 def test_lowercase_z_over_is_not_a_profile():
     """over="z"/"depth" are the pre-existing generic-axis spellings, left alone."""
-    c = Comparison(
-        reference="a", test="b", variable=TEMPERATURE, over="depth"
-    )
+    c = Comparison(reference="a", test="b", variable=TEMPERATURE, over="depth")
     c._aligned = _profile_pair()
     c._aligned.attrs["scored_over"] = "DEPTH"
     assert not c.is_profile
@@ -93,7 +91,8 @@ def test_explicit_over_vertical_is_also_recognized():
 
 def test_metrics_reports_depth_levels_not_time_steps():
     """sample_noun is a compute()-only argument (it phrases the thin-sample warning,
-    not a field of the record) -- proven here by triggering that warning."""
+    not a field of the record) -- proven here by triggering that warning.
+    """
     c = _profile_comparison()
     with pytest.warns(UserWarning, match="depth levels"):
         record = c.metrics()
@@ -104,7 +103,8 @@ def test_metrics_reports_depth_levels_not_time_steps():
 
 def test_metrics_does_not_try_to_mask_by_pointwise_n():
     """The is_series/is_profile exclusion in metrics() -- would otherwise call
-    pointwise_metrics(), which is refused for a profile."""
+    pointwise_metrics(), which is refused for a profile.
+    """
     c = _profile_comparison()
     record = c.metrics()  # must not raise
     assert np.isfinite(record["bias"])
@@ -149,7 +149,7 @@ def test_plot_does_not_set_a_domain_for_a_profile():
 def test_plot_sets_labels_for_a_profile():
     import unittest.mock as mock
 
-    import ocean_skill.plot.registry as registry
+    import ocean_metrics.plot.registry as registry
 
     captured = {}
     real_render = registry.render

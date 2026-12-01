@@ -1,6 +1,6 @@
-"""Tests for :mod:`ocean_skill.plot.map_locations`: where a plotted selection sits.
+"""Tests for :mod:`ocean_metrics.plot.map_locations`: where a plotted selection sits.
 
-Builds :class:`~ocean_skill.comparison.Comparison` objects with ``catalog.resolve``
+Builds :class:`~ocean_metrics.comparison.Comparison` objects with ``catalog.resolve``
 (and, where the footprint fallback needs it, ``catalog.discover``) patched by hand —
 the same isolation pattern ``tests/test_antimeridian.py``'s ``_stub_comparison``
 uses — so these tests exercise ``build_map_items``/``map_locations`` without ever
@@ -15,10 +15,10 @@ from unittest.mock import patch
 
 import pytest
 
-from ocean_skill import catalog
-from ocean_skill.comparison import Comparison, ComparisonSet
-from ocean_skill.field import Field, FieldSet
-from ocean_skill.plot.map_locations import (
+from ocean_metrics import catalog
+from ocean_metrics.comparison import Comparison, ComparisonSet
+from ocean_metrics.field import Field, FieldSet
+from ocean_metrics.plot.map_locations import (
     build_map_items,
     footprint_item,
     map_locations,
@@ -76,7 +76,7 @@ def _quiet_variable_resolution_warning():
 
 def test_point_select_draws_one_selection_point_and_the_domain_ring():
     c = _comparison(select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c)
     kinds = {it["kind"] for it in items}
     assert kinds == {"point", "ring"}
@@ -87,9 +87,9 @@ def test_point_select_draws_one_selection_point_and_the_domain_ring():
 
 def test_point_select_never_triggers_alignment():
     c = _comparison(select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         with patch(
-            "ocean_skill.align.align",
+            "ocean_metrics.align.align",
             side_effect=AssertionError("align() must never be called"),
         ):
             build_map_items(c)
@@ -103,7 +103,7 @@ def test_pair_spec_of_two_points_draws_both():
             "reference": {"lon": -144.1, "lat": 50.9},
         }
     )
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c)
     points = [it for it in items if it["kind"] == "point"]
     assert len(points) == 2
@@ -114,7 +114,7 @@ def test_pair_spec_of_two_points_draws_both():
 def test_pair_spec_of_the_same_shared_point_still_dedupes():
     same = {"lon": -144.3, "lat": 50.0}
     c = _comparison(select={"test": dict(same), "reference": dict(same)})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c)
     points = [it for it in items if it["kind"] == "point"]
     assert len(points) == 1
@@ -122,7 +122,7 @@ def test_pair_spec_of_the_same_shared_point_still_dedupes():
 
 def test_one_sided_band_clamps_to_the_test_domain():
     c = _comparison(select={"lon": {"min": -150.0}})  # no max -> clamp to domain
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c)
     extent = next(it for it in items if it["kind"] == "extent")
     (lo, la, hi, ha) = extent["bboxes"][0]
@@ -140,7 +140,9 @@ def test_straddling_region_band_splits_at_the_seam():
             "lon": {"min": 170.0, "max": 200.0},
         },
     )
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": STRADDLING_META})):
+    with patch(
+        "ocean_metrics.catalog.resolve", _resolver({"test_src": STRADDLING_META})
+    ):
         items = build_map_items(c)
     extent = next(it for it in items if it["kind"] == "extent")
     assert extent["bboxes"] == [
@@ -151,7 +153,7 @@ def test_straddling_region_band_splits_at_the_seam():
 
 def test_lone_lon_draws_a_meridian_line_spanning_the_domain():
     c = _comparison(select={"lon": -150.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c)
     line = next(it for it in items if it["kind"] == "line")
     assert len(line["paths"]) == 1
@@ -165,7 +167,9 @@ def test_lone_lon_draws_a_meridian_line_spanning_the_domain():
 
 def test_lone_lat_across_a_straddling_domain_splits_into_two_segments():
     c = _comparison(meta=STRADDLING_META, select={"lat": 0.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": STRADDLING_META})):
+    with patch(
+        "ocean_metrics.catalog.resolve", _resolver({"test_src": STRADDLING_META})
+    ):
         items = build_map_items(c)
     line = next(it for it in items if it["kind"] == "line")
     assert len(line["paths"]) == 2
@@ -193,9 +197,9 @@ def test_no_horizontal_select_falls_back_to_each_sources_footprint():
     )
     resolver = _resolver({"grid_src": PLAIN_META, "papa": papa_meta})
     with (
-        patch("ocean_skill.catalog.resolve", resolver),
+        patch("ocean_metrics.catalog.resolve", resolver),
         patch(
-            "ocean_skill.catalog.discover",
+            "ocean_metrics.catalog.discover",
             lambda: {"grid_src": grid_ref, "papa": papa_ref},
         ),
     ):
@@ -206,7 +210,7 @@ def test_no_horizontal_select_falls_back_to_each_sources_footprint():
 
 def test_unresolvable_reference_warns_and_is_skipped():
     c = _comparison(select={"time": "2012-01"})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         with pytest.warns(UserWarning, match="not a known catalog source"):
             items = build_map_items(c)
     assert all(it.get("name") != "unresolvable_ref" for it in items)
@@ -216,7 +220,7 @@ def test_footprint_item_warns_and_returns_none_for_an_extentless_source():
     ref = catalog.SourceRef(
         name="bare", catalog="stub", path=None, metadata={"featureType": "grid"}
     )
-    with patch("ocean_skill.catalog.discover", lambda: {"bare": ref}):
+    with patch("ocean_metrics.catalog.discover", lambda: {"bare": ref}):
         with pytest.warns(UserWarning, match="no declared geospatial extent"):
             assert footprint_item("bare") is None
 
@@ -230,7 +234,7 @@ def test_waypoints_transect_draws_the_requested_path():
     c = _comparison(
         select={"transect": {"waypoints": waypoints}, "depth": [0, 50]}, cache=False
     )
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c)
     kinds = {it["kind"] for it in items}
     assert kinds == {"line", "ring"}
@@ -248,9 +252,9 @@ def test_waypoints_transect_never_triggers_alignment():
         select={"transect": {"waypoints": waypoints}, "depth": [0, 50]}, cache=False
     )
     with (
-        patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})),
+        patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})),
         patch(
-            "ocean_skill.align.align",
+            "ocean_metrics.align.align",
             side_effect=AssertionError("align() must never be called"),
         ),
     ):
@@ -263,7 +267,7 @@ def test_points_transect_draws_the_requested_path():
     c = _comparison(
         select={"transect": {"points": points}, "depth": [0, 50]}, cache=False
     )
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c)
     line = next(it for it in items if it["kind"] == "line")
     (path,) = line["paths"]
@@ -277,7 +281,9 @@ def test_waypoints_crossing_the_antimeridian_split_at_the_seam():
         select={"transect": {"waypoints": waypoints}, "depth": [0, 50]},
         cache=False,
     )
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": STRADDLING_META})):
+    with patch(
+        "ocean_metrics.catalog.resolve", _resolver({"test_src": STRADDLING_META})
+    ):
         items = build_map_items(c)
     line = next(it for it in items if it["kind"] == "line")
     assert len(line["paths"]) == 2
@@ -289,7 +295,7 @@ def test_waypoints_crossing_the_antimeridian_split_at_the_seam():
 
 def test_lon_line_transect_clamps_to_the_domain():
     c = _comparison(select={"transect": {"lon": -150.0}, "depth": [0, 50]}, cache=False)
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c)
     line = next(it for it in items if it["kind"] == "line")
     (path,) = line["paths"]
@@ -302,7 +308,7 @@ def test_lon_line_transect_clamps_to_the_domain():
 
 def test_lat_line_transect_clamps_to_the_domain():
     c = _comparison(select={"transect": {"lat": 45.0}, "depth": [0, 50]}, cache=False)
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c)
     line = next(it for it in items if it["kind"] == "line")
     (path,) = line["paths"]
@@ -319,8 +325,8 @@ def test_grid_transect_falls_back_to_the_footprint():
         name="test_src", catalog="stub", path=None, metadata=PLAIN_META
     )
     with (
-        patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})),
-        patch("ocean_skill.catalog.discover", lambda: {"test_src": grid_ref}),
+        patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})),
+        patch("ocean_metrics.catalog.discover", lambda: {"test_src": grid_ref}),
         pytest.warns(UserWarning, match="not a known catalog source"),
     ):
         items = build_map_items(c)
@@ -341,7 +347,7 @@ def test_comparisonset_of_two_variables_on_one_transect_dedupes_the_path():
         cache=False,
     )
     cs = ComparisonSet([c1, c2])
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(cs)
     assert len([it for it in items if it["kind"] == "line"]) == 1
     assert len([it for it in items if it["kind"] == "ring"]) == 1
@@ -354,7 +360,7 @@ def test_transect_comparison_renders_both_backends():
     c = _comparison(
         select={"transect": {"waypoints": waypoints}, "depth": [0, 50]}, cache=False
     )
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         fig = map_locations(c)
         assert isinstance(fig, Figure)
         obj = map_locations(c, renderer="holoviews")
@@ -386,9 +392,9 @@ def test_global_reference_footprint_is_marked_non_framing():
     )
     resolver = _resolver({"test_src": PLAIN_META, "woa_like": global_meta})
     with (
-        patch("ocean_skill.catalog.resolve", resolver),
+        patch("ocean_metrics.catalog.resolve", resolver),
         patch(
-            "ocean_skill.catalog.discover",
+            "ocean_metrics.catalog.discover",
             lambda: {"test_src": grid_ref, "woa_like": woa_ref},
         ),
     ):
@@ -398,7 +404,7 @@ def test_global_reference_footprint_is_marked_non_framing():
     test_item = next(it for it in items if it.get("name") == "test_src")
     assert test_item.get("frame", True) is True
 
-    from ocean_skill.plot.locations import _default_extent
+    from ocean_metrics.plot.locations import _default_extent
 
     extent = _default_extent(items)
     assert extent[0] > -180.0 or extent[2] < 180.0  # not a whole-world frame
@@ -409,14 +415,14 @@ def test_global_reference_footprint_is_marked_non_framing():
 
 def test_domain_none_suppresses_the_ring():
     c = _comparison(select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c, domain=None)
     assert all(it["kind"] != "ring" for it in items)
 
 
 def test_a_user_bbox_overrides_the_domain_ring():
     c = _comparison(select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(c, domain=(0.0, 0.0, 5.0, 5.0))
     ring = next(it for it in items if it["kind"] == "ring")
     (path,) = ring["paths"]
@@ -425,14 +431,14 @@ def test_a_user_bbox_overrides_the_domain_ring():
 
 def test_outside_declared_bbox_point_warns():
     c = _comparison(select={"lon": 10.0, "lat": 80.0})  # far outside PLAIN_META
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         with pytest.warns(UserWarning, match="outside 'test_src'"):
             build_map_items(c)
 
 
 def test_inside_declared_bbox_point_does_not_warn():
     c = _comparison(select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             build_map_items(c)
@@ -451,7 +457,7 @@ def test_comparisonset_dedupes_a_shared_point_and_domain_ring():
         select={"lon": -144.3, "lat": 50.0},
     )
     cs = ComparisonSet([c1, c2])
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         items = build_map_items(cs)
     assert len([it for it in items if it["kind"] == "point"]) == 1
     assert len([it for it in items if it["kind"] == "ring"]) == 1
@@ -462,8 +468,8 @@ def test_field_builds_footprint_and_ring_with_no_select():
         name="grid_src", catalog="stub", path=None, metadata=PLAIN_META
     )
     f = Field("grid_src", "nitrate")
-    with patch("ocean_skill.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
-        with patch("ocean_skill.catalog.discover", lambda: {"grid_src": ref}):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
+        with patch("ocean_metrics.catalog.discover", lambda: {"grid_src": ref}):
             items = build_map_items(f)
     kinds = {it["kind"] for it in items}
     assert kinds == {"extent", "ring"}
@@ -471,7 +477,7 @@ def test_field_builds_footprint_and_ring_with_no_select():
 
 def test_field_with_a_point_select_draws_it():
     f = Field("grid_src", "nitrate", select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
         items = build_map_items(f)
     point = next(it for it in items if it["kind"] == "point")
     assert (point["lon"], point["lat"]) == pytest.approx((-144.3, 50.0))
@@ -484,7 +490,7 @@ def test_fieldset_covers_every_member():
             Field("grid_src", "salinity", select={"lon": -144.3, "lat": 50.0}),
         ]
     )
-    with patch("ocean_skill.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
         items = build_map_items(fs)
     # the two members share a select -> one deduped point, plus one domain ring
     assert len([it for it in items if it["kind"] == "point"]) == 1
@@ -496,8 +502,8 @@ def test_nothing_placeable_raises():
         name="bare", catalog="stub", path=None, metadata={"featureType": "grid"}
     )
     f = Field("bare", "nitrate")
-    with patch("ocean_skill.catalog.resolve", _resolver({})):
-        with patch("ocean_skill.catalog.discover", lambda: {"bare": ref}):
+    with patch("ocean_metrics.catalog.resolve", _resolver({})):
+        with patch("ocean_metrics.catalog.discover", lambda: {"bare": ref}):
             with pytest.warns(UserWarning):
                 with pytest.raises(ValueError, match="nothing to map"):
                     build_map_items(f)
@@ -525,8 +531,8 @@ def test_map_locations_mixes_a_name_and_an_object():
         name="papa", catalog="OOI", path=None, metadata=papa_meta
     )
     c = _comparison(select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
-        with patch("ocean_skill.catalog.discover", lambda: {"papa": papa_ref}):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+        with patch("ocean_metrics.catalog.discover", lambda: {"papa": papa_ref}):
             fig = map_locations([c, "papa"])
     assert isinstance(fig, Figure)
     ax = fig.axes[0]
@@ -538,7 +544,7 @@ def test_map_locations_object_alone_renders_both_backends():
     from matplotlib.figure import Figure
 
     c = _comparison(select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         fig = map_locations(c)
         assert isinstance(fig, Figure)
         obj = map_locations(c, renderer="holoviews")
@@ -561,7 +567,7 @@ def test_comparison_map_locations_method():
     from matplotlib.figure import Figure
 
     c = _comparison(select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         fig = c.map_locations()
     assert isinstance(fig, Figure)
     assert c._aligned is None
@@ -578,7 +584,7 @@ def test_comparisonset_map_locations_method():
         select={"lon": -144.3, "lat": 50.0},
     )
     cs = ComparisonSet([c1, c2])
-    with patch("ocean_skill.catalog.resolve", _resolver({"test_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"test_src": PLAIN_META})):
         fig = cs.map_locations()
     assert isinstance(fig, Figure)
 
@@ -587,7 +593,7 @@ def test_field_map_locations_method():
     from matplotlib.figure import Figure
 
     f = Field("grid_src", "nitrate", select={"lon": -144.3, "lat": 50.0})
-    with patch("ocean_skill.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
         fig = f.map_locations()
     assert isinstance(fig, Figure)
 
@@ -601,6 +607,6 @@ def test_fieldset_map_locations_method():
             Field("grid_src", "salinity", select={"lon": -144.3, "lat": 50.0}),
         ]
     )
-    with patch("ocean_skill.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
         fig = fs.map_locations()
     assert isinstance(fig, Figure)

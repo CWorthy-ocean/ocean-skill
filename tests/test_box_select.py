@@ -6,7 +6,7 @@ no seam handling of its own and silently did nothing on a curvilinear (ROMS) gri
 where ``lon``/``lat`` are 2-D and neither names a dimension a per-axis ``.sel`` can
 use. This mirrors ``tests/test_operators.py``'s point-select tests in structure: a
 lon+lat *range* pair is a box exactly the way a lon+lat *scalar* pair is a point, and
-is routed the same way — through :func:`ocean_skill.align.subset_to_box` rather than
+is routed the same way — through :func:`ocean_metrics.align.subset_to_box` rather than
 two independent per-axis slices.
 """
 
@@ -18,8 +18,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
-from ocean_skill.operators import _box_selectable, box_in_spec, select
+from ocean_metrics import align as A
+from ocean_metrics.operators import _box_selectable, box_in_spec, select
 
 
 def _gridded(lat, lon=(-98.0, -96.0, -94.0, -92.0)):
@@ -51,7 +51,8 @@ def _curvilinear(nx: int = 11, ny: int = 10, lon0: float = -150.5, lat0: float =
 def _rotated_grid(ny=20, nx=30, lon0=150.0, lat0=10.0, degrees=30.0):
     """A regular grid rotated about its own origin -- a stand-in for a ROMS domain
     whose rows/columns are not lines of constant lon/lat, so a box's corners land
-    partway through a cell rather than on a clean index boundary."""
+    partway through a cell rather than on a clean index boundary.
+    """
     i, j = np.meshgrid(np.arange(nx), np.arange(ny))
     theta = np.radians(degrees)
     x = i * np.cos(theta) - j * np.sin(theta)
@@ -143,7 +144,9 @@ def test_box_selectable_requires_a_real_lon_lat_coordinate():
 
 def test_a_rectilinear_box_matches_two_independent_slices():
     grid = _gridded([10.0, 20.0, 30.0, 40.0])
-    boxed = select(grid, {"lon": {"min": -96, "max": -93}, "lat": {"min": 15, "max": 35}})
+    boxed = select(
+        grid, {"lon": {"min": -96, "max": -93}, "lat": {"min": 15, "max": 35}}
+    )
     direct = grid.sel(lon=slice(-96, -93), lat=slice(15, 35))
     xr.testing.assert_equal(boxed, direct)
     assert boxed.attrs["region"] == [-96.0, 15.0, -93.0, 35.0]
@@ -152,7 +155,9 @@ def test_a_rectilinear_box_matches_two_independent_slices():
 def test_a_rectilinear_box_works_on_a_descending_axis():
     """MODIS-style latitude, stored north-to-south."""
     grid = _gridded([40.0, 30.0, 20.0, 10.0])
-    boxed = select(grid, {"lon": {"min": -96, "max": -93}, "lat": {"min": 15, "max": 35}})
+    boxed = select(
+        grid, {"lon": {"min": -96, "max": -93}, "lat": {"min": 15, "max": 35}}
+    )
     assert sorted(boxed["lat"].values.tolist()) == [20.0, 30.0]
 
 
@@ -164,13 +169,18 @@ def test_a_seam_straddling_box_crops_a_180_grid_to_one_contiguous_band():
         dims=("lat", "lon"),
         coords={"lat": lat, "lon": lon},
     )
-    boxed = select(grid, {"lon": {"min": 170, "max": 190}, "lat": {"min": 0, "max": 10}})
+    boxed = select(
+        grid, {"lon": {"min": 170, "max": 190}, "lat": {"min": 0, "max": 10}}
+    )
     # 170 to 190 (0-360) is 170..180 union -180..-170 in this grid's own +/-180
     # storage -- a real band, not the whole globe and not empty.
     assert boxed.sizes["lon"] > 0
     assert boxed.sizes["lon"] < lon.size
-    assert (boxed["lon"].values >= 170).all() or (boxed["lon"].values <= -170).all() \
+    assert (
+        (boxed["lon"].values >= 170).all()
+        or (boxed["lon"].values <= -170).all()
         or set(np.sign(boxed["lon"].values)) <= {1.0, -1.0}
+    )
 
 
 def test_an_empty_box_raises_with_selects_nothing_not_no_overlap():
@@ -239,7 +249,8 @@ def test_a_curvilinear_box_with_no_overlap_raises():
     grid = _curvilinear()
     with pytest.raises(ValueError, match="selects nothing"):
         select(
-            grid, {"lon_rho": {"min": 100, "max": 105}, "lat_rho": {"min": 47, "max": 49}}
+            grid,
+            {"lon_rho": {"min": 100, "max": 105}, "lat_rho": {"min": 47, "max": 49}},
         )
 
 
@@ -248,7 +259,8 @@ def test_a_curvilinear_box_with_no_overlap_raises():
 
 def test_subset_to_bbox_now_windows_a_curvilinear_object():
     """The internal bbox crop (align/prepare's cost optimization) used to silently
-    return a curvilinear object uncropped; it now windows it, without masking."""
+    return a curvilinear object uncropped; it now windows it, without masking.
+    """
     grid = _curvilinear()
     out = A.subset_to_bbox(grid, (-148.0, 47.0, -146.0, 49.0), pad=0.0)
     assert out.sizes["xi_rho"] < grid.sizes["xi_rho"]
@@ -297,7 +309,8 @@ def test_a_degenerate_bbox_windows_a_curvilinear_grid_to_cells_not_degrees():
 
 def test_a_degenerate_bbox_windows_a_rotated_curvilinear_grid_too():
     """A rotated grid's rows/columns are not lines of constant lon/lat -- same
-    nearest-cell-plus-margin window applies regardless."""
+    nearest-cell-plus-margin window applies regardless.
+    """
     grid = _rotated_grid()
     lon = float(grid["lon_rho"].values[10, 15])
     lat = float(grid["lat_rho"].values[10, 15])

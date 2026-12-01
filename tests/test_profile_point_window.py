@@ -21,7 +21,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.align import NEAREST_POINT_WINDOW_CELLS, POINT_WINDOW_CELLS
+from ocean_metrics.align import NEAREST_POINT_WINDOW_CELLS, POINT_WINDOW_CELLS
 
 TEMPERATURE = "sea_water_temperature"
 STATION_LON, STATION_LAT = -158.0, 22.75
@@ -64,8 +64,8 @@ def _fine_test_grid(n_time: int = 3) -> xr.Dataset:
 
 @pytest.fixture
 def station_and_fine_model(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
 
     lanes = {"ctd_station": _station_dataset(), "his": _fine_test_grid()}
     metas = {
@@ -83,7 +83,7 @@ def station_and_fine_model(monkeypatch):
         },
         "his": {"standard_names": {TEMPERATURE: TEMPERATURE}},
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -92,7 +92,7 @@ def station_and_fine_model(monkeypatch):
 
 def _sizes_seen(monkeypatch):
     """Spy on prepare_source to record the test lane's own (lon, lat) sizes."""
-    import ocean_skill.comparison as comparison
+    import ocean_metrics.comparison as comparison
 
     seen = []
     real_prepare_source = comparison.prepare_source
@@ -111,8 +111,9 @@ def test_a_nearest_profile_comparison_reads_the_shrunk_window(
     station_and_fine_model, monkeypatch
 ):
     """The default method (conservative_normed -> nearest at a point) against a
-    timeSeriesProfile station shrinks the test lane to the 3x3 window."""
-    from ocean_skill.comparison import Comparison
+    timeSeriesProfile station shrinks the test lane to the 3x3 window.
+    """
+    from ocean_metrics.comparison import Comparison
 
     seen = _sizes_seen(monkeypatch)
     with warnings.catch_warnings():
@@ -135,8 +136,9 @@ def test_a_bilinear_profile_comparison_keeps_the_ordinary_window(
     station_and_fine_model, monkeypatch
 ):
     """An explicit interpolating method needs its full stencil, not the
-    nearest-only shrink -- the ordinary 11x11 window is kept."""
-    from ocean_skill.comparison import Comparison
+    nearest-only shrink -- the ordinary 11x11 window is kept.
+    """
+    from ocean_metrics.comparison import Comparison
 
     seen = _sizes_seen(monkeypatch)
     with warnings.catch_warnings():
@@ -161,9 +163,10 @@ def test_a_mooring_style_reference_keeps_the_ordinary_window(
     """The window shrink is scoped to a profile/timeSeriesProfile reference (see
     Comparison.align's own note) -- a timeSeries/point/station featureType, whose
     reference-lane bbox crop is not provably a no-op the same way, keeps the
-    ordinary window even at the package default (nearest) method."""
-    import ocean_skill.comparison as comparison
-    from ocean_skill.comparison import Comparison
+    ordinary window even at the package default (nearest) method.
+    """
+    import ocean_metrics.comparison as comparison
+    from ocean_metrics.comparison import Comparison
 
     monkeypatch.setattr(comparison, "_feature_type", lambda source: "timeSeries")
     seen = _sizes_seen(monkeypatch)

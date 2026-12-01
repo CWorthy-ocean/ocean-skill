@@ -32,9 +32,7 @@ STATION_LON, STATION_LAT = -158.0, 22.75
 DEPTHS = np.array([5.0, 25.0])
 
 #: Two casts inside the model's 2024 record, two a year later, well outside it.
-CAST_TIMES = pd.to_datetime(
-    ["2024-04-20", "2024-07-10", "2025-01-15", "2025-04-20"]
-)
+CAST_TIMES = pd.to_datetime(["2024-04-20", "2024-07-10", "2025-01-15", "2025-04-20"])
 #: A per-cast offset, uniform across depth, so the *mean* offset alone tells
 #: apart "only the first two casts" (mean offset 1.0) from "all four" (mean
 #: offset 3.0) -- and the *std* likewise (1.0 vs sqrt(5)).
@@ -52,15 +50,13 @@ def _station_dataset(cast_times=CAST_TIMES, offsets=CAST_OFFSETS) -> xr.Dataset:
 
 def _daily_test_grid(start="2024-01-01", periods=366) -> xr.Dataset:
     """A year of daily model output -- declared coverage below matches this
-    range exactly, so the crop this feature adds is exact too."""
+    range exactly, so the crop this feature adds is exact too.
+    """
     lon = np.array([STATION_LON - 0.05, STATION_LON, STATION_LON + 0.05])
     lat = np.array([STATION_LAT - 0.05, STATION_LAT, STATION_LAT + 0.05])
     time = pd.date_range(start, periods=periods, freq="D")
     base = 24.5 - 0.05 * DEPTHS
-    values = (
-        base[None, :, None, None]
-        + np.zeros((periods, 1, lat.size, lon.size))
-    )
+    values = base[None, :, None, None] + np.zeros((periods, 1, lat.size, lon.size))
     da = xr.DataArray(
         values,
         dims=("time", "depth", "lat", "lon"),
@@ -72,8 +68,8 @@ def _daily_test_grid(start="2024-01-01", periods=366) -> xr.Dataset:
 
 
 def _install(monkeypatch, *, station: xr.Dataset, his_coverage: bool):
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
 
     lanes = {"ctd_station": station, "his": _daily_test_grid()}
     his_meta = {"standard_names": {TEMPERATURE: TEMPERATURE}}
@@ -92,7 +88,7 @@ def _install(monkeypatch, *, station: xr.Dataset, his_coverage: bool):
         },
         "his": his_meta,
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -100,7 +96,7 @@ def _install(monkeypatch, *, station: xr.Dataset, his_coverage: bool):
 
 
 def _time_targets_spy(monkeypatch):
-    import ocean_skill.align as align_mod
+    import ocean_metrics.align as align_mod
 
     calls = []
     real = align_mod.subset_to_time_targets
@@ -115,7 +111,7 @@ def _time_targets_spy(monkeypatch):
 
 
 def _plain_comparison(**overrides):
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     kwargs = dict(
         reference="ctd_station",
@@ -132,7 +128,8 @@ def _plain_comparison(**overrides):
 def test_straddling_casts_are_cropped_to_the_test_record(monkeypatch):
     """2 of 4 casts fall outside "his"'s declared 2024 coverage: the obs
     mean/spread, and the model's own time_targets, both drop to the 2 in-range
-    casts, with one warning naming the exclusion."""
+    casts, with one warning naming the exclusion.
+    """
     _install(monkeypatch, station=_station_dataset(), his_coverage=True)
     calls = _time_targets_spy(monkeypatch)
     c = _plain_comparison()
@@ -150,7 +147,6 @@ def test_straddling_casts_are_cropped_to_the_test_record(monkeypatch):
     # 0.0, 2.0 -> mean offset 1.0, std 1.0), not all 4 (mean offset 3.0).
     ref = aligned["reference"]
     expected = BASE_BY_DEPTH + 1.0
-    order = np.argsort(np.abs(ref["depth"].values))  # depth axis may be signed
     np.testing.assert_allclose(
         sorted(ref.values.tolist()), sorted(expected.tolist()), atol=1e-8
     )
@@ -163,7 +159,8 @@ def test_straddling_casts_are_cropped_to_the_test_record(monkeypatch):
 def test_no_catalog_coverage_on_test_fails_open(monkeypatch):
     """When the test source declares no time coverage at all, this feature is
     a no-op -- today's (pre-fix) behavior, unchanged: every cast, in or out of
-    the model's actual span, still feeds the reference's mean/spread."""
+    the model's actual span, still feeds the reference's mean/spread.
+    """
     _install(monkeypatch, station=_station_dataset(), his_coverage=False)
     c = _plain_comparison()
 
@@ -181,7 +178,8 @@ def test_no_catalog_coverage_on_test_fails_open(monkeypatch):
 
 def test_all_casts_inside_is_unaffected(monkeypatch):
     """Every cast within the declared record: no warning, and the result
-    matches the plain, uncropped mean/std -- nothing was excluded."""
+    matches the plain, uncropped mean/std -- nothing was excluded.
+    """
     in_range_times = pd.to_datetime(["2024-04-20", "2024-07-10"])
     in_range_offsets = np.array([0.0, 2.0])
     _install(
@@ -205,7 +203,8 @@ def test_all_casts_inside_is_unaffected(monkeypatch):
 
 def test_all_casts_outside_raises(monkeypatch):
     """No cast falls inside the test's declared record: raise, rather than
-    silently average zero casts (or fall through to a confusing NaN)."""
+    silently average zero casts (or fall through to a confusing NaN).
+    """
     out_of_range = pd.to_datetime(["2025-01-15", "2025-04-20"])
     _install(
         monkeypatch,
@@ -221,7 +220,8 @@ def test_all_casts_outside_raises(monkeypatch):
 def test_climatology_fold_is_left_untouched(monkeypatch):
     """A groupby/resample climatology is explicitly out of scope: no crop, no
     new warning, and every cast (in or out of the test's record) still feeds
-    the model's own time_targets prune, exactly as before this feature."""
+    the model's own time_targets prune, exactly as before this feature.
+    """
     _install(monkeypatch, station=_station_dataset(), his_coverage=True)
     calls = _time_targets_spy(monkeypatch)
     c = _plain_comparison(

@@ -1,4 +1,4 @@
-"""Tests for ocean_skill/internal_tides.py: the baroclinic pressure flux calculator."""
+"""Tests for ocean_metrics/internal_tides.py: the baroclinic pressure flux calculator."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import internal_tides
-from ocean_skill.internal_tides import X_FLUX, Y_FLUX, baroclinic_pressure_flux
-from ocean_skill.operators import resolve_variable
+from ocean_metrics import internal_tides
+from ocean_metrics.internal_tides import X_FLUX, Y_FLUX, baroclinic_pressure_flux
+from ocean_metrics.operators import resolve_variable
 
 RHO0 = 1027.0
 # Time-mean up on xi_u (3 pts) is 1.5*[1, 2, 3]; vp on eta_v (2 pts) is 1.5*[10, 20].

@@ -1,4 +1,4 @@
-"""Tests for :mod:`ocean_skill.sources` — opening a catalog entry.
+"""Tests for :mod:`ocean_metrics.sources` — opening a catalog entry.
 
 Offline throughout: a local CSV entry stands in for the remote table whose reader
 keywords actually matter (an ERDDAP ``constraints=`` that subsets server-side), and a
@@ -14,9 +14,9 @@ import pytest
 import xarray as xr
 from intake.readers import datatypes, readers
 
-import ocean_skill as osk
-from ocean_skill.build import _reader_for
-from ocean_skill.catalog import SourceRef
+import ocean_metrics as om
+from ocean_metrics.build import _reader_for
+from ocean_metrics.catalog import SourceRef
 
 SIGMA_THETA = "ocean_mixed_layer_thickness_defined_by_sigma_theta"
 
@@ -53,7 +53,7 @@ def csv_source(tmp_path) -> SourceRef:
 
 
 def test_read_returns_the_whole_entry_by_default(csv_source):
-    assert len(osk.read(csv_source)) == 3
+    assert len(om.read(csv_source)) == 3
 
 
 def test_reader_keywords_reach_the_reader(csv_source):
@@ -64,7 +64,7 @@ def test_reader_keywords_reach_the_reader(csv_source):
     it server-side. Silently ignoring the request meant paying for the full read anyway
     while believing it had been narrowed.
     """
-    assert len(osk.read(csv_source, nrows=2)) == 2
+    assert len(om.read(csv_source, nrows=2)) == 2
 
 
 # -- the standard_names rename ------------------------------------------------
@@ -131,7 +131,7 @@ def test_a_renamed_variable_takes_the_catalogs_standard_name(mld_source):
     its CF name but still saying ``standard_name="mld_dt_mean"`` would be looked up,
     and reported in a mismatch warning, under the very name the catalog just replaced.
     """
-    ds = osk.read(mld_source)
+    ds = om.read(mld_source)
 
     assert SIGMA_THETA in ds
     assert "mld_dt_mean" not in ds
@@ -157,7 +157,7 @@ def test_a_renamed_variable_with_no_attribute_gets_one(tmp_path):
         {"featureType": "grid", "standard_names": {"NO3": nitrate}},
     )
 
-    ds = osk.read(ref)
+    ds = om.read(ref)
 
     assert "NO3" not in ds
     assert ds[nitrate].attrs == {"standard_name": nitrate}
@@ -165,7 +165,7 @@ def test_a_renamed_variable_with_no_attribute_gets_one(tmp_path):
 
 def test_variables_the_catalog_leaves_alone_keep_their_own_attrs(mld_source):
     """Only renamed variables are stamped; nothing else about the file is overruled."""
-    ds = osk.read(mld_source)
+    ds = om.read(mld_source)
 
     # not in the map at all: "Month" must not become "month" (its name)
     assert ds["month"].attrs == {"standard_name": "Month"}
@@ -186,7 +186,7 @@ def test_the_dataset_the_reader_returned_is_never_written_into(mld_source, monke
         readers.XArrayDatasetReader, "read", lambda self, *args, **kwargs: opened
     )
 
-    ds = osk.read(mld_source)
+    ds = om.read(mld_source)
 
     assert ds[SIGMA_THETA].attrs["standard_name"] == SIGMA_THETA
     assert "mld_dt_mean" in opened  # still under its own name ...
@@ -223,7 +223,7 @@ def test_a_renamed_coordinate_is_stamped_and_stays_a_coordinate(tmp_path):
         },
     )
 
-    ds = osk.read(ref)
+    ds = om.read(ref)
 
     assert "latitude" in ds.coords
     assert "latitude" in ds.indexes  # still a dimension coordinate, index intact
@@ -258,7 +258,7 @@ def renamed_csv_source(tmp_path) -> SourceRef:
 
 def test_a_tabular_source_still_renames_its_columns(renamed_csv_source):
     """A DataFrame's columns have no attrs, so the rename is all there is to do."""
-    frame = osk.read(renamed_csv_source)
+    frame = om.read(renamed_csv_source)
 
     assert list(frame.columns) == ["time", "sea_water_temperature"]
     assert frame["sea_water_temperature"].tolist() == [1, 2, 3]
@@ -307,7 +307,7 @@ TABLE = {
     ],
 )
 def test_a_time_select_becomes_constraints(select, expected):
-    from ocean_skill.sources import erddap_constraints
+    from ocean_metrics.sources import erddap_constraints
 
     assert erddap_constraints(TABLE, select) == expected
 
@@ -325,7 +325,7 @@ def test_a_time_select_becomes_constraints(select, expected):
 )
 def test_a_select_naming_no_time_constrains_nothing(select):
     """Returning ``{}`` costs a bigger download; returning a wrong bound loses data."""
-    from ocean_skill.sources import erddap_constraints
+    from ocean_metrics.sources import erddap_constraints
 
     assert erddap_constraints(TABLE, select) == {}
 
@@ -336,7 +336,7 @@ def test_a_transect_key_alongside_time_still_constrains_only_time():
     server-side. It should be ignored outright, not raise and not somehow leak
     into the constraints dict.
     """
-    from ocean_skill.sources import erddap_constraints
+    from ocean_metrics.sources import erddap_constraints
 
     select = {"time": "2012", "transect": {"waypoints": [[-95.0, 24.0], [-94.0, 25.0]]}}
     assert erddap_constraints(TABLE, select) == {
@@ -351,7 +351,7 @@ def test_only_tabledap_entries_are_constrained():
     The gate is what keeps this from reaching the gridded catalogs — including ERDDAP's
     own griddap entries, which reach us as plain OPeNDAP URLs.
     """
-    from ocean_skill.sources import erddap_constraints
+    from ocean_metrics.sources import erddap_constraints
 
     select = {"time": "2015"}
     assert erddap_constraints({}, select) == {}
@@ -365,7 +365,7 @@ def test_a_derived_time_window_constrains_the_read():
     """The skill-map case: the window comes from the test lane, not from the caller."""
     import numpy as np
 
-    from ocean_skill.sources import erddap_constraints
+    from ocean_metrics.sources import erddap_constraints
 
     window = (np.datetime64("2015-06-01"), np.datetime64("2015-08-31"))
     assert erddap_constraints(TABLE, None, window) == {
@@ -378,7 +378,7 @@ def test_select_and_window_take_the_tighter_bound():
     """Both mean "only this much"; honouring the looser one would download the rest."""
     import numpy as np
 
-    from ocean_skill.sources import erddap_constraints
+    from ocean_metrics.sources import erddap_constraints
 
     window = (np.datetime64("2015-06-01"), np.datetime64("2016-06-01"))
     assert erddap_constraints(
@@ -390,10 +390,10 @@ def test_select_and_window_take_the_tighter_bound():
 
 
 def test_a_tz_aware_bound_is_converted_rather_than_refused():
-    """`osk.read` decodes ERDDAP times as UTC-aware, so one can come back around."""
+    """`om.read` decodes ERDDAP times as UTC-aware, so one can come back around."""
     import pandas as pd
 
-    from ocean_skill.sources import erddap_constraints
+    from ocean_metrics.sources import erddap_constraints
 
     aware = pd.Timestamp("2015-01-01T06:00", tz="US/Central")
     assert erddap_constraints(TABLE, {"time": slice(aware, None)}) == {
@@ -403,7 +403,7 @@ def test_a_tz_aware_bound_is_converted_rather_than_refused():
 
 # -- the in-process open memo -------------------------------------------------
 #
-# ``fresh_open_cache`` (tests/conftest.py) clears ``osk.read``'s memo around every
+# ``fresh_open_cache`` (tests/conftest.py) clears ``om.read``'s memo around every
 # test; ``isolated_cache`` (also autouse) already leaves caching *enabled* (just
 # relocated to a temp dir), which is what lets this memo do anything in these tests
 # at all.
@@ -428,9 +428,9 @@ def test_repeat_reads_reuse_one_open(csv_source, monkeypatch):
 
     monkeypatch.setattr(intake, "from_yaml_file", spy)
 
-    osk.read(csv_source)
-    osk.read(csv_source)
-    osk.read(csv_source)
+    om.read(csv_source)
+    om.read(csv_source)
+    om.read(csv_source)
 
     assert len(opens) == 1
 
@@ -443,8 +443,8 @@ def test_cached_reads_have_independent_attrs(csv_source):
     handed out the identical object twice, that write would leak into every other
     caller holding "the same" cached read.
     """
-    first = osk.read(csv_source)
-    second = osk.read(csv_source)
+    first = om.read(csv_source)
+    second = om.read(csv_source)
     assert first is not second
     first.attrs["mutated_by"] = "first caller"
     assert "mutated_by" not in second.attrs
@@ -465,7 +465,7 @@ def test_editing_the_catalog_file_forces_a_reopen(csv_source, monkeypatch, tmp_p
 
     monkeypatch.setattr(intake, "from_yaml_file", spy)
 
-    osk.read(csv_source)
+    om.read(csv_source)
     assert len(opens) == 1
 
     # Rewrite the underlying CSV with a fourth row, then touch the catalog file
@@ -478,16 +478,16 @@ def test_editing_the_catalog_file_forces_a_reopen(csv_source, monkeypatch, tmp_p
     time.sleep(0.01)
     csv_source.path.touch()
 
-    result = osk.read(csv_source)
+    result = om.read(csv_source)
     assert len(opens) == 2
     assert len(result) == 4
 
 
 def test_cache_clear_empties_the_open_memo(csv_source, monkeypatch):
-    """``osk.cache.clear()`` also flushes the read memo, not just the on-disk one."""
+    """``om.cache.clear()`` also flushes the read memo, not just the on-disk one."""
     import intake
 
-    from ocean_skill import cache
+    from ocean_metrics import cache
 
     opens = []
     real_from_yaml_file = intake.from_yaml_file
@@ -498,21 +498,21 @@ def test_cache_clear_empties_the_open_memo(csv_source, monkeypatch):
 
     monkeypatch.setattr(intake, "from_yaml_file", spy)
 
-    osk.read(csv_source)
-    osk.read(csv_source)
+    om.read(csv_source)
+    om.read(csv_source)
     assert len(opens) == 1
 
     cache.clear()
 
-    osk.read(csv_source)
+    om.read(csv_source)
     assert len(opens) == 2
 
 
 def test_cache_disable_bypasses_the_open_memo(csv_source, monkeypatch):
-    """``osk.cache.disable()`` also turns off the read memo, like the on-disk one."""
+    """``om.cache.disable()`` also turns off the read memo, like the on-disk one."""
     import intake
 
-    from ocean_skill import cache
+    from ocean_metrics import cache
 
     opens = []
     real_from_yaml_file = intake.from_yaml_file
@@ -525,8 +525,8 @@ def test_cache_disable_bypasses_the_open_memo(csv_source, monkeypatch):
 
     cache.disable()
     try:
-        osk.read(csv_source)
-        osk.read(csv_source)
+        om.read(csv_source)
+        om.read(csv_source)
     finally:
         cache.enable()
 

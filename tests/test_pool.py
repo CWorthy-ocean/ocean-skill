@@ -14,8 +14,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import metrics as osk_metrics
-from ocean_skill.comparison import Comparison, ComparisonSet
+from ocean_metrics import metrics as om_metrics
+from ocean_metrics.comparison import Comparison, ComparisonSet
 
 TEMPERATURE = "sea_water_potential_temperature"
 SALINITY = "sea_water_practical_salinity"
@@ -35,7 +35,11 @@ def _pair(values_ref, values_test, *, dims=("time",), coords=None, lon=None, lat
     diff = (tst - ref).rename("difference")
     diff.attrs["long_name"] = "test minus reference"
     return xr.Dataset(
-        {"test": tst.rename("test"), "reference": ref.rename("reference"), "difference": diff}
+        {
+            "test": tst.rename("test"),
+            "reference": ref.rename("reference"),
+            "difference": diff,
+        }
     )
 
 
@@ -44,7 +48,9 @@ def _series(values_ref, values_test, *, times=None, lon=-150.0, lat=20.0):
     return _pair(values_ref, values_test, coords={"time": times}, lon=lon, lat=lat)
 
 
-def _comparison(aligned, *, reference="HV1", test="his", variable=TEMPERATURE, select=None):
+def _comparison(
+    aligned, *, reference="HV1", test="his", variable=TEMPERATURE, select=None
+):
     c = Comparison(
         reference=reference, test=test, variable=variable, select=select, cache=False
     )
@@ -60,7 +66,7 @@ def _hand_metrics(test, reference) -> dict:
             "reference": ("sample", np.asarray(reference, float)),
         }
     )
-    return osk_metrics.compute(
+    return om_metrics.compute(
         ds, test_name="test", reference_name="reference", weighted=False
     )
 
@@ -111,7 +117,8 @@ def test_pooled_aligned_is_one_sample_axis_with_difference_recomputed():
     assert aligned["test"].dims == ("sample",)
     assert not set(aligned.coords)
     np.testing.assert_allclose(
-        aligned["difference"].values, aligned["test"].values - aligned["reference"].values
+        aligned["difference"].values,
+        aligned["test"].values - aligned["reference"].values,
     )
     assert aligned["test"].attrs["units"] == "degC"
     assert aligned["reference"].attrs["units"] == "degC"
@@ -217,7 +224,9 @@ def test_pool_by_variable():
     pooled = _fan().pool(by="variable")
     assert len(pooled) == 2
     assert len({c.label for c in pooled}) == 2
-    assert all(c.metrics()["n"] == 2 * 2 * 2 * 5 for c in pooled)  # depth x season x station
+    assert all(
+        c.metrics()["n"] == 2 * 2 * 2 * 5 for c in pooled
+    )  # depth x season x station
 
 
 def test_pool_by_variable_depth_time_keeps_those_columns():

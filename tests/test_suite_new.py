@@ -1,4 +1,4 @@
-"""``ocean-skill-suite new mid-run-check|input-check`` writes a suite that loads.
+"""``ocean-metrics-suite new mid-run-check|input-check`` writes a suite that loads.
 
 Fake run folders are built in ``tmp_path`` in the two layouts C-Star writes on the HPC
 (PACMED: one task per month; CCS: named tasks plus a gathered ``rst_files/`` folder):
@@ -17,8 +17,8 @@ import pytest
 import xarray as xr
 import yaml
 
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import new
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import new
 
 RST = "output_rst.{}.nc"
 
@@ -104,7 +104,9 @@ def test_pacmed_layout_is_written_and_loads(tmp_path, capsys):
     assert suite.defaults["period"] == {"min": "2011-01-31"}
     assert suite.run_info.workplan == str(root / "PAC_transformed.yaml")
     assert suite.run_info.blueprint.endswith("B_run.ovrd.yaml")
-    assert "TODO" not in out.read_text() and f"ocean-skill-run {out}" in out.read_text()
+    assert (
+        "TODO" not in out.read_text() and f"ocean-metrics-run {out}" in out.read_text()
+    )
     assert "--smoke 2 --self-check --strict" in capsys.readouterr().out
 
 
@@ -318,7 +320,7 @@ def test_input_check_picks_the_task_whose_restarts_start_first(tmp_path):
 
 
 def test_input_check_pages_expand_one_per_open_side(tmp_path):
-    from ocean_skill.suites import pages
+    from ocean_metrics.suites import pages
 
     rc, out = _new(tmp_path, inputs(tmp_path, False), template="input-check")
     assert rc == 0
@@ -377,7 +379,7 @@ def _entries(out: Path) -> dict:
 
 
 def _expanded(out: Path):
-    from ocean_skill.suites import pages
+    from ocean_metrics.suites import pages
 
     suite = SuiteConfig.model_validate(yaml.safe_load(out.read_text()))
     return suite, pages.expand(suite)
@@ -503,7 +505,7 @@ def test_a_boundary_figure_names_its_side_and_location(tmp_path):
 
 
 def test_the_labels_flow_into_the_config_and_loads(tmp_path):
-    from ocean_skill.config import RefreshForcingConfig, RefreshSourceConfig
+    from ocean_metrics.config import RefreshForcingConfig, RefreshSourceConfig
 
     src = RefreshSourceConfig(
         name="a", files="/x/*.nc", ref="/r.parquet", label="initial conditions"
@@ -596,7 +598,7 @@ def _tilted(tmp_path, degrees: float, name: str = "rot_grid.nc"):
 
 
 def test_rotated_grid_gets_lines_along_its_row_and_column(tmp_path):
-    from ocean_skill.transect import as_transect
+    from ocean_metrics.transect import as_transect
 
     grid, lon, lat, mask = _tilted(tmp_path, 30)
     found, rotation = new._default_transects(grid)
@@ -686,7 +688,7 @@ def _setup_block(text: str) -> str:
 
 @pytest.mark.parametrize("template", ["mid-run-check", "input-check"])
 def test_the_setup_block_carries_the_default_transects(tmp_path, template):
-    from ocean_skill.transect import as_transect
+    from ocean_metrics.transect import as_transect
 
     root = (
         pacmed(tmp_path)

@@ -14,8 +14,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
-from ocean_skill.comparison import COLUMN, _depth_label, _prepare, is_column_request
+from ocean_metrics import roms
+from ocean_metrics.comparison import COLUMN, _depth_label, _prepare, is_column_request
 
 N = 20
 HC = 250.0
@@ -146,11 +146,13 @@ def test_column_on_an_observational_source_is_refused():
 
 
 def test_a_column_profile_draws_end_to_end_in_both_renderers(roms_column, monkeypatch):
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     ds, meta = roms_column
-    da, actual = _prepare(ds, meta, "temp", {"depth": COLUMN, "eta_rho": 0, "xi_rho": 0})
+    da, actual = _prepare(
+        ds, meta, "temp", {"depth": COLUMN, "eta_rho": 0, "xi_rho": 0}
+    )
     monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (da, actual))
 
     f = make_field("stub_roms", "temperature")

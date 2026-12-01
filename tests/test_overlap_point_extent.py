@@ -1,13 +1,13 @@
 """A one-cell gridded source must not be skipped as "no declared overlap".
 
 ``compare()`` skips a pair whose catalog-declared extents provably never meet
-(:func:`ocean_skill.catalog.overlap`, read-free). The extents come from the build
+(:func:`ocean_metrics.catalog.overlap`, read-free). The extents come from the build
 probe's cell-*centre* coordinates, so a model file that holds a single cell declares a
 zero-width box -- a point -- and a station a few metres from that cell's centre, well
 inside the cell, was reported as disjoint and never compared. The cell-centre extent of
 a one-cell file says nothing about the cell's size, so a *gridded* source (featureType
 ``grid``, or a ``model`` entry such as ROMS) whose declared lon or lat extent has zero
-width is padded by :data:`ocean_skill.catalog.POINT_EXTENT_TOLERANCE_DEG` on that axis.
+width is padded by :data:`ocean_metrics.catalog.POINT_EXTENT_TOLERANCE_DEG` on that axis.
 Observation points are *not* padded: a station just outside a regional model is still
 (correctly) skipped, and so is a one-point mooring entry against a station next to it.
 
@@ -22,7 +22,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ocean_skill import catalog, comparison
+from ocean_metrics import catalog, comparison
 
 TEMPERATURE = "sea_water_potential_temperature"
 

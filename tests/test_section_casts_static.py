@@ -6,7 +6,7 @@ The static renderer can then say where the data came from -- a dashed line down 
 cast to its deepest value, the cast's name along the top of every panel -- and shade
 the seafloor under the section, deepening the y axis to hold it. The geometry (where
 each mark sits, how deep the axis reaches) is decided once in
-:mod:`ocean_skill.plot.section`; these tests check that ``section_row`` and
+:mod:`ocean_metrics.plot.section`; these tests check that ``section_row`` and
 ``section_row_grid`` draw it on all three panels of a row, leave a section without
 these inputs exactly as it was, and refuse what makes no sense. Everything runs on
 small synthetic trios.
@@ -22,10 +22,10 @@ import xarray as xr
 from matplotlib.collections import LineCollection, PolyCollection, QuadMesh
 from matplotlib.contour import ContourSet
 
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot import matplotlib_renderer as mr
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.section import (
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot import matplotlib_renderer as mr
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.section import (
     CAST_COLOR,
     CAST_WIDTH,
     SEAFLOOR_COLOR,
@@ -34,7 +34,7 @@ from ocean_skill.plot.section import (
     fill_between_casts,
     prepare_section_row,
 )
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.spec import PlotSpec
 
 #: Where each cast sits along the path (km), and how deep its reference has values (m).
 ALONG_KM = np.array([0.0, 20.0, 45.0, 80.0, 100.0, 130.0])

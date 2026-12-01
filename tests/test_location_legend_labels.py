@@ -4,8 +4,8 @@
 labelled transects and boxes laid over one map used to read "selection", "selection",
 "selection" -- twice each in the static key, since a group's box and line drew a handle
 apiece. ``label=`` now keys the legend instead (``legend_label`` on the item, grouped by
-:func:`ocean_skill.plot.locations.legend_groups`), and each labelled selection takes the
-next :data:`~ocean_skill.plot.locations.SELECTION_PALETTE` colour; an unlabelled
+:func:`ocean_metrics.plot.locations.legend_groups`), and each labelled selection takes the
+next :data:`~ocean_metrics.plot.locations.SELECTION_PALETTE` colour; an unlabelled
 selection is the one crimson "selection" entry it always was. The two renderers draw
 from the same grouping, so each claim is checked on both.
 """
@@ -19,15 +19,15 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from ocean_skill.comparison import Comparison
-from ocean_skill.field import Field
-from ocean_skill.plot.locations import (
+from ocean_metrics.comparison import Comparison
+from ocean_metrics.field import Field
+from ocean_metrics.plot.locations import (
     HOVER_FIELDS,
     SELECTION_PALETTE,
     legend_groups,
     style_for,
 )
-from ocean_skill.plot.map_locations import (
+from ocean_metrics.plot.map_locations import (
     build_map_items,
     location_items,
     map_locations,
@@ -48,7 +48,7 @@ def _resolvable_source():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         with patch(
-            "ocean_skill.catalog.resolve", lambda s: SimpleNamespace(metadata=META)
+            "ocean_metrics.catalog.resolve", lambda s: SimpleNamespace(metadata=META)
         ):
             yield
 
@@ -204,8 +204,8 @@ def test_static_pair_spec_lanes_get_test_and_reference_entries():
 
 
 def test_static_field_map_overlay_uses_the_labels_too():
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     lat = np.linspace(-30.0, 30.0, 12)
     lon = np.linspace(150.0, 250.0, 20)
@@ -276,7 +276,7 @@ def test_interactive_group_spanning_two_kinds_is_still_one_legend_entry():
     """Bokeh files same-label glyphs under one legend item; no extra bookkeeping."""
     import holoviews as hv
 
-    from ocean_skill.plot.holoviews_renderer import _extension, _location_elements
+    from ocean_metrics.plot.holoviews_renderer import _extension, _location_elements
 
     _extension()
     hover = dict.fromkeys(HOVER_FIELDS, "")
@@ -390,7 +390,7 @@ def test_legend_groups_styles_are_copies():
 
 
 def test_selection_palette_avoids_tab10():
-    from ocean_skill.plot.locations import TAB10
+    from ocean_metrics.plot.locations import TAB10
 
     assert not set(SELECTION_PALETTE) & set(TAB10)
 
@@ -515,9 +515,10 @@ def test_static_colors_dict_and_string():
 def test_static_colors_can_recolour_the_domain_ring():
     fig = map_locations(_three_fields(), colors={"domain": "orange"})
     labels, handle_colors = _legend(_static_axes(fig))
-    assert dict(zip(labels, _rgba(handle_colors), strict=True))["domain"] == _rgba(
-        ["orange"]
-    )[0]
+    assert (
+        dict(zip(labels, _rgba(handle_colors), strict=True))["domain"]
+        == _rgba(["orange"])[0]
+    )
 
 
 def test_static_labelcolor_linecolor_matches_legend_text_to_the_entries():
@@ -539,7 +540,7 @@ def test_static_colors_bad_key_raises_through_the_renderer():
 def _facet_spec(**options):
     import xarray as xr
 
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.spec import PlotSpec
 
     lat = np.linspace(-30.0, 30.0, 12)
     lon = np.linspace(150.0, 250.0, 20)
@@ -561,7 +562,7 @@ def _facet_spec(**options):
 
 
 def test_static_field_map_overlay_takes_colors():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     fig = render(_facet_spec(colors=["k", "r", "g"]))
 
@@ -574,7 +575,7 @@ def test_static_field_map_overlay_takes_colors():
 
 
 def test_static_field_map_colors_without_locations_is_ignored():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     spec = _facet_spec(colors=["k"])
     del spec.options["location_items"]
@@ -613,13 +614,19 @@ def test_interactive_colors_dict_and_domain():
 def test_interactive_colors_string_reaches_markers_too():
     import holoviews as hv
 
-    from ocean_skill.plot.holoviews_renderer import _extension, _location_elements
+    from ocean_metrics.plot.holoviews_renderer import _extension, _location_elements
 
     _extension()
     hover = dict.fromkeys(HOVER_FIELDS, "")
     items = [
-        {**hover, "kind": "point", "featureType": "selection", "legend_label": "P",
-         "lon": 4.0, "lat": 4.0},
+        {
+            **hover,
+            "kind": "point",
+            "featureType": "selection",
+            "legend_label": "P",
+            "lon": 4.0,
+            "lat": 4.0,
+        },
     ]
     elements = _location_elements(
         items, xform=lambda x, y: (x, y), marker_size=9.0, legend=True, colors="k"
@@ -629,7 +636,7 @@ def test_interactive_colors_string_reaches_markers_too():
 
 
 def test_interactive_field_map_overlay_takes_colors():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     obj = render(_facet_spec(colors=["k", "r", "g"]), renderer="holoviews", tiles=None)
     colors = _bokeh_colors(obj)
@@ -639,7 +646,7 @@ def test_interactive_field_map_overlay_takes_colors():
 
 
 def test_interactive_field_map_colors_without_locations_is_ignored():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     spec = _facet_spec(colors=["k"])
     del spec.options["location_items"]

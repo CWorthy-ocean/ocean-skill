@@ -19,10 +19,10 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot.matplotlib_renderer import _limits
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot.matplotlib_renderer import _limits
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 NITRATE = "mole_concentration_of_nitrate_in_sea_water"
 
@@ -132,7 +132,7 @@ CHLOROPHYLL = "mass_concentration_of_chlorophyll_a_in_sea_water"
 
 
 def test_norm_for_defaults_to_a_variables_declared_range():
-    from ocean_skill.colormaps import norm_for
+    from ocean_metrics.colormaps import norm_for
 
     norm = norm_for(CHLOROPHYLL, 1.0, 2.0)
     assert norm.vmin == pytest.approx(0.01)
@@ -142,7 +142,7 @@ def test_norm_for_defaults_to_a_variables_declared_range():
 def test_norm_for_user_limits_override_the_declared_range_but_keep_the_log_scale():
     import matplotlib.colors as mcolors
 
-    from ocean_skill.colormaps import norm_for
+    from ocean_metrics.colormaps import norm_for
 
     norm = norm_for(CHLOROPHYLL, 1.0, 2.0, user_vmin=0.5, user_vmax=50.0)
     assert isinstance(norm, mcolors.LogNorm)
@@ -369,7 +369,9 @@ def test_field_map_grid_shared_limits_true_still_warns_the_old_way():
     items = _grouped_map_items()
     with pytest.warns(UserWarning, match="shared_limits=True but panels use"):
         render(
-            PlotSpec(family="field_map_grid", items=items, options={"shared_limits": True}),
+            PlotSpec(
+                family="field_map_grid", items=items, options={"shared_limits": True}
+            ),
         )
 
 
@@ -773,7 +775,7 @@ def test_field_map_grid_vmin_vmax_pin_every_panel(shared, renderer):
     options = {"shared_limits": shared, "vmin": 0.0, "vmax": 20.0}
     (limits,) = _render_limits("field_map_grid", items, renderer, **options)
     assert len(limits) == len(items)
-    assert limits == pytest.approx([(0.0, 20.0)] * len(items))
+    assert np.asarray(limits) == pytest.approx(np.full((len(items), 2), (0.0, 20.0)))
 
 
 @pytest.mark.parametrize("renderer", ["matplotlib", "holoviews"])
@@ -783,7 +785,7 @@ def test_vmin_vmax_beat_a_variables_declared_range(renderer):
     items = [{"field": _outlier_map(outlier=9.0), "units": "mg m-3"}]
     items = [{**i, "standard_name": chl} for i in items]
     (limits,) = _render_limits("field_map_grid", items, renderer, vmin=1.0, vmax=20.0)
-    assert limits == pytest.approx([(1.0, 20.0)])
+    assert np.asarray(limits) == pytest.approx(np.array([[1.0, 20.0]]))
 
 
 @pytest.mark.parametrize("renderer", ["matplotlib", "holoviews"])

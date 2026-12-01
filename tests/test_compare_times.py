@@ -19,8 +19,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import comparison
-from ocean_skill.comparison import (
+from ocean_metrics import comparison
+from ocean_metrics.comparison import (
     _display_time,
     _fanned_mask_select,
     _fanned_season_select,
@@ -69,7 +69,7 @@ def test_a_groupby_dict_is_refused_as_a_climatology_not_a_fan():
 
 
 def test_a_groupby_season_dict_is_the_seasons_form():
-    from ocean_skill.operators import DEFAULT_SEASONS
+    from ocean_metrics.operators import DEFAULT_SEASONS
 
     assert _normalize_times({"groupby": "season", "reduce": "mean"}) == (
         "seasons",
@@ -171,9 +171,13 @@ def test_display_time_reads_the_test_side_of_a_pair_spec():
 
 def test_selected_time_reads_a_scalar_season_first():
     """A season fan's distinguishing identity, even alongside a time window that
-    only narrows which years feed the climatology."""
+    only narrows which years feed the climatology.
+    """
     assert _selected_time({"season": "JJA"}) == "JJA"
-    assert _selected_time({"season": "JJA", "time": {"min": "2010", "max": "2012"}}) == "JJA"
+    assert (
+        _selected_time({"season": "JJA", "time": {"min": "2010", "max": "2012"}})
+        == "JJA"
+    )
 
 
 # -- _fanned_time_select: strip-then-write-back, like _fanned_select -------------
@@ -245,7 +249,8 @@ def test_fanned_season_select_writes_both_sides_of_a_pair_spec():
 def test_fanned_season_select_keeps_a_time_window():
     """Unlike the bins form's strip-then-replace, a season select narrows an axis
     the aggregate creates -- an existing time entry (which years feed the
-    climatology) is orthogonal to it and survives untouched."""
+    climatology) is orthogonal to it and survives untouched.
+    """
     sel = {"time": {"min": "2010", "max": "2012"}}
     assert _fanned_season_select(sel, "JJA") == {
         "time": {"min": "2010", "max": "2012"},
@@ -267,7 +272,8 @@ def test_merged_season_aggregate_narrows_to_one_season_per_comparison():
 def test_merged_season_aggregate_keeps_groupby_unlike_the_bins_form():
     """The bins form drops 'resample' because select already isolates the bin;
     a season select narrows an axis the aggregate itself has to create, so
-    'groupby' has to survive for that axis to exist at all."""
+    'groupby' has to survive for that axis to exist at all.
+    """
     entry = {"groupby": "season", "reduce": "mean", "seasons": ["DJF"]}
     reduction = _merged_season_aggregate(None, entry, "DJF")["time"]
     assert reduction["groupby"] == "season"
@@ -277,8 +283,13 @@ def test_merged_season_aggregate_folds_into_both_sides_of_a_pair_spec():
     entry = {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}
     pair = {"test": {"Z": "mean"}, "reference": None}
     assert _merged_season_aggregate(pair, entry, "JJA") == {
-        "test": {"Z": "mean", "time": {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}},
-        "reference": {"time": {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}},
+        "test": {
+            "Z": "mean",
+            "time": {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]},
+        },
+        "reference": {
+            "time": {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}
+        },
     }
 
 
@@ -301,18 +312,14 @@ def daily_dataset():
 
 
 def test_monthly_bins_cover_each_month_present(monkeypatch, daily_dataset):
-    monkeypatch.setattr(
-        "ocean_skill.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     bins = _time_bins("fake", "1MS", None)
     starts = [str(s)[:7] for s, _ in bins]
     assert starts == ["2010-01", "2010-02", "2010-03"]
 
 
 def test_a_window_narrows_which_bins_are_returned(monkeypatch, daily_dataset):
-    monkeypatch.setattr(
-        "ocean_skill.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     bins = _time_bins("fake", "1MS", "2010-02")
     assert [str(s)[:7] for s, _ in bins] == ["2010-02"]
 
@@ -323,31 +330,27 @@ def test_a_window_of_one_exact_timestamp_is_one_bin_not_no_data(monkeypatch):
         "datetime64[s]"
     )
     restarts = xr.Dataset({"v": (("time",), [1.0, 2.0])}, coords={"time": time})
-    monkeypatch.setattr("ocean_skill.sources.read", lambda source, **k: restarts)
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: restarts)
     bins = _time_bins("fake", "1D", "2013-12-31T23:45:00")
     assert [str(s)[:10] for s, _ in bins] == ["2013-12-31"]
     assert str(bins[0][1])[:19] == "2013-12-31T23:45:00"
 
 
 def test_a_period_window_matching_nothing_raises_valueerror(monkeypatch, daily_dataset):
-    monkeypatch.setattr(
-        "ocean_skill.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     with pytest.raises(ValueError, match="matched no data"):
         _time_bins("fake", "1MS", "2099-01")
 
 
 def test_a_slice_window_matching_nothing_raises_valueerror(monkeypatch, daily_dataset):
-    monkeypatch.setattr(
-        "ocean_skill.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     with pytest.raises(ValueError, match="matched no data"):
         _time_bins("fake", "1MS", {"min": "2099-01-01", "max": "2099-06-01"})
 
 
 def test_no_time_axis_at_all_raises_valueerror(monkeypatch):
     static = xr.Dataset({"v": (("lat",), np.arange(5, dtype=float))})
-    monkeypatch.setattr("ocean_skill.sources.read", lambda source, **k: static)
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: static)
     with pytest.raises(ValueError, match="has no time axis"):
         _time_bins("static", "1MS", None)
 
@@ -357,7 +360,7 @@ def test_an_undecoded_numeric_time_axis_raises_valueerror(monkeypatch):
         {"v": (("time",), np.arange(12, dtype=float))},
         coords={"time": np.arange(12, dtype=float)},
     )
-    monkeypatch.setattr("ocean_skill.sources.read", lambda source, **k: numeric)
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: numeric)
     with pytest.raises(ValueError, match="not a decoded calendar axis"):
         _time_bins("woa", "1MS", None)
 
@@ -367,7 +370,7 @@ def test_a_cftime_axis_bins_the_same_way_as_a_numpy_one(monkeypatch):
     cf = xr.Dataset(
         {"v": (("time",), np.arange(90, dtype=float))}, coords={"time": time}
     )
-    monkeypatch.setattr("ocean_skill.sources.read", lambda source, **k: cf)
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: cf)
     bins = _time_bins("roms", "1MS", None)
     labels = [_time_select_value(s, last, "1MS") for s, last in bins]
     assert labels == ["2010-01", "2010-02", "2010-03"]
@@ -390,7 +393,7 @@ def test_sparse_snapshots_keep_only_the_bins_with_data(monkeypatch, use_cftime):
     sparse = xr.Dataset(
         {"v": (("time",), np.arange(4, dtype=float))}, coords={"time": time}
     )
-    monkeypatch.setattr("ocean_skill.sources.read", lambda source, **k: sparse)
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: sparse)
     bins = _time_bins("restarts", "1D", None)
     labels = [_time_select_value(s, last, "1D") for s, last in bins]
     assert labels == ["2010-07-31", "2010-08-31", "2010-09-30", "2010-10-31"]
@@ -399,9 +402,7 @@ def test_sparse_snapshots_keep_only_the_bins_with_data(monkeypatch, use_cftime):
 def test_time_select_value_uses_a_partial_date_for_whole_calendar_units(
     monkeypatch, daily_dataset
 ):
-    monkeypatch.setattr(
-        "ocean_skill.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     (start, last), *_ = _time_bins("fake", "1MS", None)
     assert _time_select_value(start, last, "1MS") == "2010-01"
 
@@ -409,9 +410,7 @@ def test_time_select_value_uses_a_partial_date_for_whole_calendar_units(
 def test_time_select_value_falls_back_to_a_window_for_other_frequencies(
     monkeypatch, daily_dataset
 ):
-    monkeypatch.setattr(
-        "ocean_skill.sources.read", lambda source, **k: daily_dataset
-    )
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: daily_dataset)
     (start, last), *_ = _time_bins("fake", "3MS", None)
     value = _time_select_value(start, last, "3MS")
     assert isinstance(value, dict) and {"min", "max"} <= set(value)
@@ -423,7 +422,7 @@ def test_an_empty_time_axis_raises_valueerror_before_resampling(monkeypatch):
         {"v": (("time",), np.array([], dtype=float))},
         coords={"time": np.array([], dtype="datetime64[ns]")},
     )
-    monkeypatch.setattr("ocean_skill.sources.read", lambda source, **k: empty)
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source, **k: empty)
     with pytest.raises(ValueError, match="has no data along its time axis"):
         _time_bins("fake", "1MS", None)
 
@@ -438,7 +437,7 @@ def stubbed_fan():
     declared = {"model": {"variables": []}, "obs": {"variables": []}}
     patches = (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -569,7 +568,11 @@ def test_custom_seasons_fan_in_given_order(stubbed_fan):
         reference=["obs"],
         test=["model"],
         variables=["temperature"],
-        times={"groupby": "season", "seasons": ["JFMA", "MJJA", "SOND"], "reduce": "mean"},
+        times={
+            "groupby": "season",
+            "seasons": ["JFMA", "MJJA", "SOND"],
+            "reduce": "mean",
+        },
     )
     assert [label for _, _, label in stubbed_fan] == ["JFMA", "MJJA", "SOND"]
 
@@ -640,8 +643,9 @@ def test_seasons_fan_and_over_time_conflict():
 
 def test_a_dataless_season_is_skipped_not_fatal():
     """One season's aggregate raises KeyError (operators' all-missing case); the
-    others still form, matching a missing-variable/missing-bin skip."""
-    from ocean_skill.comparison import select_for
+    others still form, matching a missing-variable/missing-bin skip.
+    """
+    from ocean_metrics.comparison import select_for
 
     formed = []
     declared = {"model": {"variables": []}, "obs": {"variables": []}}
@@ -653,7 +657,7 @@ def test_a_dataless_season_is_skipped_not_fatal():
 
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(comparison.Comparison, "align", fake_align),
     ):
@@ -675,7 +679,7 @@ def test_a_dataless_season_reraises_with_skip_missing_false():
 
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(comparison.Comparison, "align", fake_align),
     ):
@@ -703,7 +707,9 @@ def test_a_bare_seasons_dict_is_the_season_mask_form():
 
 
 def test_season_mask_form_is_distinct_from_the_averaging_seasons_form():
-    kind, _ = _normalize_times({"groupby": "season", "reduce": "mean", "seasons": ["JJA"]})
+    kind, _ = _normalize_times(
+        {"groupby": "season", "reduce": "mean", "seasons": ["JJA"]}
+    )
     assert kind == "seasons"
 
 
@@ -750,7 +756,9 @@ def test_mask_labels_read_the_season_or_months_and_the_window():
         == "MAM 2024-01-01–2024-12-31"
     )
     assert _display_time({"time": {"season": "JJA"}}) == "JJA"
-    assert _display_time({"test": {"time": {"season": "JJA"}}, "reference": {}}) == "JJA"
+    assert (
+        _display_time({"test": {"time": {"season": "JJA"}}, "reference": {}}) == "JJA"
+    )
     # a bare window is unchanged: still a dict, as before
     assert _display_time({"time": {"min": "2020", "max": "2021"}}) == {
         "min": "2020",
@@ -841,11 +849,15 @@ def test_mask_fan_drops_another_time_entry_with_a_warning(stubbed_fan):
 
 def test_mask_fan_is_stable_across_spellings_of_the_season_names(stubbed_fan):
     comparison.compare(
-        reference=["obs"], test=["model"], variables=["temperature"],
+        reference=["obs"],
+        test=["model"],
+        variables=["temperature"],
         times={"seasons": ["mam", "jja"]},
     )
     comparison.compare(
-        reference=["obs"], test=["model"], variables=["temperature"],
+        reference=["obs"],
+        test=["model"],
+        variables=["temperature"],
         times={"seasons": ["MAM", "JJA"]},
     )
     assert [s for s, _, _ in stubbed_fan[:2]] == [s for s, _, _ in stubbed_fan[2:]]
@@ -862,10 +874,14 @@ def test_mask_fan_and_over_time_conflict():
         )
 
 
-def test_an_invalid_season_in_compare_raises_before_any_comparison_is_built(stubbed_fan):
+def test_an_invalid_season_in_compare_raises_before_any_comparison_is_built(
+    stubbed_fan,
+):
     with pytest.raises(ValueError, match="XYZ"):
         comparison.compare(
-            reference=["obs"], test=["model"], variables=["temperature"],
+            reference=["obs"],
+            test=["model"],
+            variables=["temperature"],
             times={"seasons": ["MAM", "XYZ"]},
         )
     assert stubbed_fan == []
@@ -898,7 +914,7 @@ def stubbed_bins():
     bins = [("2010-01-01", "2010-01-31"), ("2010-02-01", "2010-02-28")]
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(comparison, "_time_bins", lambda source, freq, window: bins),
         mock.patch.object(
@@ -957,7 +973,7 @@ def test_a_select_time_entry_becomes_the_window_not_a_conflict(monkeypatch):
 
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(comparison, "_time_bins", fake_bins),
         mock.patch.object(
@@ -990,7 +1006,7 @@ def test_bins_are_resolved_once_per_test_source_across_depths(monkeypatch):
 
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(comparison, "_time_bins", fake_bins),
         mock.patch.object(
@@ -1049,7 +1065,7 @@ def test_times_none_leaves_a_disagreeing_pair_spec_select_untouched():
     declared = {"model": {"variables": []}, "obs": {"variables": []}}
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -1083,7 +1099,7 @@ def test_skip_missing_catches_a_bin_resolution_failure():
 
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(comparison, "_time_bins", boom),
     ):
@@ -1104,7 +1120,7 @@ def test_skip_missing_false_reraises_a_bin_resolution_failure():
 
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(comparison, "_time_bins", boom),
     ):
@@ -1133,7 +1149,7 @@ def test_an_unresolvable_source_name_is_never_skippable():
         except KeyError:
             raise KeyError(f"Unknown source {name!r}.") from None
 
-    with mock.patch("ocean_skill.catalog.resolve", resolve):
+    with mock.patch("ocean_metrics.catalog.resolve", resolve):
         with pytest.raises(KeyError, match="woa23_nitrate_typo"):
             comparison.compare(
                 reference=["woa23_nitrate_typo"],

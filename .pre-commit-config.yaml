@@ -1,0 +1,52 @@
+ci:
+  autoupdate_schedule: monthly
+
+# Notebooks keep their saved outputs as written; the whitespace fixers would churn them.
+# _taylor.py is vendored upstream code, kept byte-close to its source.
+exclude: '(\.ipynb$|^ocean_metrics/plot/_taylor\.py$)'
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: check-yaml
+        # Suite templates may hold several YAML documents.
+        args: ['--allow-multiple-documents']
+        # Catalogs have hex keys like 161e773437885297 that check-yaml reads as floats (inf) and flags as duplicates; PyYAML, which the package uses, reads them fine.
+        exclude: '^ocean_metrics/catalogs/'
+      - id: check-json
+      - id: check-toml
+      - id: debug-statements
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # Keep in step with the ruff in environment.yml and the dev extra in
+    # pyproject.toml (all 0.17.5): they must move together, so the hook and a local
+    # `ruff format` agree.
+    rev: v0.17.5
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: https://github.com/MarcoGorelli/absolufy-imports
+    rev: v0.3.1
+    hooks:
+      - id: absolufy-imports
+        args: [--application-directories=.]
+
+  - repo: https://github.com/mgedmin/check-manifest
+    rev: "0.51"
+    hooks:
+      - id: check-manifest
+        # Build the comparison sdist without a nested isolated build env each run;
+        # the build-system requirements go into the hook's own env instead.
+        args: ["--no-build-isolation"]
+        additional_dependencies:
+          - setuptools>=77
+          - setuptools-scm>=8
+          - wheel

@@ -5,7 +5,7 @@ The suite path of the map overlay (the Python API's own pairing is in
 takes ``contours: true`` (the plotted object's own lines) or a mapping (a second object
 built the same way, with the mapping's keys overriding the page's own). Two layers:
 
-* the fake-object layer (``_fake_osk``-style stubs) checks what ``build`` hands to
+* the fake-object layer (``_fake_om``-style stubs) checks what ``build`` hands to
   ``plot()`` for a map family -- nothing about it is section-specific;
 * the real-object layer runs ``expand`` + ``build`` against the real field/comparison
   machinery on small synthetic sources and captures the :class:`PlotSpec` the renderer
@@ -23,20 +23,14 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog
-from ocean_skill.suites import pages as P
-from tests.test_combine import captured  # noqa: F401  (fixture)
-from tests.test_section_comparison import (  # noqa: F401  (patched_sources: fixture)
-    HC,
-    _climatology,
-    _roms_run,
-    patched_sources,
-)
+import ocean_metrics as om
+from ocean_metrics import catalog
+from ocean_metrics.suites import pages as P
+from tests.test_section_comparison import HC, _climatology, _roms_run
 from tests.test_suites_pages import (  # noqa: F401  (fixtures + helpers)
     INDEX,
     _fake_field,
-    _fake_osk,
+    _fake_om,
     _suite,
     _time_index,
 )
@@ -73,7 +67,7 @@ def _map_dataset() -> xr.Dataset:
 @pytest.fixture
 def patched_map_source(monkeypatch):
     ds = _map_dataset()
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata={}))
     return "clim_x"
 
@@ -95,7 +89,7 @@ def _field_page(contours, **extra):
 
 
 def test_build_compare_contours_true_on_a_map_row_passes_the_bucket(monkeypatch):
-    calls = _fake_osk(monkeypatch, test_families=["field_row", "field_row"])
+    calls = _fake_om(monkeypatch, test_families=["field_row", "field_row"])
     page = {
         "title": "x",
         "compare": {
@@ -114,7 +108,7 @@ def test_build_compare_contours_true_on_a_map_row_passes_the_bucket(monkeypatch)
 
 
 def test_build_compare_contours_mapping_pairs_map_rows_by_family(monkeypatch):
-    calls = _fake_osk(
+    calls = _fake_om(
         monkeypatch,
         test_families=["field_row", "field_row"],
         contour_families=["field_row", "field_row"],
@@ -137,9 +131,7 @@ def test_build_compare_contours_mapping_pairs_map_rows_by_family(monkeypatch):
 
 
 def test_build_compare_contours_refuses_a_section_overlay_for_map_rows(monkeypatch):
-    _fake_osk(
-        monkeypatch, test_families=["field_row"], contour_families=["section_row"]
-    )
+    _fake_om(monkeypatch, test_families=["field_row"], contour_families=["section_row"])
     page = {
         "title": "x",
         "compare": {"reference": ["woa"], "variables": ["temperature"]},
@@ -269,7 +261,7 @@ def test_end_to_end_a_field_map_page_draws_its_isolines(
     patched_map_source, renderer, monkeypatch
 ):
     (page,) = P.expand(_suite_of(_field_page({"variable": LINES}), patched_map_source))
-    original = osk.field
+    original = om.field
 
     def with_renderer(*a, **k):
         obj = original(*a, **k)
@@ -277,7 +269,7 @@ def test_end_to_end_a_field_map_page_draws_its_isolines(
         obj.plot = lambda **kw: plot(renderer=renderer, **kw)
         return obj
 
-    monkeypatch.setattr(osk, "field", with_renderer)
+    monkeypatch.setattr(om, "field", with_renderer)
     ((_, fig),) = P.build(page)
     assert fig is not None
 
@@ -286,7 +278,7 @@ def test_end_to_end_a_field_map_page_draws_its_isolines(
 def test_end_to_end_a_compare_map_row_draws_its_isolines(
     map_comparison_sources, renderer
 ):
-    comparison = osk.Comparison(
+    comparison = om.Comparison(
         label="row",
         test=map_comparison_sources,
         reference="woa_ref",
@@ -299,7 +291,7 @@ def test_end_to_end_a_compare_map_row_draws_its_isolines(
 
 
 def test_a_scalar_lon_lat_overlay_is_refused_by_name():
-    from ocean_skill.plot.map_contours import check_map_overlay
+    from ocean_metrics.plot.map_contours import check_map_overlay
 
     grid = xr.DataArray(
         np.zeros((3, 4)),
@@ -311,7 +303,7 @@ def test_a_scalar_lon_lat_overlay_is_refused_by_name():
 
 
 def test_a_global_overlay_is_cut_to_the_panels_window_before_it_is_read():
-    from ocean_skill.plot.map_contours import map_contour_arrays
+    from ocean_metrics.plot.map_contours import map_contour_arrays
 
     world = xr.DataArray(
         np.arange(181 * 360, dtype=float).reshape(181, 360),

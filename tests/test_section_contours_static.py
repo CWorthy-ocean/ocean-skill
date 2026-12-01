@@ -2,7 +2,7 @@
 
 A paper-style section is a smooth ``contourf`` fill of one variable (phosphate) with
 black, labelled contour lines of a second (temperature isotherms) on top. The static
-renderer draws it from the shared decisions in :mod:`ocean_skill.plot.section` -- which
+renderer draws it from the shared decisions in :mod:`ocean_metrics.plot.section` -- which
 bands (:func:`fill_edges`), which lines (:func:`contour_levels`, once per figure) and
 whether the overlay sits on the fill's mesh (:func:`prepare_overlay`) -- and these tests
 check that the four section families (``section``, ``section_grid``, ``section_row``,
@@ -24,10 +24,10 @@ import pytest
 import xarray as xr
 from matplotlib.contour import ContourSet
 
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot import matplotlib_renderer as mr
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.section import (
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot import matplotlib_renderer as mr
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.section import (
     CONTOUR_WIDTH,
     DEFAULT_FILL_BANDS,
     contour_label,
@@ -35,7 +35,7 @@ from ocean_skill.plot.section import (
     fill_edges,
     prepare_section,
 )
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.spec import PlotSpec
 
 MINUS = "\N{MINUS SIGN}"
 
@@ -416,7 +416,7 @@ def test_a_section_row_draws_lines_on_the_test_and_reference_panels_only():
     assert tuple(lines_t.levels) == tuple(lines_r.levels) == pooled
     # nothing -- no lines, no label -- on the difference panel
     assert _lines(difference) == []
-    assert [t for t in difference.texts if t is not difference._osk_metrics_text] == []
+    assert [t for t in difference.texts if t is not difference._om_metrics_text] == []
     # each lane's lines come from its own overlay: the reference is 3 degC warmer, so
     # a level sits lower in the water column there
     depth_of = {
@@ -575,7 +575,7 @@ def test_contour_kwargs_style_every_row_panel_and_stack():
             t
             for ax in _panels(fig)
             for t in ax.texts
-            if t is not getattr(ax, "_osk_metrics_text", None)
+            if t is not getattr(ax, "_om_metrics_text", None)
         ]
         assert labels == []
 
@@ -645,7 +645,7 @@ def test_contour_kwargs_must_be_a_dict_and_may_not_carry_levels():
 
 
 def test_the_new_options_are_accepted_by_every_section_signature():
-    from ocean_skill.plot.matplotlib_renderer import _top_level_options
+    from ocean_metrics.plot.matplotlib_renderer import _top_level_options
 
     for option in ("fill_levels", "contour_levels", "contour_kwargs"):
         assert option in _top_level_options()
@@ -663,7 +663,7 @@ def test_the_new_options_are_accepted_by_every_section_signature():
 
 
 def test_the_report_rasterization_leaves_the_labels_alone(tmp_path: Path):
-    from ocean_skill.suites.report import _rasterize
+    from ocean_metrics.suites.report import _rasterize
 
     fig = _draw(
         "section",

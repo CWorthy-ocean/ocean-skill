@@ -2,7 +2,7 @@
 
 The vertical twin of ``tests/test_axis_match.py``, and deliberately narrower: a
 water column has no "composite vs instantaneous" question the way a time axis does
-(see ``ocean_skill.align._match_vertical``'s docstring), so ``mean``/``exact`` have
+(see ``ocean_metrics.align._match_vertical``'s docstring), so ``mean``/``exact`` have
 no vertical counterpart -- but a real choice remains between snapping the test lane
 to its nearest real level (``depth_method="nearest"``, the default) and linearly
 interpolating it onto the reference's own levels (``"interp"``/``"linear"``).
@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
+from ocean_metrics import align as A
 
 LON = np.array([-95.0, -94.0])
 LAT = np.array([25.0, 26.0])
@@ -80,9 +80,7 @@ def test_unknown_depth_method_is_refused():
 def test_lowercase_z_and_depth_are_left_to_the_generic_axis_path():
     """The pre-existing generic-numeric-axis spelling -- unrelated, untouched."""
     z = np.array([0.0, 10.0, 25.0])  # a bare, already-comparable numeric axis
-    da = xr.DataArray(
-        np.array([1.0, 2.0, 3.0]), dims=("depth",), coords={"depth": z}
-    )
+    da = xr.DataArray(np.array([1.0, 2.0, 3.0]), dims=("depth",), coords={"depth": z})
     da2 = xr.DataArray(
         np.array([1.5, 2.5]), dims=("depth",), coords={"depth": [5.0, 30.0]}
     )
@@ -113,7 +111,9 @@ def test_negative_down_z_matches_positive_down_depth_by_value_when_nearest():
     test, reference, _ = A.match_axis(
         _gridded_test(z), _station_reference(depth), over="Z"
     )
-    expected = 20.0 - 0.1 * np.array([0.0, 25.0, 100.0])  # the test's own snapped levels
+    expected = 20.0 - 0.1 * np.array(
+        [0.0, 25.0, 100.0]
+    )  # the test's own snapped levels
     got = test.sel(lon=-94.0, lat=25.0).values
     np.testing.assert_allclose(got, expected, atol=0.2)
 
@@ -239,7 +239,9 @@ def test_a_metres_coordinate_under_a_different_name_can_interpolate_too():
 def test_align_over_Z_against_a_station_produces_a_profile_shaped_result():
     z = -np.array([0.0, 10.0, 25.0, 50.0, 100.0])
     depth = np.array([5.0, 20.0, 60.0])
-    out = A.align(_gridded_test(z), _station_reference(depth), over="Z", method="nearest")
+    out = A.align(
+        _gridded_test(z), _station_reference(depth), over="Z", method="nearest"
+    )
     assert set(out.data_vars) >= {"test", "reference", "difference"}
     assert out["reference"].dims == ("DEPTH",)
     assert out["test"].dims == ("DEPTH",)

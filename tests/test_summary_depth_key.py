@@ -11,7 +11,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot.summary import default_marker_by, paired, target, taylor
+from ocean_metrics.plot.summary import default_marker_by, paired, target, taylor
 from tests.test_summary_style import _FakeComparison
 
 
@@ -100,12 +100,11 @@ def test_the_interactive_target_keys_depth_too():
     pytest.importorskip("holoviews")
     import holoviews as hv
 
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = [
-        {"metrics": c.metrics(), "label": c.label, "units": None}
-        for c in _at_depths()
+        {"metrics": c.metrics(), "label": c.label, "units": None} for c in _at_depths()
     ]
     obj = render(
         PlotSpec(

@@ -1,4 +1,4 @@
-"""Contour overlay and filled-band decisions for sections (ocean_skill.plot.section).
+"""Contour overlay and filled-band decisions for sections (ocean_metrics.plot.section).
 
 A section drawn as smooth filled bands with black contour lines of a second variable
 on top is decided in one shared module so both renderers draw identical lines and
@@ -18,10 +18,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot import section as section_module
-from ocean_skill.plot._colorbar import colorbar_ticks
-from ocean_skill.plot.section import (
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot import section as section_module
+from ocean_metrics.plot._colorbar import colorbar_ticks
+from ocean_metrics.plot.section import (
     DEFAULT_FILL_BANDS,
     ContourLevel,
     contour_levels,
@@ -757,7 +757,7 @@ def test_the_module_exports_the_new_names():
 
 
 def test_a_difference_panel_keeps_a_band_count_but_not_absolute_edges():
-    from ocean_skill.plot.section import difference_fill_levels
+    from ocean_metrics.plot.section import difference_fill_levels
 
     assert difference_fill_levels(None) is None
     assert difference_fill_levels(30) == 30
@@ -766,7 +766,7 @@ def test_a_difference_panel_keeps_a_band_count_but_not_absolute_edges():
 
 
 def test_an_unknown_section_mark_is_refused_in_one_wording_for_both_renderers():
-    from ocean_skill.plot.section import check_section_options
+    from ocean_metrics.plot.section import check_section_options
 
     with pytest.raises(ValueError, match="not a section mark"):
         check_section_options(has_contours=False, mark="line")

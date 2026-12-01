@@ -13,9 +13,9 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import cache
-from ocean_skill import sources as _sources
+import ocean_metrics as om
+from ocean_metrics import cache
+from ocean_metrics import sources as _sources
 
 
 def _model(n=10):
@@ -42,9 +42,9 @@ def memo_sources(monkeypatch, tmp_path):
         return _model()
 
     monkeypatch.setattr(_sources, "_read_uncached", uncached)
-    osk.read.cache_clear()
+    om.read.cache_clear()
     yield opened
-    osk.read.cache_clear()
+    om.read.cache_clear()
 
 
 def _days(obj):
@@ -58,7 +58,7 @@ def test_a_second_read_does_not_cut_again(memo_sources, monkeypatch):
         _sources, "_truncated", lambda ref, obj: cuts.append(ref.name) or real(ref, obj)
     )
     with _sources.truncate_time(["m"], 2):
-        reads = [osk.read("m") for _ in range(3)]
+        reads = [om.read("m") for _ in range(3)]
     assert cuts == ["m"] and memo_sources == ["m"]
     assert all(_days(r) == [1, 2, 9, 10] for r in reads)
 
@@ -71,7 +71,7 @@ def test_the_anchor_is_consulted_once(memo_sources, monkeypatch):
     )
     with _sources.truncate_time(["anchor", "m"], 2, anchor="anchor"):
         for _ in range(3):
-            assert _days(osk.read("m")) == [1, 2, 9, 10]
+            assert _days(om.read("m")) == [1, 2, 9, 10]
     assert ends == ["anchor"]
 
 
@@ -79,40 +79,40 @@ def test_nested_truncations_get_their_own_cut_and_the_memo_clears_on_exit(
     memo_sources,
 ):
     with _sources.truncate_time(["m"], 1):
-        assert _days(osk.read("m")) == [1, 10]
+        assert _days(om.read("m")) == [1, 10]
         with _sources.truncate_time(["m"], 3):
-            assert _days(osk.read("m")) == [1, 2, 3, 8, 9, 10]
-        assert _days(osk.read("m")) == [1, 10]
+            assert _days(om.read("m")) == [1, 2, 3, 8, 9, 10]
+        assert _days(om.read("m")) == [1, 10]
         assert _sources._TRUNCATED_CACHE
     assert not _sources._TRUNCATED_CACHE
-    assert osk.read("m").sizes["time"] == 10
+    assert om.read("m").sizes["time"] == 10
 
 
 def test_cache_clear_empties_the_cut_memo(memo_sources):
     with _sources.truncate_time(["m"], 2):
-        osk.read("m")
-        osk.read.cache_clear()
+        om.read("m")
+        om.read.cache_clear()
         assert not _sources._TRUNCATED_CACHE
-        assert _days(osk.read("m")) == [1, 2, 9, 10]
+        assert _days(om.read("m")) == [1, 2, 9, 10]
         assert memo_sources == ["m", "m"]  # reopened after the clear
 
 
 def test_cut_results_are_independent_shallow_copies(memo_sources):
     with _sources.truncate_time(["m"], 2):
-        a = osk.read("m")
+        a = om.read("m")
         a.attrs["mine"] = 1
         a.coords["extra"] = ("time", np.arange(a.sizes["time"]))
-        b = osk.read("m")
+        b = om.read("m")
     assert "mine" not in b.attrs and "extra" not in b.coords and a is not b
 
 
 def test_a_disabled_memo_and_an_unnamed_source_are_not_stored(memo_sources):
     with _sources.truncate_time(["m"], 2):
-        assert osk.read("other").sizes["time"] == 10  # not named: uncut
+        assert om.read("other").sizes["time"] == 10  # not named: uncut
         assert not _sources._TRUNCATED_CACHE
         cache.disable()
         try:
-            assert _days(osk.read("m")) == [1, 2, 9, 10]  # still cut
+            assert _days(om.read("m")) == [1, 2, 9, 10]  # still cut
             assert not _sources._TRUNCATED_CACHE
         finally:
             cache.enable()
@@ -144,7 +144,7 @@ def test_the_cut_is_selected_with_slices_never_an_integer_list(
 
     monkeypatch.setattr(xr.Dataset, "isel", spy)
     with _sources.truncate_time(["m"], keep):
-        assert len(_days(osk.read("m"))) == min(2 * keep, 10)
+        assert len(_days(om.read("m"))) == min(2 * keep, 10)
     assert seen and all(isinstance(v, slice) for ix in seen if ix for v in ix.values())
     if keep == 5:
         assert seen == [{"time": slice(0, 10)}]

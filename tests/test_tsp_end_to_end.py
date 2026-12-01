@@ -1,6 +1,6 @@
 """A Hvalfjörður-shaped ``timeSeriesProfile`` source, read and compared end to end.
 
-Mocks only ``osk.read``/``catalog.resolve`` (mirroring
+Mocks only ``om.read``/``catalog.resolve`` (mirroring
 ``tests/test_whots_profile_end_to_end.py``'s own pattern), so the real
 ``_prepare``/``align``/``match_axis`` pipeline runs against a source shaped exactly
 like a real discrete-bottle-sample catalog entry: a **DataFrame** (not already an
@@ -18,7 +18,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.align import TIME_DEPTH_OVER
+from ocean_metrics.align import TIME_DEPTH_OVER
 
 TEMPERATURE = "sea_water_temperature"
 
@@ -36,7 +36,9 @@ def _hvalfjordur_frame() -> pd.DataFrame:
         ("2024-04-01", 2, -21.9865, 64.2638, 7.2),
         ("2024-04-01", 10, -21.9865, 64.2638, 7.0),
     ]
-    return pd.DataFrame(rows, columns=["time", "depth (m)", "lon", "lat", "Temperature (degC)"])
+    return pd.DataFrame(
+        rows, columns=["time", "depth (m)", "lon", "lat", "Temperature (degC)"]
+    )
 
 
 def _hvalfjordur_meta() -> dict:
@@ -86,8 +88,8 @@ def _gridded_test_lane(n_time: int = 5) -> xr.Dataset:
 
 @pytest.fixture
 def hvalfjordur_and_model(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog, comparison
+    import ocean_metrics as om
+    from ocean_metrics import catalog, comparison
 
     lanes = {"hvalfjordur_hv1": _hvalfjordur_frame(), "run_new": _gridded_test_lane()}
     metas = {
@@ -95,12 +97,12 @@ def hvalfjordur_and_model(monkeypatch):
         "run_new": {"standard_names": {TEMPERATURE: TEMPERATURE}},
     }
 
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     # _profile_reference_depths (the per-visit union-of-levels auto-fill) imports
-    # sources.read directly rather than going through top-level osk.read -- both
+    # sources.read directly rather than going through top-level om.read -- both
     # need patching, exactly as tests/test_profile_compare_depths.py's own fixture
     # does for the plain "profile" featureType.
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -117,7 +119,7 @@ def test_a_bare_compare_keeps_both_axes_standing(hvalfjordur_and_model):
     pre-existing surface/over="time" default unchanged -- see
     test_a_direct_comparison_still_defaults_to_the_surface, just below.
     """
-    from ocean_skill.comparison import compare
+    from ocean_metrics.comparison import compare
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -170,7 +172,7 @@ def test_an_explicit_shallow_depth_reaches_the_old_sparse_series(
     1 m, so the old recipe throws the other two away). The old spelling of this
     control, depths=("surface",), is refused now: a cast has no surface.
     """
-    from ocean_skill.comparison import compare
+    from ocean_metrics.comparison import compare
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -198,7 +200,7 @@ def test_an_explicit_surface_is_refused_for_a_repeat_visit_station(
     """The old "surface" meant "the shallowest level of whichever visit" -- an
     answer to a question nobody asked. It now says what the station does have.
     """
-    from ocean_skill.comparison import compare
+    from ocean_metrics.comparison import compare
 
     with pytest.raises(ValueError, match="no surface measurement") as err:
         compare(
@@ -217,7 +219,7 @@ def test_a_direct_comparison_is_built_on_the_pre_default_reading(hvalfjordur_and
     compare() uses; see tests/test_surface_and_layers.py), not the surface a station
     does not have. So both axes are kept, before and after the align.
     """
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -239,7 +241,7 @@ def test_a_pinned_visit_reads_as_one_profile_on_its_own_depths(hvalfjordur_and_m
     other visits) -- the all-NaN levels the rectangular pivot leaves for a level
     this cast never sampled are trimmed once time has narrowed to one instant.
     """
-    from ocean_skill.comparison import compare
+    from ocean_metrics.comparison import compare
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -271,7 +273,7 @@ def test_times_fan_gives_one_profile_per_visit(hvalfjordur_and_model):
     """times=[...] against a timeSeriesProfile reference: one profile comparison
     per named visit, each on that visit's own depths.
     """
-    from ocean_skill.comparison import compare
+    from ocean_metrics.comparison import compare
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -288,7 +290,8 @@ def test_times_fan_gives_one_profile_per_visit(hvalfjordur_and_model):
         assert c.family == "profile"
     # visit 2 (2024-02-01) is the single-depth cast -- one level, not the union
     depths_by_visit = {
-        c.label: sorted(float(v) for v in c.aligned["depth"].values) for c in comparisons
+        c.label: sorted(float(v) for v in c.aligned["depth"].values)
+        for c in comparisons
     }
     assert depths_by_visit["2024-02-01"] == [5.0]
     assert depths_by_visit["2024-01-01"] == [1.0, 10.0, 30.0]
@@ -300,7 +303,7 @@ def test_a_fixed_level_across_visits_warns_when_sparse(hvalfjordur_and_model):
     sparse across the record -- and the sparsity is what's worth flagging, not
     silently treated as if this were a mooring's own steady instrument depth.
     """
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -323,7 +326,7 @@ def test_a_fixed_level_across_visits_warns_when_sparse(hvalfjordur_and_model):
 #
 # A bare timeSeriesProfile comparison's own family ("time_depth") reuses the name a
 # single-source Field's own time_depth panel already carries (see
-# ocean_skill.plot.spec.FAMILIES) -- Comparison.plot translates it to the distinct
+# ocean_metrics.plot.spec.FAMILIES) -- Comparison.plot translates it to the distinct
 # "time_depth_row" render family instead, the same split "section"/"section_row"
 # already makes for a single field vs. a comparison of the same shape. These tests
 # check that translation actually happens (the "does this exist" question the plan
@@ -333,14 +336,14 @@ def test_a_fixed_level_across_visits_warns_when_sparse(hvalfjordur_and_model):
 
 @pytest.fixture
 def time_depth_comparison(hvalfjordur_and_model):
-    from ocean_skill.comparison import compare
+    from ocean_metrics.comparison import compare
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         result = compare(
             reference="hvalfjordur_hv1", test="run_new", variables=[TEMPERATURE]
         )
-    c = list(result)[0]
+    c = next(iter(result))
     assert c.is_time_depth
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -369,14 +372,16 @@ def test_holoviews_plot_draws_a_time_depth_row(time_depth_comparison):
     assert len(out) == 3  # test, reference, difference
 
 
-def test_plot_routes_through_the_time_depth_row_family(time_depth_comparison, monkeypatch):
+def test_plot_routes_through_the_time_depth_row_family(
+    time_depth_comparison, monkeypatch
+):
     """The family translation this feature depends on: self.family stays "time_depth"
     (see test_a_bare_compare_keeps_both_axes_standing), but the spec actually
     rendered must be "time_depth_row" -- the family the static/interactive renderers
     know how to draw a test/reference/difference trio for. Also confirms no domain=
     is injected, mirroring test_comparison_plot_excludes_domain_for_sections.
     """
-    from ocean_skill.plot import registry
+    from ocean_metrics.plot import registry
 
     captured = {}
     real_render = registry.render
@@ -417,9 +422,9 @@ def test_comparison_set_of_one_time_depth_comparison_plots(time_depth_comparison
     ComparisonSet.plot's own "family" translation must apply too, not just
     Comparison.plot's.
     """
-    from ocean_skill.comparison import ComparisonSet
-
     import matplotlib
+
+    from ocean_metrics.comparison import ComparisonSet
 
     matplotlib.use("Agg")
     fig = ComparisonSet([time_depth_comparison]).plot(renderer="matplotlib")
@@ -435,7 +440,7 @@ def test_comparison_set_stacks_more_than_one_time_depth_row(time_depth_compariso
     import holoviews as hv
     import matplotlib
 
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     matplotlib.use("Agg")
     # Two comparisons, not one repeated (ComparisonSet._flatten drops exact repeats
@@ -457,7 +462,7 @@ def test_comparison_set_stacks_more_than_one_time_depth_row(time_depth_compariso
 
 
 def test_comparison_set_movie_refuses_time_depth(time_depth_comparison):
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     with pytest.raises(ValueError, match="time and depth axes into one point"):
         ComparisonSet([time_depth_comparison]).movie(renderer="matplotlib")

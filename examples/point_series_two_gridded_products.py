@@ -19,7 +19,7 @@ Run:  python examples/point_series_two_gridded_products.py
 
 from pathlib import Path
 
-import ocean_skill as osk
+import ocean_metrics as om
 
 OUT = Path("output/point_series_two_gridded_products")
 
@@ -33,7 +33,7 @@ TEST = "ncdcOisst21Agg"
 REFERENCE = "oceansoda_ethz"
 PERIOD = ("2015-01-01", "2016-01-01")
 
-comparison = osk.compare(
+comparison = om.compare(
     reference=REFERENCE,
     test=TEST,
     variables=["temperature"],

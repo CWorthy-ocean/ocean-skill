@@ -14,8 +14,8 @@ import warnings
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot.portrait import portrait
-from ocean_skill.plot.summary import (
+from ocean_metrics.plot.portrait import portrait
+from ocean_metrics.plot.summary import (
     paired,
     pretty_level,
     target,
@@ -329,7 +329,7 @@ def _bokeh_legend_labels(obj) -> set[str]:
 
 
 def _interactive_target(items, **kwargs):
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     return _target(items, **kwargs)
 
@@ -398,8 +398,8 @@ def test_interactive_target_groups_field_is_known(items):
 
 
 def test_summary_through_the_registry_in_both_renderers(items):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     spec = PlotSpec(
         family="target",
@@ -417,8 +417,8 @@ def test_summary_through_the_registry_in_both_renderers(items):
 
 
 def test_interactive_taylor_delegates_and_keeps_the_labels(items):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     spec = PlotSpec(
         family="taylor",
@@ -448,8 +448,8 @@ def _heatmap_categories(obj):
 
 
 def test_interactive_portrait_categories_use_the_new_names(items):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     spec = PlotSpec(
         family="portrait",
@@ -468,8 +468,8 @@ def test_interactive_portrait_categories_use_the_new_names(items):
 
 
 def test_interactive_portrait_errors(items):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     spec = PlotSpec(
         family="portrait",
@@ -495,7 +495,7 @@ def test_a_dict_reused_across_subsets_stays_silent_when_some_levels_match(compar
 
 
 def test_a_comparison_with_no_vertical_axis_reads_no_depth_not_n_a():
-    from ocean_skill.comparison import NO_VERTICAL_AXIS
+    from ocean_metrics.comparison import NO_VERTICAL_AXIS
 
     # the mid-run-check Taylor/target key read "▲ n/a" for mixed layer depth
     assert pretty_level("depth", NO_VERTICAL_AXIS) == "no depth"

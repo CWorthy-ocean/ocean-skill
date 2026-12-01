@@ -20,11 +20,11 @@ import pytest
 import xarray as xr
 from matplotlib.figure import Figure
 
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import pages as P
-from ocean_skill.suites import report as _report
-from ocean_skill.suites.report import CAPTION_WRAP, PdfReport
-from ocean_skill.suites.run import run_suite
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import pages as P
+from ocean_metrics.suites import report as _report
+from ocean_metrics.suites.report import CAPTION_WRAP, PdfReport
+from ocean_metrics.suites.run import run_suite
 from tests.test_suites_report import (
     _big,
     _figure,
@@ -538,7 +538,9 @@ def test_enlarging_a_figure_does_not_repeat_its_layout_warnings(tmp_path):
 
 @pytest.fixture(autouse=True)
 def _time_index(monkeypatch):
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: INDEX
+    )
 
 
 def _suite(pages, **top):
@@ -558,9 +560,9 @@ class _Comp:
         return {"index": self.index}
 
 
-def _fake_osk(monkeypatch, families, *, suptitle="surface", contour_families=None):
-    """Stub osk.compare/ComparisonSet with real figures; returns the recorded calls."""
-    import ocean_skill as osk
+def _fake_om(monkeypatch, families, *, suptitle="surface", contour_families=None):
+    """Stub om.compare/ComparisonSet with real figures; returns the recorded calls."""
+    import ocean_metrics as om
 
     calls = types.SimpleNamespace(compare=[], plot=[], nan_checks=0)
 
@@ -584,8 +586,8 @@ def _fake_osk(monkeypatch, families, *, suptitle="surface", contour_families=Non
         calls.nan_checks += 1
         return None
 
-    monkeypatch.setattr(osk, "compare", fake_compare)
-    monkeypatch.setattr(osk, "ComparisonSet", FakeSet)
+    monkeypatch.setattr(om, "compare", fake_compare)
+    monkeypatch.setattr(om, "ComparisonSet", FakeSet)
     monkeypatch.setattr(P, "_all_nan_reason", no_nan)
     return calls
 
@@ -603,7 +605,7 @@ def _suptitles(results):
 
 
 def test_a_row_family_longer_than_max_rows_is_cut_into_figures(monkeypatch):
-    calls = _fake_osk(monkeypatch, ["field_row"] * 6)
+    calls = _fake_om(monkeypatch, ["field_row"] * 6)
     (page,) = _expand(_compare_page())
     results = P.build(page)
 
@@ -621,7 +623,7 @@ def test_a_row_family_longer_than_max_rows_is_cut_into_figures(monkeypatch):
 def test_max_rows_is_the_pages_own_and_zero_or_null_means_no_limit(
     monkeypatch, max_rows, sizes
 ):
-    calls = _fake_osk(monkeypatch, ["field_row"] * 6)
+    calls = _fake_om(monkeypatch, ["field_row"] * 6)
     (page,) = _expand(_compare_page(plot={"max_rows": max_rows}))
     results = P.build(page)
     assert [len(m) for m, _ in calls.plot] == sizes
@@ -632,7 +634,7 @@ def test_max_rows_is_the_pages_own_and_zero_or_null_means_no_limit(
     "family", ["field_row", "time_depth", "section_row", "skill_map"]
 )
 def test_every_row_per_comparison_family_is_cut(monkeypatch, family):
-    calls = _fake_osk(monkeypatch, [family] * 5)
+    calls = _fake_om(monkeypatch, [family] * 5)
     (page,) = _expand(_compare_page(plot={"max_rows": 2}))
     P.build(page)
     assert [len(m) for m, _ in calls.plot] == [2, 2, 1]
@@ -640,14 +642,14 @@ def test_every_row_per_comparison_family_is_cut(monkeypatch, family):
 
 @pytest.mark.parametrize("family", ["series", "profile"])
 def test_families_that_share_one_panel_are_never_cut(monkeypatch, family):
-    calls = _fake_osk(monkeypatch, [family] * 9)
+    calls = _fake_om(monkeypatch, [family] * 9)
     (page,) = _expand(_compare_page(plot={"max_rows": 2}))
     results = P.build(page)
     assert [len(m) for m, _ in calls.plot] == [9] and len(results) == 1
 
 
 def test_each_family_is_cut_on_its_own_and_the_suffixes_say_which(monkeypatch):
-    _fake_osk(monkeypatch, ["field_row"] * 5 + ["section_row"] * 2)
+    _fake_om(monkeypatch, ["field_row"] * 5 + ["section_row"] * 2)
     (page,) = _expand(_compare_page(plot={"max_rows": 4}))
     results = P.build(page)
     assert [s for s, _ in results] == [
@@ -658,7 +660,7 @@ def test_each_family_is_cut_on_its_own_and_the_suffixes_say_which(monkeypatch):
 
 
 def test_the_whole_set_is_checked_and_recorded_once_not_once_per_figure(monkeypatch):
-    calls = _fake_osk(monkeypatch, ["field_row"] * 9)
+    calls = _fake_om(monkeypatch, ["field_row"] * 9)
     (page,) = _expand(_compare_page(plot={"max_rows": 2}))
     results = P.build(page)
     assert len(results) == 5
@@ -669,7 +671,7 @@ def test_the_whole_set_is_checked_and_recorded_once_not_once_per_figure(monkeypa
 
 def test_the_all_nan_drop_is_done_before_the_cut(monkeypatch):
     """Two of six comparisons are all NaN: the four left are one figure, not two."""
-    calls = _fake_osk(monkeypatch, ["field_row"] * 6)
+    calls = _fake_om(monkeypatch, ["field_row"] * 6)
     monkeypatch.setattr(
         P,
         "_all_nan_reason",
@@ -683,7 +685,7 @@ def test_the_all_nan_drop_is_done_before_the_cut(monkeypatch):
 
 
 def test_a_title_the_page_gave_is_extended_before_drawing(monkeypatch):
-    calls = _fake_osk(monkeypatch, ["field_row"] * 5)
+    calls = _fake_om(monkeypatch, ["field_row"] * 5)
     (page,) = _expand(_compare_page(plot={"title": "Nitrate", "max_rows": 4}))
     results = P.build(page)
     assert _suptitles(results) == ["Nitrate", "Nitrate (cont.)"]
@@ -691,7 +693,7 @@ def test_a_title_the_page_gave_is_extended_before_drawing(monkeypatch):
 
 
 def test_an_explicit_empty_title_stays_empty(monkeypatch):
-    _fake_osk(monkeypatch, ["field_row"] * 5)
+    _fake_om(monkeypatch, ["field_row"] * 5)
     (page,) = _expand(_compare_page(plot={"title": "", "max_rows": 4}))
     assert _suptitles(P.build(page)) == ["", ""]
 
@@ -699,7 +701,7 @@ def test_an_explicit_empty_title_stays_empty(monkeypatch):
 def test_a_figure_the_renderer_gave_no_title_is_drawn_once_and_left_untitled(
     monkeypatch,
 ):
-    calls = _fake_osk(monkeypatch, ["field_row"] * 5, suptitle=None)
+    calls = _fake_om(monkeypatch, ["field_row"] * 5, suptitle=None)
     (page,) = _expand(_compare_page(plot={"max_rows": 4}))
     results = P.build(page)
     assert _suptitles(results) == ["", ""]
@@ -712,19 +714,19 @@ def test_a_continuation_chunk_is_not_drawn_again_when_the_method_refuses_a_title
     monkeypatch,
 ):
     """A plot method that takes no ``title=`` still pages: the chunk is drawn once."""
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    _fake_osk(monkeypatch, ["field_row"] * 5, suptitle=None)
+    _fake_om(monkeypatch, ["field_row"] * 5, suptitle=None)
     drawn = []
 
-    class NoTitleSet(osk.ComparisonSet):
+    class NoTitleSet(om.ComparisonSet):
         def plot(self, **opts):
             if "title" in opts:
                 raise TypeError("plot() got an unexpected keyword argument 'title'")
             drawn.append(len(self))
             return Figure()
 
-    monkeypatch.setattr(osk, "ComparisonSet", NoTitleSet)
+    monkeypatch.setattr(om, "ComparisonSet", NoTitleSet)
     (page,) = _expand(_compare_page(plot={"max_rows": 4}))
     assert len(P.build(page)) == 2
     assert drawn == [4, 1]
@@ -750,7 +752,7 @@ def test_rows_on_one_scale_are_not_cut_so_the_scale_is_not_split(
     ``panels="difference"`` pools the differences. Cut at ``max_rows``, each figure
     would find its own limits and the same variable would change scale at the break.
     """
-    calls = _fake_osk(monkeypatch, [family] * 6)
+    calls = _fake_om(monkeypatch, [family] * 6)
     (page,) = _expand(_compare_page(plot=_pooled_plot(kind, max_rows=4)))
     with pytest.warns(UserWarning, match=r"max_rows=4 was not applied to 6"):
         results = P.build(page)
@@ -759,7 +761,7 @@ def test_rows_on_one_scale_are_not_cut_so_the_scale_is_not_split(
 
 
 def test_the_scale_is_only_pooled_when_asked(monkeypatch):
-    calls = _fake_osk(monkeypatch, ["field_row"] * 6)
+    calls = _fake_om(monkeypatch, ["field_row"] * 6)
     (page,) = _expand(_compare_page(plot={"shared_limits": False, "panels": "all"}))
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -769,7 +771,7 @@ def test_the_scale_is_only_pooled_when_asked(monkeypatch):
 
 def test_a_pooled_scale_with_nothing_to_cut_or_no_limit_is_silent(monkeypatch):
     for rows, limit in ((3, 4), (6, 0)):
-        calls = _fake_osk(monkeypatch, ["field_row"] * rows)
+        calls = _fake_om(monkeypatch, ["field_row"] * rows)
         (page,) = _expand(
             _compare_page(plot={"shared_limits": True, "max_rows": limit})
         )
@@ -780,7 +782,7 @@ def test_a_pooled_scale_with_nothing_to_cut_or_no_limit_is_silent(monkeypatch):
 
 
 def test_contour_overlays_are_cut_with_the_fill(monkeypatch):
-    calls = _fake_osk(
+    calls = _fake_om(
         monkeypatch, ["section_row"] * 5, contour_families=["section_row"] * 5
     )
     page = _compare_page(contours={"variables": ["salinity"]}, plot={"max_rows": 2})
@@ -793,7 +795,7 @@ def test_contour_overlays_are_cut_with_the_fill(monkeypatch):
 
 
 def test_contours_true_overlays_each_figures_own_rows(monkeypatch):
-    calls = _fake_osk(monkeypatch, ["section_row"] * 3)
+    calls = _fake_om(monkeypatch, ["section_row"] * 3)
     (page,) = _expand(_compare_page(contours=True, plot={"max_rows": 2}))
     P.build(page)
     for fill, opts in calls.plot:
@@ -857,8 +859,8 @@ def _lane(seed, *, nan=False, time=True):
 @pytest.fixture
 def lanes(monkeypatch):
     """Serve two lanes by name through the real ``compare()``; ``lanes[name] = da``."""
-    import ocean_skill.catalog as catalog
-    import ocean_skill.comparison as comparison
+    import ocean_metrics.catalog as catalog
+    import ocean_metrics.comparison as comparison
 
     pytest.importorskip("xesmf")
     served = {"model": _lane(0), "sat": _lane(1)}
@@ -917,7 +919,7 @@ def test_a_real_grid_on_one_scale_is_one_figure_with_one_set_of_limits(lanes, sc
 
     assert [s for s, _ in results] == [""]
     assert any("max_rows=2 was not applied to 5" in str(w.message) for w in caught)
-    (_, fig), = results
+    ((_, fig),) = results
     # every row's colorbars read the same limits: data and difference alike
     bars = [ax for ax in fig.axes if ax.get_label() == "<colorbar>"]
     assert bars
@@ -1052,7 +1054,7 @@ def _page_with(default_plot=(), plot=None):
 
 
 def test_an_option_only_defaults_set_is_dropped_when_the_draw_refuses_it():
-    from ocean_skill.plot.matplotlib_renderer import _check_options
+    from ocean_metrics.plot.matplotlib_renderer import _check_options
 
     def draw(**opts):
         _check_options(
@@ -1068,7 +1070,7 @@ def test_an_option_only_defaults_set_is_dropped_when_the_draw_refuses_it():
 
 
 def test_an_option_the_page_wrote_is_still_an_error():
-    from ocean_skill.plot.matplotlib_renderer import _check_options
+    from ocean_metrics.plot.matplotlib_renderer import _check_options
 
     def draw(**opts):
         _check_options(lambda *, size=None: None, opts, name="metrics_series")
@@ -1079,8 +1081,8 @@ def test_an_option_the_page_wrote_is_still_an_error():
 
 
 def test_check_options_raises_a_type_error_that_names_the_options():
-    from ocean_skill.plot.matplotlib_renderer import _check_options
-    from ocean_skill.plot.spec import UnusableOptions
+    from ocean_metrics.plot.matplotlib_renderer import _check_options
+    from ocean_metrics.plot.spec import UnusableOptions
 
     with pytest.raises(UnusableOptions) as caught:
         _check_options(lambda *, size=None: None, {"robust": 1, "cmap": 2, "size": 3})
@@ -1107,14 +1109,14 @@ def test_a_metrics_series_page_survives_a_suite_wide_robust():
         family = "series"
 
     comps = [Comp(c.label, **c.metrics()) for c in _fan()]
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     page = _expand(
         _compare_page(draw="metrics_series"),
         defaults={"test": "stub", "plot": {"robust": True}},
     )[0]
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(osk, "compare", lambda **kw: ComparisonSet(comps))
+        mp.setattr(om, "compare", lambda **kw: ComparisonSet(comps))
         mp.setattr(P, "_all_nan_reason", lambda c: None)
         with warnings.catch_warnings():
             warnings.simplefilter("error", UserWarning)
@@ -1123,10 +1125,10 @@ def test_a_metrics_series_page_survives_a_suite_wide_robust():
 
 
 def test_a_summary_page_never_sees_defaults_plot(monkeypatch):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     seen = {}
-    monkeypatch.setattr(osk, "summary", lambda records, **kw: seen.update(kw) or "fig")
+    monkeypatch.setattr(om, "summary", lambda records, **kw: seen.update(kw) or "fig")
     (page,) = _expand(
         {"title": "s", "summary": {"kind": "both"}},
         defaults={"test": "stub", "plot": {"robust": True}},
@@ -1168,7 +1170,7 @@ def _suite_file(tmp_path, pages, **extra):
 
 def _model_index(monkeypatch, lanes):
     monkeypatch.setattr(
-        "ocean_skill.extrema._native_time_index",
+        "ocean_metrics.extrema._native_time_index",
         lambda source: pd.DatetimeIndex(lanes["model"].time.values),
     )
 

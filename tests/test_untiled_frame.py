@@ -30,8 +30,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 pytest.importorskip("geoviews")
 pytest.importorskip("cartopy")
@@ -246,9 +246,7 @@ def _coasts(fig):
 
 
 def _scatters(fig):
-    return [
-        r for r in fig.renderers if type(r.glyph).__name__ in ("Scatter", "Circle")
-    ]
+    return [r for r in fig.renderers if type(r.glyph).__name__ in ("Scatter", "Circle")]
 
 
 def _mesh_span(fig):
@@ -309,9 +307,7 @@ def test_an_untiled_skill_map_draws_everything_in_one_frame(land, lon):
     stayed at their raw longitudes, a whole turn away from the field.
     """
     item = _skill_item(*lon, 18.0, 26.0)
-    figs = _figures(
-        _draw("skill_map", [item], tiles=False, land=land, domain=DOMAIN)
-    )
+    figs = _figures(_draw("skill_map", [item], tiles=False, land=land, domain=DOMAIN))
     assert len(figs) == 2  # bias and rmse
     for fig in figs:
         _assert_one_frame(fig)
@@ -467,8 +463,8 @@ def test_an_untiled_locations_map_pins_degrees(land):
     markers are projected by geoviews into whatever frame the plot has -- Web Mercator
     unless one is pinned -- so the point landed at -1.06e7 m, far from its own box.
     """
-    from ocean_skill.plot.holoviews_renderer import _locations
-    from ocean_skill.plot.locations import HOVER_FIELDS
+    from ocean_metrics.plot.holoviews_renderer import _locations
+    from ocean_metrics.plot.locations import HOVER_FIELDS
 
     hover = {field: "x" for field in HOVER_FIELDS}
     items = [

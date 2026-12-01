@@ -20,8 +20,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 # Every test here builds a multi-frame animation and several write a real gif/mp4 to
 # disk. Skipped by default (`pytest.ini`'s `-m "not slow"`); run explicitly with
@@ -263,9 +263,9 @@ def _tall_frame(index: int) -> dict:
 
 
 def _bar_orientation(fig) -> str:
-    bars = [ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]
+    bars = [ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]
     assert bars, "no colorbars were recorded"
-    return "horizontal" if bars[0]._osk_cbar_horizontal else "vertical"
+    return "horizontal" if bars[0]._om_cbar_horizontal else "vertical"
 
 
 def test_a_movie_frame_is_laid_out_exactly_like_the_still_row():
@@ -280,7 +280,7 @@ def test_a_movie_frame_is_laid_out_exactly_like_the_still_row():
     Checked on a tall domain because the default fixture is wide (aspect 1.25) and would
     have passed throughout.
     """
-    from ocean_skill.plot.matplotlib_renderer import field_row
+    from ocean_metrics.plot.matplotlib_renderer import field_row
 
     tall = [_tall_frame(i) for i in range(2)]
     # no suptitle on either: the figure is sized to its content now, and a movie has none
@@ -469,7 +469,9 @@ def test_the_notebook_repr_embeds_every_frame(frames):
     pane = _interactive(frames)
     html = pane._repr_mimebundle_()[0]["text/html"]
     for frame in frames:
-        assert frame["frame_label"] in html, "not every frame is in the cell's own output"
+        assert frame["frame_label"] in html, (
+            "not every frame is in the cell's own output"
+        )
 
 
 def test_the_player_repr_embeds_the_last_frame_too(frames):
@@ -563,7 +565,7 @@ def test_a_field_movie_is_one_panel_per_frame(tmp_path):
 
 def test_a_field_movie_labels_its_frames_like_the_facet_grid_titles(tmp_path):
     """Same field, same labels — a movie and a grid of it must not disagree."""
-    from ocean_skill.plot.matplotlib_renderer import facet_labels, frame_labels
+    from ocean_metrics.plot.matplotlib_renderer import facet_labels, frame_labels
 
     monthly = _run(3).resample(time="1MS").mean()
     assert frame_labels(monthly["time"]) == facet_labels(monthly["time"])
@@ -580,7 +582,7 @@ def test_frame_labels_get_finer_when_a_month_is_not_enough():
     movie is as often over the raw axis, so the label has to refine itself — the same
     refinement a facet grid of the same axis gets, which is why the two agree here.
     """
-    from ocean_skill.plot.matplotlib_renderer import facet_labels, frame_labels
+    from ocean_metrics.plot.matplotlib_renderer import facet_labels, frame_labels
 
     daily = _run(31)
     labels = frame_labels(daily["time"])
@@ -610,7 +612,7 @@ def test_a_field_movie_pins_its_title_position(tmp_path):
     which is exactly how this shipped.
     """
     ani = _facet_film(_run(4), domain=None)
-    maps = [ax for ax in ani._fig.axes if not getattr(ax, "_osk_cbar_parents", None)]
+    maps = [ax for ax in ani._fig.axes if not getattr(ax, "_om_cbar_parents", None)]
     assert maps and all(ax._autotitlepos is False for ax in maps)
 
 
@@ -754,7 +756,7 @@ def test_a_big_mesh_is_rasterized_and_a_small_one_is_not():
     Datashader turns the mesh into an ``Image``; below the threshold the raw
     ``QuadMesh`` is kept, which stays sharp when you zoom into it.
     """
-    from ocean_skill.plot.holoviews_renderer import RASTERIZE_ABOVE_CELLS
+    from ocean_metrics.plot.holoviews_renderer import RASTERIZE_ABOVE_CELLS
 
     def element_kinds(shape):
         movie = _hv(
@@ -857,7 +859,9 @@ def test_an_offline_movie_gets_one_static_coastline_shared_by_every_frame():
         next(n for n in frame.traverse() if type(n).__name__ == "Path")
         for frame in _frames(movie)
     ]
-    assert len(paths[0].dimension_values(0)) > 2, "the clipped coastline came back empty"
+    assert len(paths[0].dimension_values(0)) > 2, (
+        "the clipped coastline came back empty"
+    )
     assert all(p is paths[0] for p in paths), "frames rebuilt the coastline"
 
 
@@ -868,7 +872,9 @@ def test_the_comparison_movie_shares_one_offline_coastline_too(frames):
         for frame in _frames(holomap):
             kinds = [type(n).__name__ for n in frame.traverse()]
             assert "Feature" not in kinds, kinds
-            paths.append(next(n for n in frame.traverse() if type(n).__name__ == "Path"))
+            paths.append(
+                next(n for n in frame.traverse() if type(n).__name__ == "Path")
+            )
     assert all(p is paths[0] for p in paths), "panels or frames rebuilt the coastline"
 
 
@@ -876,7 +882,10 @@ def test_offline_movie_coastline_resolution_accepts_a_natural_earth_scale():
     """``coastline_resolution`` reaches the movie's one shared coastline outline."""
     movie = _hv(
         _facet_film(
-            _run(3), renderer="holoviews", domain=None, tiles=False,
+            _run(3),
+            renderer="holoviews",
+            domain=None,
+            tiles=False,
             coastline_resolution="10m",
         )
     )
@@ -889,7 +898,10 @@ def test_offline_movie_coastline_resolution_gshhs_falls_back_with_a_warning():
     with pytest.warns(UserWarning, match="GSHHS"):
         movie = _hv(
             _facet_film(
-                _run(3), renderer="holoviews", domain=None, tiles=False,
+                _run(3),
+                renderer="holoviews",
+                domain=None,
+                tiles=False,
                 coastline_resolution="full",
             )
         )
@@ -973,7 +985,7 @@ def test_the_field_is_projected_once_at_build_not_once_per_frame():
 
 def test_a_dask_backed_field_is_loaded_up_front_and_plays_whole():
     """A lazy field's frames are read once, together — and the movie is complete."""
-    from ocean_skill.plot.holoviews_renderer import _preload_frames
+    from ocean_metrics.plot.holoviews_renderer import _preload_frames
 
     lazy = _run(3).chunk({"time": 1})
     assert _preload_frames(lazy).chunks is None, "the frames were not loaded"
@@ -982,7 +994,7 @@ def test_a_dask_backed_field_is_loaded_up_front_and_plays_whole():
 
 
 def test_frames_too_big_for_memory_stay_lazy_and_say_so(monkeypatch):
-    import ocean_skill.plot.holoviews_renderer as hr
+    import ocean_metrics.plot.holoviews_renderer as hr
 
     monkeypatch.setattr(hr, "PRELOAD_FRAMES_BELOW_BYTES", 10)
     with pytest.warns(UserWarning, match="every="):
@@ -1024,8 +1036,8 @@ def test_an_explicit_title_still_wins(frames):
 
 def test_field_movie_routes_through_the_facet_movie_family(monkeypatch):
     """``Field.movie()`` is ``Field.plot()``'s axis played instead of laid out."""
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (_run(4), None))
     with warnings.catch_warnings():
@@ -1041,7 +1053,7 @@ def test_nothing_is_reduced_unless_asked(monkeypatch):
     its mean and a movie had nothing to play. Pinned at the ``_prepare`` level because
     that is where the default lived, and a movie is only the first thing to notice it.
     """
-    from ocean_skill.comparison import NO_AGGREGATION, _prepare
+    from ocean_metrics.comparison import NO_AGGREGATION, _prepare
 
     assert NO_AGGREGATION == {}
     ds = _run(31).rename("salt").to_dataset()
@@ -1065,8 +1077,8 @@ def test_the_collapsed_field_error_names_the_way_out():
 
 
 def test_a_field_with_no_axis_left_says_so_from_movie(monkeypatch):
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     monkeypatch.setattr(
         comparison, "prepare_source", lambda *a, **k: (_run(4).mean("time"), None)
@@ -1090,7 +1102,7 @@ def times_stub(monkeypatch):
     """Serve one fixed field for any source, and skip the domain outline lookup."""
     from unittest import mock
 
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     monkeypatch.setattr(
         comparison, "prepare_source", lambda source, *a, **k: (_field(0.0), None)
@@ -1098,7 +1110,7 @@ def times_stub(monkeypatch):
     monkeypatch.setattr(comparison, "_domain_of", lambda name: None)
     declared = {"model": {"variables": []}, "obs": {"variables": []}}
     with mock.patch(
-        "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+        "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
     ):
         yield comparison
 
@@ -1139,7 +1151,7 @@ class _FakeSeriesComparison:
 
 
 def test_comparisonset_movie_still_refuses_a_series_set():
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     bad = ComparisonSet([_FakeSeriesComparison()])
     with pytest.raises(ValueError, match="time series"):

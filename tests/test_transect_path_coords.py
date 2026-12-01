@@ -22,15 +22,15 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import cache, catalog
-from ocean_skill.align import ALONG_DIM, _haversine_km
-from ocean_skill.comparison import (
+import ocean_metrics as om
+from ocean_metrics import cache, catalog
+from ocean_metrics.align import ALONG_DIM, _haversine_km
+from ocean_metrics.comparison import (
     Comparison,
     _is_stale_pathless_section,
     prepare_source,
 )
-from ocean_skill.transect import grid_slice, sample_along
+from ocean_metrics.transect import grid_slice, sample_along
 
 VAR = "sea_water_potential_temperature"
 KM_PER_DEG = 6371.0088 * np.pi / 180.0  # the haversine's own degree
@@ -115,9 +115,7 @@ def test_a_coarse_grid_sampled_exactly_on_its_row_boundary_stays_on_one_row():
     """Requests at exactly lat=0 tie between the rows, and the tie resolves one way."""
     ds = _coarse_climatology()
     n = 1240
-    out = sample_along(
-        ds, np.linspace(-60.0, 64.0, n), np.zeros(n), subject="coarse"
-    )
+    out = sample_along(ds, np.linspace(-60.0, 64.0, n), np.zeros(n), subject="coarse")
     assert np.unique(np.asarray(out["lat"])).size == 1
     assert np.all(np.diff(np.asarray(out[ALONG_DIM])) > 0)
     assert float(out[ALONG_DIM].max()) == pytest.approx(124.0 * KM_PER_DEG, rel=0.02)
@@ -222,7 +220,7 @@ def test_a_grid_slice_carries_path_coords_equal_to_lon_lat():
 
 
 def test_a_slab_section_carries_path_coords_equal_to_lon_lat():
-    from ocean_skill.comparison import _slab_to_section
+    from ocean_metrics.comparison import _slab_to_section
 
     lat = np.arange(-5.0, 6.0, 1.0)
     depth = np.array([50.0, 200.0])
@@ -244,7 +242,7 @@ def test_a_slab_section_carries_path_coords_equal_to_lon_lat():
 @pytest.fixture
 def patched_sources(monkeypatch):
     def _patch(sources):
-        monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
+        monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
         monkeypatch.setattr(
             catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
         )
@@ -290,7 +288,7 @@ def test_an_equator_comparison_against_a_coarse_reference_has_its_true_length(
 def test_the_reference_is_sampled_on_the_requested_path_not_the_snapped_cells(
     patched_sources,
 ):
-    from ocean_skill.align import SECTION_VERTICAL_DIMS
+    from ocean_metrics.align import SECTION_VERTICAL_DIMS
 
     c = _equator_comparison(patched_sources, cache=False)
     t, _ = c._prepare_lane(
@@ -344,9 +342,9 @@ def test_a_stale_section_lane_without_path_coords_is_recomputed(
 
     monkeypatch.setattr(cache, "save_field", recording_save)
     reads = []
-    real_read = osk.read
+    real_read = om.read
     monkeypatch.setattr(
-        osk, "read", lambda name, **kw: (reads.append(name), real_read(name, **kw))[1]
+        om, "read", lambda name, **kw: (reads.append(name), real_read(name, **kw))[1]
     )
 
     fresh, _ = prepare_source("fine", VAR, select, None)

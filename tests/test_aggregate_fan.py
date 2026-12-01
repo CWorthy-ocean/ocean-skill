@@ -17,15 +17,15 @@ from unittest import mock
 import pandas as pd
 import pytest
 
-from ocean_skill import comparison
-from ocean_skill.comparison import (
+from ocean_metrics import comparison
+from ocean_metrics.comparison import (
     Comparison,
     ComparisonSet,
     _aggregate_fan,
     _aggregate_label,
 )
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import pages as P
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import pages as P
 
 MEAN = {"time": "mean"}
 SEASONAL_VAR = {"time": [{"groupby": "month", "reduce": "mean"}, "var"]}
@@ -43,7 +43,7 @@ def _compare(**kwargs):
     }
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
         ),
         mock.patch.object(Comparison, "align", lambda self, refresh=False: None),
     ):
@@ -157,7 +157,7 @@ def test_the_refusal_comes_before_any_member_is_built():
     built = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
         ),
         mock.patch.object(
             Comparison, "align", lambda self, refresh=False: built.append(self)
@@ -262,68 +262,66 @@ def test_a_chain_spelled_as_the_top_level_list_is_refused_with_the_fix():
 
 
 def test_field_fans_into_a_fieldset():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    out = osk.field("model", "temperature", aggregate=[MEAN, SEASONAL_VAR])
-    assert isinstance(out, osk.FieldSet)
+    out = om.field("model", "temperature", aggregate=[MEAN, SEASONAL_VAR])
+    assert isinstance(out, om.FieldSet)
     assert [f.aggregate for f in out] == [MEAN, SEASONAL_VAR]
     assert [f.label for f in out] == ["model mean", "model variance of monthly means"]
 
 
 def test_field_fan_crosses_the_variable_fan():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    out = osk.field(
-        "model", ["temperature", "salinity"], aggregate=[MEAN, SEASONAL_VAR]
-    )
+    out = om.field("model", ["temperature", "salinity"], aggregate=[MEAN, SEASONAL_VAR])
     assert len(out) == 4
     assert len({f.label for f in out}) == 2  # same source, label varies by statistic
 
 
 def test_field_one_element_list_still_returns_a_fieldset():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    out = osk.field("model", "temperature", aggregate=[MEAN])
-    assert isinstance(out, osk.FieldSet)
+    out = om.field("model", "temperature", aggregate=[MEAN])
+    assert isinstance(out, om.FieldSet)
     assert len(out) == 1
     assert out[0].label is None
 
 
 def test_field_label_is_extended_not_replaced():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    out = osk.field("model", "temperature", aggregate=[MEAN, SEASONAL_VAR], label="run")
+    out = om.field("model", "temperature", aggregate=[MEAN, SEASONAL_VAR], label="run")
     assert [f.label for f in out] == ["run mean", "run variance of monthly means"]
 
 
 def test_field_drops_repeats_with_a_note(capsys):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    out = osk.field("model", "temperature", aggregate=[MEAN, {"time": "mean"}])
+    out = om.field("model", "temperature", aggregate=[MEAN, {"time": "mean"}])
     assert len(out) == 1
     assert "repeats" in capsys.readouterr().out
 
 
 def test_field_empty_list_is_an_error():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     with pytest.raises(ValueError, match=r"aggregate=\[\]"):
-        osk.field("model", "temperature", aggregate=[])
+        om.field("model", "temperature", aggregate=[])
 
 
 def test_field_still_refuses_a_pair_spec_member():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     pair = {"test": {"time": "mean"}, "reference": {"time": "mean"}}
     with pytest.raises(TypeError, match="pair-spec"):
-        osk.field("model", "temperature", aggregate=[MEAN, pair])
+        om.field("model", "temperature", aggregate=[MEAN, pair])
 
 
 def test_field_refuses_the_fan_beside_a_cross_select():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     with pytest.raises(ValueError, match="cross"):
-        osk.field(
+        om.field(
             "model",
             "temperature",
             select={"transect": {"cross": {"lon": -150, "lat": 50}}},
@@ -338,7 +336,9 @@ INDEX = pd.date_range("2010-01-05", periods=10, freq="7D")
 
 @pytest.fixture
 def _stub_time_index(monkeypatch):
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr(
+        "ocean_metrics.extrema._native_time_index", lambda source: INDEX
+    )
 
 
 def _fig4_suite():
@@ -375,7 +375,7 @@ def test_a_suite_page_builds_a_fanned_set(_stub_time_index):
     plotted = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
         ),
         mock.patch.object(Comparison, "align", lambda self, refresh=False: None),
         mock.patch.object(Comparison, "metrics", lambda self: {"label": self.label}),

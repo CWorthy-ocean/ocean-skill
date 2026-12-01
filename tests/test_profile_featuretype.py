@@ -11,15 +11,13 @@ from __future__ import annotations
 
 import warnings
 
-import pytest
-
-from ocean_skill.comparison import PROFILE_FEATURE_TYPES, Comparison
+from ocean_metrics.comparison import PROFILE_FEATURE_TYPES, Comparison
 
 TEMPERATURE = "sea_water_temperature"
 
 
 def _feature(monkeypatch, name: str) -> None:
-    import ocean_skill.comparison as comparison
+    import ocean_metrics.comparison as comparison
 
     monkeypatch.setattr(comparison, "_feature_type", lambda source: name)
 
@@ -47,8 +45,9 @@ def test_profile_featuretype_implies_over_Z(monkeypatch):
 
 
 def test_profile_featuretype_implies_over_Z_even_with_a_depth_select(monkeypatch):
-    """profile has no time axis by its own definition -- unambiguous regardless of
-    what select/aggregate says, unlike timeSeriesProfile."""
+    """Profile has no time axis by its own definition -- unambiguous regardless of
+    what select/aggregate says, unlike timeSeriesProfile.
+    """
     _feature(monkeypatch, "profile")
     c = _comparison(select={"depth": [0.0, 25.0, 50.0]})
     assert c.over == "Z"
@@ -72,7 +71,7 @@ def test_timeseriesprofile_with_no_depth_select_implies_over_time(monkeypatch):
     at align() (the same default compare() writes), and so decides ``over`` as if they
     were already there -- both axes kept, at construction, not only after the align.
     """
-    from ocean_skill.align import TIME_DEPTH_OVER
+    from ocean_metrics.align import TIME_DEPTH_OVER
 
     _feature(monkeypatch, "timeSeriesProfile")
     c = _comparison()
@@ -104,7 +103,7 @@ def test_timeseriesprofile_with_neither_axis_collapsed_keeps_both(monkeypatch):
     left ambiguous -- see comparison.py's own timeSeriesProfile branch of
     _implied_over.
     """
-    from ocean_skill.align import TIME_DEPTH_OVER
+    from ocean_metrics.align import TIME_DEPTH_OVER
 
     _feature(monkeypatch, "timeSeriesProfile")
     c = _comparison(select={"depth": [0.0, 25.0, 50.0]})
@@ -115,7 +114,8 @@ def test_timeseriesprofile_with_neither_axis_collapsed_keeps_both(monkeypatch):
 def test_timeseriesprofile_with_both_axes_narrowed_is_ambiguous(monkeypatch):
     """A single instant *and* a single depth: nothing left to keep, genuinely
     ambiguous -- distinct from neither being narrowed (just above), which keeps
-    both instead."""
+    both instead.
+    """
     _feature(monkeypatch, "timeSeriesProfile")
     c = _comparison(select={"depth": 50.0, "time": "2015-06-15"})
     assert c.over is None
@@ -141,7 +141,8 @@ def test_timeseriesprofile_band_with_a_vertical_mean_collapses(monkeypatch):
 def test_timeseriesprofile_with_a_scalar_season_select_implies_over_Z(monkeypatch):
     """A season fan's deferred select={"season": "JJA"} collapses time the same
     way a scalar select={"time": "2015-06-15"} does -- one season's climatology
-    field is no more a line than one time instant is, so depth is kept instead."""
+    field is no more a line than one time instant is, so depth is kept instead.
+    """
     _feature(monkeypatch, "timeSeriesProfile")
     c = _comparison(
         select={"depth": [0.0, 25.0, 50.0], "season": "JJA"},
@@ -157,7 +158,8 @@ def test_timeseriesprofile_with_a_scalar_season_select_implies_over_Z(monkeypatc
 def test_timeseriesprofile_with_month_climatology_implies_over_Z(monkeypatch):
     """A groupby-month climatology folds time into bins rather than reducing it to
     one instant -- each bin is still exactly a cast, so depth is kept and faceted
-    by the bins, with no over= or depths= needed."""
+    by the bins, with no over= or depths= needed.
+    """
     _feature(monkeypatch, "timeSeriesProfile")
     c = _comparison(
         aggregate={"time": {"groupby": "month", "reduce": "mean", "spread": "std"}},
@@ -170,7 +172,8 @@ def test_timeseriesprofile_climatology_pinned_to_one_depth_still_implies_over_ti
     monkeypatch,
 ):
     """A climatology *and* an explicit scalar depth -- a seasonal cycle at one
-    depth -- still keeps time, exactly like the plain mooring-at-a-depth case."""
+    depth -- still keeps time, exactly like the plain mooring-at-a-depth case.
+    """
     _feature(monkeypatch, "timeSeriesProfile")
     c = _comparison(
         select={"depth": 50.0},
@@ -193,7 +196,7 @@ def test_timeseriesprofile_climatology_with_explicit_depth_list_implies_over_Z(
 
 
 def test_timeseriesprofile_resample_climatology_implies_over_Z(monkeypatch):
-    """resample (consecutive periods) folds time the same way groupby does."""
+    """Resample (consecutive periods) folds time the same way groupby does."""
     _feature(monkeypatch, "timeSeriesProfile")
     c = _comparison(
         aggregate={"time": {"resample": "1MS", "reduce": "mean"}},
@@ -235,7 +238,8 @@ def test_a_point_select_with_a_scalar_season_does_not_imply_over_time(monkeypatc
     """Without the season guard, a point select plus a season groupby aggregate
     (which _collapses_time reads as "keeps the axis") would wrongly imply
     over="time" -- but a fanned season select has already narrowed it to one
-    field, exactly like a scalar select={"time": ...} does."""
+    field, exactly like a scalar select={"time": ...} does.
+    """
     _feature(monkeypatch, "grid")
     c = _comparison(
         select={"lon": -158.0, "lat": 22.0, "season": "JJA"},

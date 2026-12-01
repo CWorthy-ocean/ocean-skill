@@ -16,7 +16,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
+from ocean_metrics import align as A
+from tests._projection import central_longitude
 
 
 def _pacific_test(ny=24, nx=40):
@@ -76,7 +77,10 @@ def test_natural_convention_treats_180_as_a_seam_not_a_wrap():
     edge = xr.DataArray(
         np.full((5, 41), 5.0),
         dims=("lat", "lon"),
-        coords={"lat": np.linspace(-10.0, 10.0, 5), "lon": np.linspace(120.0, 180.0, 41)},
+        coords={
+            "lat": np.linspace(-10.0, 10.0, 5),
+            "lon": np.linspace(120.0, 180.0, 41),
+        },
     )
     assert A.natural_convention(edge) == "-180-180"
 
@@ -171,11 +175,13 @@ def _fake_entry(monkeypatch, lon_min, lat_min, lon_max, lat_max):
             "geospatial_lat_max": lat_max,
         }
     )
-    monkeypatch.setattr("ocean_skill.catalog.resolve", lambda name: entry, raising=True)
+    monkeypatch.setattr(
+        "ocean_metrics.catalog.resolve", lambda name: entry, raising=True
+    )
 
 
 def test_domain_box_stays_contiguous_for_a_straddling_domain(monkeypatch):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     _fake_entry(monkeypatch, 77.4, -54.3, 316.2, 66.1)
     lon_min, _, lon_max, _ = comparison._domain_of("pac")
@@ -184,7 +190,7 @@ def test_domain_box_stays_contiguous_for_a_straddling_domain(monkeypatch):
 
 
 def test_domain_box_still_normalizes_a_non_straddling_domain(monkeypatch):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     _fake_entry(monkeypatch, 260.0, 18.0, 280.0, 31.0)
     lon_min, _, lon_max, _ = comparison._domain_of("gom")
@@ -196,7 +202,7 @@ def test_domain_box_of_a_globe_spanning_0_360_grid_is_the_whole_globe(monkeypatc
     wrap). Wrapping each endpoint independently collapses this to a near-zero-width
     sliver near 20E that overlaps no model domain -- the bug this guards against.
     """
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     _fake_entry(monkeypatch, 20.5, -89.5, 379.5, 89.5)
     lon_min, _, lon_max, _ = comparison._domain_of("glodap")
@@ -206,8 +212,9 @@ def test_domain_box_of_a_globe_spanning_0_360_grid_is_the_whole_globe(monkeypatc
 
 def test_domain_box_of_a_near_global_180_grid_is_the_whole_globe(monkeypatch):
     """WOA-style ±180 declaration (-179.5..179.5) is the same globe-spanning case,
-    just already expressed in the ±180 convention."""
-    from ocean_skill import comparison
+    just already expressed in the ±180 convention.
+    """
+    from ocean_metrics import comparison
 
     _fake_entry(monkeypatch, -179.5, -89.5, 179.5, 89.5)
     lon_min, _, lon_max, _ = comparison._domain_of("woa")
@@ -308,11 +315,11 @@ def _fake_outline_entry(monkeypatch, name, outline):
             raise KeyError(source)
         return resolved[source]
 
-    monkeypatch.setattr("ocean_skill.catalog.resolve", fake_resolve, raising=True)
+    monkeypatch.setattr("ocean_metrics.catalog.resolve", fake_resolve, raising=True)
 
 
 def test_outline_of_a_straddling_domain_stays_in_0_360(monkeypatch):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     ring = [
         [77.4 + t * (316.2 - 77.4), -10.0 + 20.0 * t] for t in np.linspace(0, 1, 12)
@@ -332,7 +339,7 @@ def test_outline_of_a_straddling_domain_stays_in_0_360(monkeypatch):
 
 
 def test_outline_of_a_non_straddling_domain_normalizes_both_ways(monkeypatch):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     ring = [[260.0 + 20.0 * t, 18.0 + 13.0 * t] for t in np.linspace(0, 1, 8)]
     _fake_outline_entry(monkeypatch, "gom", ring)
@@ -352,7 +359,7 @@ def test_outline_of_a_non_straddling_domain_normalizes_both_ways(monkeypatch):
 
 
 def test_outline_of_is_none_without_a_declared_outline(monkeypatch):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     _fake_outline_entry(monkeypatch, "has_none", None)
     assert comparison._outline_of("has_none") is None
@@ -371,7 +378,7 @@ def _stub_comparison(monkeypatch, *, test_name="test_src", domain_outline=None):
     """
     from types import SimpleNamespace
 
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     comp = Comparison(reference="unresolvable_ref", test=test_name, variable="nitrate")
     field = _pacific_test()
@@ -381,9 +388,7 @@ def _stub_comparison(monkeypatch, *, test_name="test_src", domain_outline=None):
     )
 
     entry_meta = {"geospatial_lon_min": 77.4, "geospatial_lat_min": -20.0}
-    entry_meta.update(
-        {"geospatial_lon_max": 316.2, "geospatial_lat_max": 20.0}
-    )
+    entry_meta.update({"geospatial_lon_max": 316.2, "geospatial_lat_max": 20.0})
     if domain_outline is not None:
         entry_meta["domain_outline"] = domain_outline
     entry = SimpleNamespace(metadata=entry_meta)
@@ -393,7 +398,7 @@ def _stub_comparison(monkeypatch, *, test_name="test_src", domain_outline=None):
             return entry
         raise KeyError(source)
 
-    monkeypatch.setattr("ocean_skill.catalog.resolve", fake_resolve, raising=True)
+    monkeypatch.setattr("ocean_metrics.catalog.resolve", fake_resolve, raising=True)
     return comp
 
 
@@ -409,7 +414,7 @@ def _capture_rendered_domain(monkeypatch):
         captured["domain"] = spec.options.get("domain")
         return captured
 
-    monkeypatch.setattr("ocean_skill.plot.registry.render", fake_render, raising=True)
+    monkeypatch.setattr("ocean_metrics.plot.registry.render", fake_render, raising=True)
     return captured
 
 
@@ -444,9 +449,7 @@ def test_comparison_plot_domain_none_still_suppresses_it(monkeypatch):
 
 
 def test_comparison_plot_a_user_bbox_overrides_the_outline(monkeypatch):
-    comp = _stub_comparison(
-        monkeypatch, domain_outline=[[1.0, 1.0], [2, 1], [2, 2]]
-    )
+    comp = _stub_comparison(monkeypatch, domain_outline=[[1.0, 1.0], [2, 1], [2, 2]])
     captured = _capture_rendered_domain(monkeypatch)
 
     comp.plot(domain=(0.0, 0.0, 5.0, 5.0))
@@ -456,23 +459,23 @@ def test_comparison_plot_a_user_bbox_overrides_the_outline(monkeypatch):
 
 def test_static_maps_centre_on_180_for_a_straddling_field():
     ccrs = pytest.importorskip("cartopy.crs")
-    from ocean_skill.plot.matplotlib_renderer import _map_projection
+    from ocean_metrics.plot.matplotlib_renderer import _map_projection
 
     aligned = A.align(_pacific_test(), _global_reference(), method="bilinear")
     proj = _map_projection(aligned)
-    assert proj.proj4_params["lon_0"] == 180.0
+    assert central_longitude(proj) == 180.0
     # a ±180 field keeps the default frame
-    assert _map_projection(_global_reference()).proj4_params["lon_0"] == 0.0
+    assert central_longitude(_map_projection(_global_reference())) == 0.0
     assert isinstance(proj, ccrs.PlateCarree)
 
 
 def test_interactive_maps_centre_on_180_for_a_straddling_field():
     pytest.importorskip("cartopy.crs")
-    from ocean_skill.plot.holoviews_renderer import _output_projection
+    from ocean_metrics.plot.holoviews_renderer import _output_projection
 
     aligned = A.align(_pacific_test(), _global_reference(), method="bilinear")
     proj = _output_projection(aligned["test"])
-    assert proj is not None and proj.proj4_params["lon_0"] == 180.0
+    assert proj is not None and central_longitude(proj) == 180.0
     # a ±180 field keeps hvplot's own default (None)
     assert _output_projection(_global_reference()) is None
 
@@ -506,16 +509,16 @@ def test_both_renderers_centre_on_180_when_a_straddler_is_stored_in_180():
     centre it on 180.
     """
     pytest.importorskip("cartopy.crs")
-    from ocean_skill.plot.holoviews_renderer import _output_projection
-    from ocean_skill.plot.matplotlib_renderer import _map_projection
+    from ocean_metrics.plot.holoviews_renderer import _output_projection
+    from ocean_metrics.plot.matplotlib_renderer import _map_projection
 
     field = _straddling_stored_in_180()
     assert float(field.lon.max()) <= 180.0  # the exact condition the old test needed
     assert A.natural_convention(field) == "0-360"
 
-    assert _map_projection(field).proj4_params["lon_0"] == 180.0
+    assert central_longitude(_map_projection(field)) == 180.0
     proj = _output_projection(field)
-    assert proj is not None and proj.proj4_params["lon_0"] == 180.0
+    assert proj is not None and central_longitude(proj) == 180.0
 
 
 # -- interactive movies: web tiles cannot show a straddling domain whole -------------
@@ -543,7 +546,7 @@ def _gom_like_field():
 
 
 def test_tiles_for_downgrades_only_a_straddling_field():
-    from ocean_skill.plot.holoviews_renderer import _tiles_for
+    from ocean_metrics.plot.holoviews_renderer import _tiles_for
 
     with pytest.warns(UserWarning, match="Web Mercator"):
         assert _tiles_for(True, _straddling_field()) is None
@@ -564,7 +567,7 @@ def test_tiles_for_keeps_tiles_for_a_domain_nowhere_near_the_dateline():
     """A -160..-125 domain (e.g. a Pacific coast model) is a tied span, not a
     straddle -- it must keep its basemap, not get downgraded on float noise.
     """
-    from ocean_skill.plot.holoviews_renderer import _tiles_for
+    from ocean_metrics.plot.holoviews_renderer import _tiles_for
 
     field = _rectilinear_field(-160.0, -125.0)
     with warnings.catch_warnings(record=True) as caught:
@@ -575,7 +578,7 @@ def test_tiles_for_keeps_tiles_for_a_domain_nowhere_near_the_dateline():
 
 def test_offline_coastline_lands_in_the_180_centred_frame_for_a_straddling_domain():
     pytest.importorskip("cartopy.feature")
-    from ocean_skill.plot.holoviews_renderer import _extension, _offline_coastline
+    from ocean_metrics.plot.holoviews_renderer import _extension, _offline_coastline
 
     _extension()
     path = _offline_coastline(_straddling_field())
@@ -592,7 +595,7 @@ def test_offline_coastline_lands_in_the_180_centred_frame_for_a_straddling_domai
 
 def test_offline_coastline_is_unshifted_for_a_non_straddling_domain():
     pytest.importorskip("cartopy.feature")
-    from ocean_skill.plot.holoviews_renderer import _extension, _offline_coastline
+    from ocean_metrics.plot.holoviews_renderer import _extension, _offline_coastline
 
     _extension()
     field = _gom_like_field()
@@ -617,7 +620,7 @@ def test_offline_coastline_has_no_seam_crossing_strokes_for_a_wide_straddling_do
     from edge to edge of the map -- the horizontal lines across the movie.
     """
     pytest.importorskip("cartopy.feature")
-    from ocean_skill.plot.holoviews_renderer import _extension, _offline_coastline
+    from ocean_metrics.plot.holoviews_renderer import _extension, _offline_coastline
 
     _extension()
     field = _rectilinear_field(77.4, 316.2, nx=48, ny=40)
@@ -633,7 +636,7 @@ def test_offline_coastline_has_no_seam_crossing_strokes_for_a_wide_straddling_do
 
 
 def test_coastline_clips_carry_every_piece_into_the_output_frame_without_overlap():
-    from ocean_skill.plot.holoviews_renderer import _coastline_clips
+    from ocean_metrics.plot.holoviews_renderer import _coastline_clips
 
     # PACMED-wide domain, already capped at one turn of the globe: the whole world,
     # cut at Greenwich (the 180-centred frame's seam) rather than carried across it
@@ -671,7 +674,7 @@ def test_interactive_still_projects_a_straddling_mesh_onto_the_180_frame():
     pytest.importorskip("geoviews")
     pytest.importorskip("hvplot")
     pytest.importorskip("cartopy")
-    from ocean_skill.plot.holoviews_renderer import _extension, _quadmesh
+    from ocean_metrics.plot.holoviews_renderer import _extension, _quadmesh
 
     hv = _extension()
     mesh = _quadmesh(
@@ -688,7 +691,9 @@ def test_interactive_still_projects_a_straddling_mesh_onto_the_180_frame():
     fig = hv.render(mesh)
     start, end = float(fig.x_range.start), float(fig.x_range.end)
     # torn (project=False) => the whole planet; projected => the ~100 deg domain plus pad
-    assert end - start < 200.0, f"mesh was not projected onto its frame: x_range=({start}, {end})"
+    assert end - start < 200.0, (
+        f"mesh was not projected onto its frame: x_range=({start}, {end})"
+    )
     # and it sits inside the 180-centred frame, not pinned to the global seam edges
     assert start > -180.0 + 1.0 and end < 180.0 - 1.0
 
@@ -730,8 +735,8 @@ def _first_movie_frame(movie):
 def test_a_straddling_facet_movie_drops_tiles_for_a_coastline():
     pytest.importorskip("geoviews")
     pytest.importorskip("cartopy.feature")
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     item = _facet_item(150.0, 250.0)
     with pytest.warns(UserWarning, match="Web Mercator"):
@@ -746,8 +751,8 @@ def test_a_straddling_facet_movie_drops_tiles_for_a_coastline():
 
 def test_a_non_straddling_facet_movie_keeps_tiles_without_a_warning():
     pytest.importorskip("geoviews")
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     item = _facet_item(-98.0, -80.0)
     with warnings.catch_warnings(record=True) as caught:
@@ -809,8 +814,8 @@ def test_a_straddling_field_facet_drops_tiles_for_a_coastline():
     """
     pytest.importorskip("geoviews")
     pytest.importorskip("cartopy.feature")
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     item = _facet_item(150.0, 250.0)
     with pytest.warns(UserWarning, match="Web Mercator"):
@@ -834,8 +839,8 @@ def test_a_straddling_skill_map_drops_tiles_for_a_coastline():
     """
     pytest.importorskip("geoviews")
     pytest.importorskip("cartopy.feature")
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     item = {
         "skill": xr.Dataset({"bias": _straddling_field()}),
@@ -855,8 +860,8 @@ def test_a_straddling_skill_map_drops_tiles_for_a_coastline():
 
 def test_a_non_straddling_field_facet_keeps_tiles_without_a_warning():
     pytest.importorskip("geoviews")
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     item = _facet_item(-98.0, -80.0)
     with warnings.catch_warnings(record=True) as caught:
@@ -872,7 +877,7 @@ def test_a_non_straddling_field_facet_keeps_tiles_without_a_warning():
 
 # --- an arbitrary-path transect across the dateline -----------------------------------
 #
-# The transect grammar (ocean_skill.transect) reuses this module's own machinery --
+# The transect grammar (ocean_metrics.transect) reuses this module's own machinery --
 # natural_convention, harmonize_longitude, _wrap_lon, subset_to_bbox -- rather than
 # reinventing it, so a waypoint path or a fixed-lon/lat line over pac_dt_ramp's
 # stress-case domain (77E-316E) is exactly as antimeridian-safe as everything else
@@ -880,7 +885,7 @@ def test_a_non_straddling_field_facet_keeps_tiles_without_a_warning():
 
 
 def test_a_waypoint_path_across_the_dateline_stays_inside_the_domain():
-    from ocean_skill.transect import apply_transect
+    from ocean_metrics.transect import apply_transect
 
     field = _pacific_test()  # 0-360 native, 150-250 degrees east
     # 147E -> 175E -> -160 (== 200E): the whole leg crosses 180
@@ -898,7 +903,7 @@ def test_a_waypoint_path_across_the_dateline_stays_inside_the_domain():
 
 
 def test_a_lat_line_over_a_straddling_domain_gets_bounds_from_the_harmonized_bbox():
-    from ocean_skill.transect import apply_transect
+    from ocean_metrics.transect import apply_transect
 
     field = _pacific_test()
     out = apply_transect(field.to_dataset(name="chl"), {"lat": 0.0}, subject="test")
@@ -912,7 +917,7 @@ def test_a_lat_line_over_a_straddling_domain_gets_bounds_from_the_harmonized_bbo
 
 def test_a_lat_line_wider_than_180_degrees_runs_east_not_the_short_way_round():
     """The PACMED equator, 95E to 80W: 185 degrees east, not 175 degrees west."""
-    from ocean_skill.transect import apply_transect
+    from ocean_metrics.transect import apply_transect
 
     ny, nx = 12, 120
     lon = np.linspace(77.0, 316.0, nx)[None, :] * np.ones((ny, 1))
@@ -935,7 +940,7 @@ def test_a_lat_line_wider_than_180_degrees_runs_east_not_the_short_way_round():
 
 
 def test_a_fixed_lon_line_trims_to_a_rotated_domain_with_one_warning():
-    from ocean_skill.transect import apply_transect
+    from ocean_metrics.transect import apply_transect
 
     lon, lat = _rotated_grid(ny=20, nx=30, lon0=150.0, lat0=10.0, degrees=30.0)
     field = xr.DataArray(
@@ -949,7 +954,10 @@ def test_a_fixed_lon_line_trims_to_a_rotated_domain_with_one_warning():
     with pytest.warns(UserWarning, match="dropped"):
         out = apply_transect(
             field.to_dataset(name="v"),
-            {"lon": target_lon, "lat": {"min": float(lat.min()) - 5, "max": float(lat.max()) + 5}},
+            {
+                "lon": target_lon,
+                "lat": {"min": float(lat.min()) - 5, "max": float(lat.max()) + 5},
+            },
             subject="test",
         )
     assert np.all(np.isfinite(np.asarray(out["lat"])))

@@ -23,9 +23,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import comparison
-from ocean_skill.align import TIME_DEPTH_OVER
-from ocean_skill.comparison import _is_profile_reference
+from ocean_metrics import comparison
+from ocean_metrics.align import TIME_DEPTH_OVER
+from ocean_metrics.comparison import _is_profile_reference
 
 TEMPERATURE = "sea_water_potential_temperature"
 
@@ -56,15 +56,15 @@ def stubbed_tsp_fan():
         "his": {"variables": [TEMPERATURE]},
     }
     lanes = {"hvalfjordur": ref}
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: SimpleNamespace(metadata=declared[n]),
         ),
-        mock.patch.object(osk, "read", lambda name, **kw: lanes[name]),
-        mock.patch("ocean_skill.sources.read", lambda name, **kw: lanes[name]),
+        mock.patch.object(om, "read", lambda name, **kw: lanes[name]),
+        mock.patch("ocean_metrics.sources.read", lambda name, **kw: lanes[name]),
         mock.patch.object(
             comparison.Comparison,
             "align",
@@ -93,7 +93,7 @@ def test_explicit_depths_still_suppress_both_axes_standing(stubbed_tsp_fan):
     `depths_was_explicit is False`, so naming a depth explicitly opts out of the
     "keep both axes" routing. (This used to be spelled depths=("surface",), the old
     bare default; a repeat-visit station has no surface measurement now, so that
-    spelling is refused -- see test_explicit_surface_depths_are_refused.)
+    spelling is refused -- see test_explicit_surface_depths_are_refused).
     """
     comparison.compare(
         reference="hvalfjordur",
@@ -111,7 +111,7 @@ def test_explicit_surface_depths_are_refused(stubbed_tsp_fan):
     """A timeSeriesProfile station has levels, not a surface: depths=("surface",)
     names the shallowest level it does have and what to pass instead, and nothing is
     formed. (With other references in the call it is left out with a warning
-    instead -- see tests/test_surface_and_layers.py.)
+    instead -- see tests/test_surface_and_layers.py).
     """
     with pytest.raises(ValueError, match="no surface measurement") as err:
         comparison.compare(
@@ -235,7 +235,8 @@ def test_month_climatology_reads_as_one_profile_per_bin(stubbed_tsp_fan):
 def test_month_climatology_pinned_to_one_depth_keeps_time(stubbed_tsp_fan):
     """A climatology *and* an explicit scalar depth (a seasonal cycle at one
     depth) is not the profile case -- the caller's own depth is honored, not
-    replaced by the reference's own levels, and time is kept instead."""
+    replaced by the reference's own levels, and time is kept instead.
+    """
     comparison.compare(
         reference="hvalfjordur",
         test="his",
@@ -301,7 +302,7 @@ def test_explicit_scalar_depths_still_stay_one_profile(stubbed_tsp_fan):
 
 def test_is_profile_reference_needs_time_collapsed_true_for_tsp():
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata={"featureType": "timeSeriesProfile"}),
     ):
         assert not _is_profile_reference("tsp", None)  # default: unchanged
@@ -320,7 +321,7 @@ def test_is_profile_reference_both_standing_param_for_tsp():
     not "both standing").
     """
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata={"featureType": "timeSeriesProfile"}),
     ):
         assert not _is_profile_reference("tsp", None, both_standing=False)
@@ -336,7 +337,7 @@ def test_is_profile_reference_both_standing_param_for_tsp():
 
 def test_is_profile_reference_still_ignores_trajectoryprofile():
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata={"featureType": "trajectoryProfile"}),
     ):
         assert not _is_profile_reference("traj", None, time_collapsed=True)
@@ -348,7 +349,7 @@ def test_is_profile_reference_still_ignores_trajectoryprofile():
 
 def test_is_profile_reference_climatology_param_for_tsp():
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata={"featureType": "timeSeriesProfile"}),
     ):
         assert not _is_profile_reference("tsp", None, climatology=False)
@@ -361,7 +362,7 @@ def test_is_profile_reference_climatology_param_for_tsp():
 
 def test_is_profile_reference_still_ignores_trajectoryprofile_for_climatology():
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata={"featureType": "trajectoryProfile"}),
     ):
         assert not _is_profile_reference("traj", None, climatology=True)
@@ -375,7 +376,7 @@ def test_implied_over_gives_trajectory_its_own_reason(monkeypatch):
     moving platform, which is simply wrong -- trajectory/trajectoryProfile get
     their own reason text instead.
     """
-    from ocean_skill.comparison import _implied_over
+    from ocean_metrics.comparison import _implied_over
 
     monkeypatch.setattr(comparison, "_feature_type", lambda source: "trajectory")
     over, reason = _implied_over("traj", {}, None)
@@ -385,7 +386,7 @@ def test_implied_over_gives_trajectory_its_own_reason(monkeypatch):
 
 
 def test_implied_over_gives_trajectoryprofile_its_own_reason(monkeypatch):
-    from ocean_skill.comparison import _implied_over
+    from ocean_metrics.comparison import _implied_over
 
     monkeypatch.setattr(comparison, "_feature_type", lambda source: "trajectoryProfile")
     over, reason = _implied_over("traj_profile", {}, None)
@@ -397,7 +398,7 @@ def test_implied_over_gives_trajectoryprofile_its_own_reason(monkeypatch):
 @pytest.fixture
 def stubbed_trajectoryprofile_fan():
     """Record each fanned comparison's select/over against a trajectoryProfile ref."""
-    from ocean_skill import casts
+    from ocean_metrics import casts
 
     formed = []
     declared = {
@@ -408,10 +409,10 @@ def stubbed_trajectoryprofile_fan():
     unidentified = casts.NoCasts("'glider': its casts are not identified.")
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: SimpleNamespace(metadata=declared[n]),
         ),
-        mock.patch("ocean_skill.casts.names", side_effect=unidentified),
+        mock.patch("ocean_metrics.casts.names", side_effect=unidentified),
         mock.patch.object(
             comparison.Comparison,
             "align",

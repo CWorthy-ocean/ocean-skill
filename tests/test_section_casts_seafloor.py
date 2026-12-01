@@ -5,7 +5,7 @@ A comparison section built from discrete casts
 and the test model's bathymetry as a dense line along the cast path. The renderers
 only draw; what they are handed is two keys on the ``section_row`` plot item,
 ``cast_labels`` and ``seafloor``, resolved by
-:func:`ocean_skill.comparison._section_extras` from ``casts=``/``bathymetry=`` on
+:func:`ocean_metrics.comparison._section_extras` from ``casts=``/``bathymetry=`` on
 ``plot()``. These tests pin that data side, in the house layers: the label stripping,
 :meth:`Comparison.seafloor` against a synthetic ROMS-like run, and the item dict
 ``plot()`` builds (captured at the renderer registry, so no figure is drawn).
@@ -19,22 +19,21 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import roms
-from ocean_skill.align import ALONG_DIM, _haversine_km
-from ocean_skill.comparison import (
+import ocean_metrics as om
+from ocean_metrics import roms
+from ocean_metrics.align import ALONG_DIM, _haversine_km
+from ocean_metrics.comparison import (
     BathymetryNotFound,
     _cast_labels,
     _normalize_seafloor,
     _section_extras,
 )
-from ocean_skill.field import field
-from ocean_skill.plot.section import (
+from ocean_metrics.field import field
+from ocean_metrics.plot.section import (
     fill_between_casts,
     prepare_section,
     seafloor_line,
 )
-from tests import test_section_comparison as _sc
 from tests.test_section_comparison import (
     _CAST_LONLATS,
     _CAST_META,
@@ -45,9 +44,6 @@ from tests.test_section_comparison import (
     _climatology,
     _stretch,
 )
-
-# the shared fixture, re-exported so this module's tests can ask for it by name
-patched_sources = _sc.patched_sources
 
 SELECT = {"transect": {"from": "reference"}, "depth": [50.0, 200.0]}
 ROMS_META = {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}}
@@ -101,7 +97,7 @@ def _cast_comparison(patched_sources, *, test=None, meta=None):
     names = _register(
         patched_sources, test=test, test_meta=ROMS_META if meta is None else meta
     )
-    out = osk.compare(
+    out = om.compare(
         reference=names,
         test="model",
         variables=[VAR],
@@ -132,7 +128,7 @@ def captured(monkeypatch):
         seen["spec"] = spec
         return "figure"
 
-    monkeypatch.setattr("ocean_skill.plot.registry.render", fake_render)
+    monkeypatch.setattr("ocean_metrics.plot.registry.render", fake_render)
     return seen
 
 
@@ -225,7 +221,7 @@ def test_casts_true_on_a_section_cut_from_a_grid_refused(patched_sources):
             "woa_ref": (_climatology(), {}),
         }
     )
-    c = osk.Comparison(
+    c = om.Comparison(
         test="model",
         reference="woa_ref",
         variable=VAR,
@@ -248,7 +244,7 @@ def test_a_gridded_section_gets_no_extras_by_default(patched_sources, captured):
             "woa_ref": (_climatology(), {}),
         }
     )
-    c = osk.Comparison(
+    c = om.Comparison(
         test="model",
         reference="woa_ref",
         variable=VAR,
@@ -351,7 +347,7 @@ def test_seafloor_spacing_km_sets_the_sampling(roms_casts):
 
 def test_seafloor_feeds_seafloor_line(roms_casts):
     """The contract is the renderers' own: seafloor_line accepts it unchanged."""
-    from ocean_skill.plot.section import SectionGeometry, prepare_section_row
+    from ocean_metrics.plot.section import SectionGeometry, prepare_section_row
 
     c, _ = roms_casts
     sea = c.seafloor()
@@ -372,7 +368,7 @@ def test_seafloor_without_bathymetry_raises_a_lookup_error(no_bathy_casts):
 
 
 def test_seafloor_finds_a_cf_sea_floor_depth_variable(monkeypatch):
-    from ocean_skill.comparison import _bathymetry_variable
+    from ocean_metrics.comparison import _bathymetry_variable
 
     ds = _fine_roms_run(8).rename({"h": "sea_floor_depth_below_geoid"})
     odd = _fine_roms_run(8).rename({"h": "total_depth"})
@@ -381,7 +377,7 @@ def test_seafloor_finds_a_cf_sea_floor_depth_variable(monkeypatch):
         (ds, "sea_floor_depth_below_geoid"),
         (odd, "total_depth"),  # found by standard_name, not by its name
     ):
-        monkeypatch.setattr(osk, "read", lambda name, _ds=source, **kw: _ds)
+        monkeypatch.setattr(om, "read", lambda name, _ds=source, **kw: _ds)
         assert _bathymetry_variable("whatever") == expected
 
 
@@ -394,7 +390,7 @@ def test_seafloor_refused_on_a_slab(patched_sources):
             "woa_ref": (_climatology(), {}),
         }
     )
-    c = osk.Comparison(
+    c = om.Comparison(
         test="model",
         reference="woa_ref",
         variable=VAR,
@@ -540,7 +536,7 @@ def test_comparison_set_adds_the_keys_to_every_cast_row(roms_casts, captured):
     c, names = roms_casts
     # a second, distinct comparison (the casts in the opposite order) so the set
     # does not pool it away as a duplicate of the first
-    (other,) = osk.compare(
+    (other,) = om.compare(
         reference=names[::-1],
         test="model",
         variables=[VAR],
@@ -548,7 +544,7 @@ def test_comparison_set_adds_the_keys_to_every_cast_row(roms_casts, captured):
         aggregate={"time": "mean"},
         cache=False,
     ).comparisons
-    osk.ComparisonSet([c, other]).plot()
+    om.ComparisonSet([c, other]).plot()
     first, second = captured["spec"].items
     assert first["cast_labels"] == ["HV1", "HV2", "HV3"]
     assert second["cast_labels"] == ["HV3", "HV2", "HV1"]
@@ -558,11 +554,11 @@ def test_comparison_set_adds_the_keys_to_every_cast_row(roms_casts, captured):
 
 def test_comparison_set_forwards_the_options(roms_casts, captured):
     c, _ = roms_casts
-    osk.ComparisonSet([c]).plot(casts=["A", "B", "C"], bathymetry=False)
+    om.ComparisonSet([c]).plot(casts=["A", "B", "C"], bathymetry=False)
     (item,) = captured["spec"].items
     assert item["cast_labels"] == ["A", "B", "C"]
     assert "seafloor" not in item
-    osk.ComparisonSet([c]).plot(casts=False)
+    om.ComparisonSet([c]).plot(casts=False)
     (item,) = captured["spec"].items
     assert "cast_labels" not in item
     assert "seafloor" in item
@@ -586,7 +582,7 @@ def test_cast_fill_off_and_refused_on_a_gridded_section(patched_sources, capture
             "woa_ref": (_climatology(), {}),
         }
     )
-    c = osk.Comparison(
+    c = om.Comparison(
         test="model",
         reference="woa_ref",
         variable=VAR,
@@ -613,10 +609,10 @@ def test_cast_fill_refused_on_a_non_section_and_typechecked():
 
 def test_comparison_set_forwards_cast_fill(roms_casts, captured):
     c, _ = roms_casts
-    osk.ComparisonSet([c]).plot()
+    om.ComparisonSet([c]).plot()
     (item,) = captured["spec"].items
     assert item["cast_fill"] is True
-    osk.ComparisonSet([c]).plot(cast_fill=False)
+    om.ComparisonSet([c]).plot(cast_fill=False)
     (item,) = captured["spec"].items
     assert "cast_fill" not in item
 

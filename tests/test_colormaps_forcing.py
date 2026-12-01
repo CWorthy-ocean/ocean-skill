@@ -2,7 +2,7 @@
 
 import pytest
 
-from ocean_skill.colormaps import center_for, cmaps_for
+from ocean_metrics.colormaps import center_for, cmaps_for
 
 
 @pytest.mark.parametrize(

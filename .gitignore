@@ -13,7 +13,7 @@ dist/
 # Jupyter
 .ipynb_checkpoints/
 
-# Figures and metrics written by osk.outputs — regenerable from a run
+# Figures and metrics written by om.outputs — regenerable from a run
 output/
 
 # Kerchunk references: regenerable, and they store absolute paths to local model
@@ -23,8 +23,12 @@ docs/refs/
 
 # Project-local scratch: catalogs a user builds against their own model output
 # (build_catalog(refs, "catalogs/<name>.yaml") writes here). The package's own
-# reference catalogs ship inside ocean_skill/catalogs/ instead — see its README.
-catalogs/
+# reference catalogs ship inside ocean_metrics/catalogs/ instead — see its README.
+/catalogs/
 
 # Notebook scratch: divergent copies of catalogs/, shadows them from docs/
 docs/catalogs/
+
+# Sphinx build output
+docs/_build/
+docs/generated/

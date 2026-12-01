@@ -18,8 +18,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import units
-from ocean_skill.operators import (
+from ocean_metrics import units
+from ocean_metrics.operators import (
     DEFAULT_SEASONS,
     DERIVED,
     SPREAD_COORD,
@@ -150,8 +150,8 @@ def test_groupby_gives_a_climatology(marbl, group, size):
 
 def test_a_time_dt_groupby_marks_its_new_dim(marbl):
     """A ``month``/``year`` groupby's surviving dim is marked as time's stand-in
-    (see :func:`~ocean_skill.field.Field._time_axis_dim`), so :func:`plot()
-    <ocean_skill.field.Field.plot>` can still find "time" once the aggregate has
+    (see :func:`~ocean_metrics.field.Field._time_axis_dim`), so :func:`plot()
+    <ocean_metrics.field.Field.plot>` can still find "time" once the aggregate has
     renamed it.
     """
     out = aggregate(marbl["spChl"], {"time": {"groupby": "month", "reduce": "mean"}})
@@ -161,7 +161,7 @@ def test_a_time_dt_groupby_marks_its_new_dim(marbl):
 
 def test_a_season_groupby_is_never_marked(marbl):
     """Season stays the profile family's own fan, never a plottable axis (see
-    :mod:`ocean_skill.plot.profile`), whatever attrs the source time coordinate
+    :mod:`ocean_metrics.plot.profile`), whatever attrs the source time coordinate
     carried -- see :func:`test_season_groupby_attrs_do_not_leak_a_time_axis`.
     """
     out = aggregate(marbl["spChl"], {"time": {"groupby": "season", "reduce": "mean"}})
@@ -176,7 +176,7 @@ def test_season_groupby_attrs_do_not_leak_a_time_axis(marbl):
     Before this normalization, ``xarray.groupers.SeasonGrouper`` copied the
     *source* time coordinate's attrs onto ``season`` verbatim -- so a
     CF-tagged source's seasonal climatology would route to the ``time_depth``
-    family (see :attr:`ocean_skill.field.Field.is_time_depth`) while an
+    family (see :attr:`ocean_metrics.field.Field.is_time_depth`) while an
     otherwise-identical, untagged source's routed to the tested ``profile``
     fan instead. Same input shape, same spec, different family, for a reason
     the caller never asked for.
@@ -201,7 +201,7 @@ def test_the_marker_survives_a_scalar_select_and_a_spread_ride_along(marbl):
 
 def test_a_renamed_time_axis_is_still_marked():
     """A ROMS-style ``ocean_time`` axis resolves to "time" through
-    :func:`~ocean_skill.operators.resolve_dim`'s name fallback just as well as a
+    :func:`~ocean_metrics.operators.resolve_dim`'s name fallback just as well as a
     literal ``time`` dim does, so its own month groupby is marked the same way.
     """
     time = xr.date_range("2012-01-01", periods=12, freq="MS")
@@ -223,7 +223,7 @@ def test_a_resample_marks_its_kept_time_dim(marbl):
     """Unlike groupby, resample keeps the dim named ``time`` -- already
     resolvable by :func:`time_axis_dim` with no marker needed -- so the mark
     exists only to tell this legitimate fold apart from an ordinary, un-reduced
-    ``time`` axis (see :func:`~ocean_skill.operators.is_time_fold_coord`), not
+    ``time`` axis (see :func:`~ocean_metrics.operators.is_time_fold_coord`), not
     to help anything *find* it.
     """
     out = aggregate(marbl["spChl"], {"time": {"resample": "1MS", "reduce": "mean"}})
@@ -266,7 +266,7 @@ def test_the_resample_marker_survives_a_selection_and_a_spread_rides_along(marbl
 
 
 def test_season_groupby_defaults_to_calendar_order(marbl):
-    """xarray's own ``groupby("time.season")`` sorts alphabetically (DJF, JJA, MAM,
+    """Xarray's own ``groupby("time.season")`` sorts alphabetically (DJF, JJA, MAM,
     SON); routing through ``SeasonGrouper`` with :data:`DEFAULT_SEASONS` fixes that.
     """
     out = aggregate(marbl["spChl"], {"time": {"groupby": "season", "reduce": "mean"}})
@@ -320,7 +320,8 @@ def test_seasons_key_requires_groupby_season(marbl):
 
 def test_a_season_with_no_data_is_dropped_with_a_warning():
     """The verified xarray crash this works around: SeasonGrouper raises
-    CoordinateValidationError if a requested season has zero months present."""
+    CoordinateValidationError if a requested season has zero months present.
+    """
     time = xr.date_range("2000-06-01", "2000-08-31", freq="D")
     da = xr.DataArray(np.ones(len(time)), coords={"time": time}, dims="time")
     with pytest.warns(UserWarning, match="have no data"):
@@ -371,9 +372,11 @@ def test_spread_rides_as_a_coordinate(marbl):
     assert out.coords[SPREAD_COORD].attrs.get("units") == "mg/m^3"
     from xarray.groupers import SeasonGrouper
 
-    expected = marbl["spChl"].groupby(
-        {"time": SeasonGrouper(list(DEFAULT_SEASONS))}
-    ).std("time")
+    expected = (
+        marbl["spChl"]
+        .groupby({"time": SeasonGrouper(list(DEFAULT_SEASONS))})
+        .std("time")
+    )
     assert np.allclose(out.coords[SPREAD_COORD].values, expected.values)
 
 
@@ -462,7 +465,7 @@ def test_a_custom_reducer_can_be_registered(marbl):
         out = aggregate(marbl["spChl"], {"time": "spread_width"})
         assert float(out.isel(lat=0, lon=0)) == pytest.approx(0.0)
     finally:
-        from ocean_skill.operators import REDUCERS
+        from ocean_metrics.operators import REDUCERS
 
         REDUCERS.pop("spread_width", None)
 
@@ -472,7 +475,7 @@ def test_a_custom_reducer_can_be_registered(marbl):
 
 def test_prepare_combines_then_aggregates(marbl):
     """The case that motivated this: sum components, then reduce in time."""
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     da, _ = _prepare(
         marbl,
@@ -486,7 +489,7 @@ def test_prepare_combines_then_aggregates(marbl):
 
 
 def test_prepare_honours_a_climatology_spec(marbl):
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     da, _ = _prepare(
         marbl, {}, "spChl", {}, {"time": {"groupby": "month", "reduce": "mean"}}
@@ -542,7 +545,7 @@ def test_partially_present_components_warn_loudly(marbl):
 
 
 def test_spec_names_lists_both_ways_to_satisfy_a_combination():
-    from ocean_skill.operators import spec_names
+    from ocean_metrics.operators import spec_names
 
     options = spec_names(SPEC)
     assert ["spChl", "diatChl", "diazChl"] in options
@@ -550,7 +553,7 @@ def test_spec_names_lists_both_ways_to_satisfy_a_combination():
 
 
 def test_spec_names_handles_a_plain_name_and_a_derived_key():
-    from ocean_skill.operators import spec_names
+    from ocean_metrics.operators import spec_names
 
     assert spec_names("nitrate") == [["nitrate"]]
     assert ["spChl", "diatChl", "diazChl"] in spec_names("total_chlorophyll")
@@ -560,10 +563,10 @@ def test_compare_can_filter_sources_by_a_combination_spec():
     """Regression: `_offers` called `.lower()` on the spec and raised AttributeError."""
     from unittest import mock
 
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     entry = mock.Mock(metadata={"variables": [CHL]})
-    with mock.patch("ocean_skill.catalog.resolve", lambda name: entry):
+    with mock.patch("ocean_metrics.catalog.resolve", lambda name: entry):
         result = comparison.compare(
             reference=["modis"], test="model", variables=[SPEC], skip_missing=True
         )
@@ -639,7 +642,6 @@ def test_select_still_refuses_an_empty_period(two_months):
         select(two_months, {"time": "2013-01"})
 
 
-
 # -- selection by index, alongside selection by coordinate value --------------
 
 
@@ -657,9 +659,7 @@ def bare_dim():
 def curvilinear():
     """A ROMS-shaped grid: 2-D lon_rho/lat_rho riding on (eta_rho, xi_rho)."""
     nx, ny, lon0, lat0 = 6, 5, -150.5, 45.5
-    lon_2d, lat_2d = np.meshgrid(
-        np.arange(lon0, lon0 + nx), np.arange(lat0, lat0 + ny)
-    )
+    lon_2d, lat_2d = np.meshgrid(np.arange(lon0, lon0 + nx), np.arange(lat0, lat0 + ny))
     return xr.DataArray(
         np.arange(ny * nx, dtype=float).reshape(ny, nx),
         dims=("eta_rho", "xi_rho"),
@@ -788,9 +788,7 @@ def test_a_method_key_warns_instead_of_vanishing(two_months):
     the selection they meant, since nearest is automatic.
     """
     with pytest.warns(UserWarning, match="Nearest matching is automatic"):
-        got = select(
-            two_months, {"time": "2012-01-30T02:00:00", "method": "nearest"}
-        )
+        got = select(two_months, {"time": "2012-01-30T02:00:00", "method": "nearest"})
     assert pd.Timestamp(got.time.values) == pd.Timestamp("2012-01-30")
 
 
@@ -808,7 +806,7 @@ def test_select_then_aggregate_is_the_abigale_ordering(two_months):
 
 def test_prepare_applies_selection_before_aggregation(two_months):
     """Regression: `select` was accepted but only `depth` was ever read from it."""
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     ds = two_months.to_dataset(name="x")
     everything, _ = _prepare(ds, {}, "x", {}, {"time": "mean"})
@@ -819,7 +817,7 @@ def test_prepare_applies_selection_before_aggregation(two_months):
 
 def test_a_leftover_dimension_explains_itself(two_months):
     """A groupby against a single-field reference should say so, not fail in xesmf."""
-    from ocean_skill import align as _align
+    from ocean_metrics import align as _align
 
     monthly = aggregate(two_months, {"time": {"groupby": "month", "reduce": "mean"}})
     with pytest.raises(ValueError, match="not a single map"):
@@ -835,7 +833,7 @@ def test_a_leftover_vertical_axis_points_at_depths(dim, suggests_depths):
     The refusal used to list select/aggregate/over only, none of which is the
     one-map-per-depth spelling a caller passing a depth list usually wanted.
     """
-    from ocean_skill.comparison import _require_reduced
+    from ocean_metrics.comparison import _require_reduced
 
     da = xr.DataArray(
         np.zeros((2, 3, 4)),
@@ -850,7 +848,7 @@ def test_a_leftover_vertical_axis_points_at_depths(dim, suggests_depths):
 
 def test_a_derived_key_reports_its_cf_standard_name():
     """Otherwise colormaps, plot labels and the metrics table see the key itself."""
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -899,7 +897,7 @@ def test_a_missing_leaf_in_a_nested_spec_is_caught(abc):
 
 def test_spec_names_flattens_a_nested_spec_to_its_leaves():
     """A catalog can only be checked against real variable names."""
-    from ocean_skill.operators import spec_names
+    from ocean_metrics.operators import spec_names
 
     assert spec_names({"ratio": [{"sum": ["a", "b"]}, "c"]}) == [["a", "b", "c"]]
 
@@ -914,13 +912,13 @@ def test_mld_is_registered_and_dispatches_by_method():
     """The formula this whole mechanism was designed for is no longer a stub.
 
     Exercised through resolve_variable rather than against `abc` (2-D, no vertical
-    axis): a real calculator needs the water column ocean_skill.mld.mld.py's own
+    axis): a real calculator needs the water column ocean_metrics.mld.mld.py's own
     tests build, so this only checks that {"calculate": "mld"} reaches
-    ocean_skill.mld.calculate_mld rather than raising -- see tests/test_mld.py for
+    ocean_metrics.mld.calculate_mld rather than raising -- see tests/test_mld.py for
     the formula itself.
     """
-    import ocean_skill.mld  # noqa: F401  (registers CALCULATORS["mld"])
-    from ocean_skill.operators import CALCULATORS
+    import ocean_metrics.mld  # noqa: F401  (registers CALCULATORS["mld"])
+    from ocean_metrics.operators import CALCULATORS
 
     assert "mld" in CALCULATORS
     # calculate_mld raises before ever touching `ds` when method is missing, so
@@ -940,7 +938,7 @@ def test_compare_pairs_each_variable_with_the_stream_that_has_it():
     """
     from unittest import mock
 
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     temp = "sea_water_potential_temperature"
     nitrate = "mole_concentration_of_nitrate_in_sea_water"
@@ -957,7 +955,7 @@ def test_compare_pairs_each_variable_with_the_stream_that_has_it():
 
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: mock.Mock(metadata=declared[n]),
         ),
         mock.patch.object(comparison.Comparison, "align", record),
@@ -983,7 +981,7 @@ def test_a_combination_over_raw_names_is_never_filtered_out():
     """
     from unittest import mock
 
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     nitrate = "mole_concentration_of_nitrate_in_sea_water"
     declared = {
@@ -993,7 +991,7 @@ def test_a_combination_over_raw_names_is_never_filtered_out():
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: mock.Mock(metadata=declared[n]),
         ),
         mock.patch.object(
@@ -1014,7 +1012,7 @@ def test_a_plain_cf_name_the_source_lacks_is_still_filtered():
     """The conservative rule must not disable filtering for names catalogs do index."""
     from unittest import mock
 
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     nitrate = "mole_concentration_of_nitrate_in_sea_water"
     declared = {
@@ -1023,7 +1021,7 @@ def test_a_plain_cf_name_the_source_lacks_is_still_filtered():
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: mock.Mock(metadata=declared[n]),
         ),
         mock.patch.object(
@@ -1249,7 +1247,8 @@ def test_a_lone_scalar_lat_on_a_curvilinear_grid_raises_loudly():
 
 def test_a_scalar_lon_paired_with_a_range_lat_raises_too():
     """The bounded-line spelling -- one axis fixed, the other a range -- is the
-    identical trap: the fixed axis still has no dimension to narrow."""
+    identical trap: the fixed axis still has no dimension to narrow.
+    """
     grid = _curvilinear()
     with pytest.raises(ValueError, match="curvilinear"):
         select(grid, {"lon_rho": -144.0, "lat_rho": {"min": 45.0, "max": 50.0}})
@@ -1261,16 +1260,19 @@ def test_the_curvilinear_line_error_reaches_through_prepare_too():
     silently in its own deferred/still_unmatched fallback (a generic warning
     naming nothing about *why*).
     """
-    from ocean_skill.comparison import _select_horizontal_then_aggregate
+    from ocean_metrics.comparison import _select_horizontal_then_aggregate
 
     grid = _curvilinear()
     with pytest.raises(ValueError, match="select={'transect': {'lon_rho'"):
-        _select_horizontal_then_aggregate(grid, {"lon_rho": -144.0}, None, "the test lane")
+        _select_horizontal_then_aggregate(
+            grid, {"lon_rho": -144.0}, None, "the test lane"
+        )
 
 
 def test_a_curvilinear_point_select_does_not_trip_the_line_error():
     """A genuine point (both axes scalar) is unaffected -- point_in_spec already
-    claims it before the line check ever gets a look."""
+    claims it before the line check ever gets a look.
+    """
     grid = _curvilinear()
     out = select(grid, {"lon_rho": -144.245, "lat_rho": 49.98})  # must not raise
     assert out.dims == ()
@@ -1278,15 +1280,19 @@ def test_a_curvilinear_point_select_does_not_trip_the_line_error():
 
 def test_a_curvilinear_box_select_does_not_trip_the_line_error():
     """Nor a genuine box (both axes ranges) -- the box branch consumes its keys
-    before the line check ever sees them."""
+    before the line check ever sees them.
+    """
     grid = _curvilinear()
-    out = select(grid, {"lon_rho": {"min": -152, "max": -148}, "lat_rho": {"min": 46, "max": 49}})
+    out = select(
+        grid, {"lon_rho": {"min": -152, "max": -148}, "lat_rho": {"min": 46, "max": 49}}
+    )
     assert "eta_rho" in out.dims and "xi_rho" in out.dims
 
 
 def test_the_curvilinear_line_error_leaves_rectilinear_and_trajectories_alone():
     """A 1-D lon (rectilinear, or a trajectory's lon(time)) has no 2-D coordinate
-    to trip the check -- both keep whatever select= already did for them."""
+    to trip the check -- both keep whatever select= already did for them.
+    """
     grid = _gridded([10.0, 20.0, 30.0])
     select(grid, {"lon": -95.5})  # rectilinear: must not raise (pinned above too)
 
@@ -1352,7 +1358,7 @@ def test_a_0_360_bbox_crops_a_180_reference():
     """
     import numpy as np
 
-    from ocean_skill.align import subset_to_bbox
+    from ocean_metrics.align import subset_to_bbox
 
     ref = _lonlat_grid(np.arange(-180, 181, 1.0), np.arange(-90, 91, 1.0))
     out = subset_to_bbox(ref, (190.268, 13.2256, 250.771, 65.8473))
@@ -1363,7 +1369,7 @@ def test_a_0_360_bbox_crops_a_180_reference():
 def test_a_180_bbox_crops_a_0_360_reference():
     import numpy as np
 
-    from ocean_skill.align import subset_to_bbox
+    from ocean_metrics.align import subset_to_bbox
 
     ref = _lonlat_grid(np.arange(0, 360, 1.0), np.arange(-90, 91, 1.0))
     out = subset_to_bbox(ref, (-169.7, 13.2, -109.2, 65.8))
@@ -1373,7 +1379,7 @@ def test_a_180_bbox_crops_a_0_360_reference():
 def test_a_bbox_already_in_the_same_convention_is_untouched():
     import numpy as np
 
-    from ocean_skill.align import subset_to_bbox
+    from ocean_metrics.align import subset_to_bbox
 
     ref = _lonlat_grid(np.arange(-180, 181, 1.0), np.arange(-90, 91, 1.0))
     out = subset_to_bbox(ref, (10.0, -5.0, 50.0, 20.0))  # valid in both conventions
@@ -1391,7 +1397,7 @@ def test_a_bbox_straddling_the_seam_crops_the_contiguous_band():
     """
     import numpy as np
 
-    from ocean_skill.align import subset_to_bbox
+    from ocean_metrics.align import subset_to_bbox
 
     ref = _lonlat_grid(np.arange(-179.5, 180, 1.0), np.arange(-90, 91, 1.0))
     out = subset_to_bbox(ref, (170.0, -5.0, 190.0, 5.0))
@@ -1427,7 +1433,7 @@ def test_the_reference_is_cropped_to_the_test_window():
     MUR over a regional model's footprint is a workable map per step, and 2.2 TB
     across its 8838 daily ones.
     """
-    from ocean_skill.align import subset_to_time, time_span_of
+    from ocean_metrics.align import subset_to_time, time_span_of
 
     ref = _daily_maps("2012-01-01", 1096)
     test = _daily_maps("2013-06-15", 3, freq="MS")
@@ -1439,7 +1445,7 @@ def test_the_reference_is_cropped_to_the_test_window():
 
 def test_a_single_time_test_gets_no_pad():
     """There is no step to measure, so the span is the instant itself."""
-    from ocean_skill.align import time_span_of
+    from ocean_metrics.align import time_span_of
 
     lo, hi = time_span_of(_daily_maps("2013-06-15", 3, freq="MS").isel(time=[0]))
     assert lo == hi
@@ -1449,7 +1455,7 @@ def test_a_source_with_no_time_axis_is_left_alone():
     import numpy as np
     import xarray as xr
 
-    from ocean_skill.align import subset_to_time, time_span_of
+    from ocean_metrics.align import subset_to_time, time_span_of
 
     static = xr.DataArray(
         np.zeros((4, 5)),
@@ -1467,7 +1473,7 @@ def test_a_reference_sharing_no_span_is_kept_not_emptied():
     Unlike the bbox crop this is not an error: the comparison's own time handling
     reports it far more precisely than a crop can.
     """
-    from ocean_skill.align import subset_to_time, time_span_of
+    from ocean_metrics.align import subset_to_time, time_span_of
 
     clim = _daily_maps("1990-01-01", 10)
     window = time_span_of(_daily_maps("2013-06-15", 3, freq="MS"))
@@ -1484,7 +1490,7 @@ def test_targets_prune_to_one_step_per_cast_not_the_whole_span():
     (:func:`subset_to_time`) over the same casts would keep all 1096 days; this
     keeps only the handful actually paired.
     """
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 1096)  # ~3 years, daily
     casts = pd.to_datetime(["2012-03-01", "2012-06-15", "2013-01-10", "2014-11-30"])
@@ -1496,7 +1502,7 @@ def test_targets_prune_to_one_step_per_cast_not_the_whole_span():
 
 def test_targets_deduplicate_when_two_casts_share_a_nearest_step():
     """Two casts landing on the same step keep it once, not twice."""
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 30)
     casts = pd.to_datetime(["2012-01-15T01:00", "2012-01-15T03:00"])
@@ -1506,10 +1512,10 @@ def test_targets_deduplicate_when_two_casts_share_a_nearest_step():
 
 def test_targets_is_a_superset_never_stricter_than_a_tolerance_match():
     """No tolerance is applied here -- a far-off cast still keeps its one nearest
-    step; :func:`ocean_skill.align.match_axis`'s own tolerance decides afterward
+    step; :func:`ocean_metrics.align.match_axis`'s own tolerance decides afterward
     whether that step counts as a real match (with its own warning), not this.
     """
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 5)
     far_off_cast = pd.to_datetime(["1990-01-01"])
@@ -1521,7 +1527,7 @@ def test_no_targets_or_no_time_axis_leaves_the_object_alone():
     import numpy as np
     import xarray as xr
 
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 30)
     assert subset_to_time_targets(test, []).sizes["time"] == 30
@@ -1540,7 +1546,7 @@ def test_targets_covering_every_step_returns_the_object_unpruned():
     """A target per step (a dense reference) selects everything -- no narrowing,
     same as if this feature did not exist.
     """
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 5)
     out = subset_to_time_targets(test, pd.to_datetime(test.time.values))
@@ -1555,10 +1561,12 @@ def test_interp_lands_exactly_on_the_target_time_with_the_linear_blend():
     lands the object precisely on the cast time, at the linearly-interpolated
     value -- not whichever real step happened to be closest.
     """
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     time = pd.date_range("2012-01-01", periods=10, freq="D")
-    test = xr.DataArray(np.arange(10, dtype="float64"), dims="time", coords={"time": time})
+    test = xr.DataArray(
+        np.arange(10, dtype="float64"), dims="time", coords={"time": time}
+    )
     target = pd.to_datetime(["2012-01-04T18:00"])  # 3/4 of the way from day 4 to day 5
     out = subset_to_time_targets(test, target, method="interp")
     assert out.sizes["time"] == 1
@@ -1570,7 +1578,7 @@ def test_interp_keeps_only_the_bracketing_steps_not_the_whole_span():
     """The read/interpolation win: only the step before and after each target
     is kept, not a contiguous crop across the whole set.
     """
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 365)
     targets = pd.to_datetime(["2012-03-01T12:00", "2012-11-15T06:00"])
@@ -1584,7 +1592,7 @@ def test_interp_drops_out_of_span_targets_with_a_warning():
     """A target with no step on one side has nothing to interpolate between --
     dropped, never extrapolated (mirrors ``_match_vertical``/``roms.to_depth``).
     """
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 10)
     targets = pd.to_datetime(
@@ -1597,7 +1605,7 @@ def test_interp_drops_out_of_span_targets_with_a_warning():
 
 
 def test_interp_all_targets_out_of_span_leaves_the_object_alone():
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 10)
     with pytest.warns(UserWarning, match="outside"):
@@ -1609,12 +1617,10 @@ def test_interp_all_targets_out_of_span_leaves_the_object_alone():
 
 def test_interp_single_step_object_returns_unchanged():
     """No bracket possible with one step -- the same guard ``"nearest"`` has."""
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 1)
-    out = subset_to_time_targets(
-        test, pd.to_datetime(["2012-06-01"]), method="interp"
-    )
+    out = subset_to_time_targets(test, pd.to_datetime(["2012-06-01"]), method="interp")
     assert out.sizes["time"] == 1
 
 
@@ -1623,7 +1629,7 @@ def test_interp_still_lands_exactly_even_when_every_target_is_covered():
     interp must still land exactly on the targets, not merely somewhere close
     to all of them -- there is no dense-coverage shortcut to take here.
     """
-    from ocean_skill.align import subset_to_time_targets
+    from ocean_metrics.align import subset_to_time_targets
 
     test = _daily_maps("2012-01-01", 5)
     targets = pd.to_datetime(["2012-01-02T12:00", "2012-01-03T12:00"])
@@ -1639,18 +1645,21 @@ def test_lon_lat_shorthand_reduces_a_longitude_named_grid():
     product without a ``lon`` dim or coordinate left it standing, so the slab kept
     every longitude and the comparison refused the leftover axis.
     """
-    from ocean_skill.operators import resolve_dim
+    from ocean_metrics.operators import resolve_dim
 
     lon = xr.DataArray(
-        np.arange(180.0, 184.0), dims="longitude",
+        np.arange(180.0, 184.0),
+        dims="longitude",
         attrs={"units": "degrees_east", "standard_name": "longitude"},
     )
     lat = xr.DataArray(
-        np.arange(-1.0, 2.0), dims="latitude",
+        np.arange(-1.0, 2.0),
+        dims="latitude",
         attrs={"units": "degrees_north", "standard_name": "latitude"},
     )
     da = xr.DataArray(
-        np.ones((3, 4)), dims=("latitude", "longitude"),
+        np.ones((3, 4)),
+        dims=("latitude", "longitude"),
         coords={"longitude": lon, "latitude": lat},
     )
     assert resolve_dim(da, "lon") == "longitude"
@@ -1800,12 +1809,19 @@ def test_the_top_level_season_key_is_still_a_group_pick_not_a_mask(three_years_m
 
 
 def test_time_mask_helpers_split_and_classify():
-    from ocean_skill.operators import _split_time_mask, _time_mask_months
+    from ocean_metrics.operators import _split_time_mask, _time_mask_months
 
     assert _time_mask_months({"season": "DJF"}) == (12, 1, 2)
     assert _time_mask_months({"months": [5, 3, 4]}) == (5, 3, 4)
-    for not_a_mask in ("2012-01", slice("2012", "2013"), {"min": 1, "max": 2},
-                       {"index": 3}, [1, 2], 5, None):
+    for not_a_mask in (
+        "2012-01",
+        slice("2012", "2013"),
+        {"min": 1, "max": 2},
+        {"index": 3},
+        [1, 2],
+        5,
+        None,
+    ):
         assert _time_mask_months(not_a_mask) is None
         assert _split_time_mask(not_a_mask) == (not_a_mask, None)
     assert _split_time_mask({"season": "MAM"}) == (None, (3, 4, 5))

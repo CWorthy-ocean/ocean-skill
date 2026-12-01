@@ -17,11 +17,11 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import catalog as _catalog
-from ocean_skill import comparison as _comparison
-from ocean_skill.comparison import Comparison
-from ocean_skill.field import Field
-from ocean_skill.field import field as make_field
+from ocean_metrics import catalog as _catalog
+from ocean_metrics import comparison as _comparison
+from ocean_metrics.comparison import Comparison
+from ocean_metrics.field import Field
+from ocean_metrics.field import field as make_field
 
 INDEX = pd.date_range("2010-01-05", periods=6, freq="7D")
 NEWEST = INDEX[-1].isoformat()
@@ -36,7 +36,7 @@ def index_calls(monkeypatch):
         calls.append(source)
         return INDEX
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", fake)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", fake)
     return calls
 
 
@@ -52,7 +52,7 @@ def test_field_resolves_the_alternate_time_spellings(index_calls):
     assert Field("stub", "temperature", select={"T": "latest"}).select == {"T": NEWEST}
 
 
-def test_osk_field_resolves_latest(index_calls):
+def test_om_field_resolves_latest(index_calls):
     f = make_field("stub", "temperature", select={"time": "latest"})
     assert f.select == {"time": NEWEST}
 
@@ -66,7 +66,7 @@ def test_no_latest_means_no_source_read_and_an_untouched_select(index_calls):
 def test_each_source_of_a_fan_out_resolves_against_its_own_axis(monkeypatch):
     short = pd.date_range("2010-01-01", periods=3, freq="D")
     monkeypatch.setattr(
-        "ocean_skill.extrema._native_time_index",
+        "ocean_metrics.extrema._native_time_index",
         lambda source: {"a": INDEX, "b": short}[source],
     )
     fs = make_field(["a", "b"], "temperature", select={"time": "latest"})
@@ -78,7 +78,7 @@ def test_each_source_of_a_fan_out_resolves_against_its_own_axis(monkeypatch):
 
 def test_latest_needs_a_decoded_calendar_axis(monkeypatch):
     monkeypatch.setattr(
-        "ocean_skill.extrema._native_time_index", lambda source: pd.Index([0.0, 15.0])
+        "ocean_metrics.extrema._native_time_index", lambda source: pd.Index([0.0, 15.0])
     )
     with pytest.raises(ValueError, match="not a decoded calendar axis"):
         Field("clim", "temperature", select={"time": "latest"})
@@ -136,7 +136,7 @@ def stubbed_compare():
     declared = {"model": {"variables": []}, "obs": {"variables": []}}
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             Comparison,
@@ -173,11 +173,11 @@ def test_compare_resolves_a_pair_spec_test_side(index_calls, stubbed_compare):
 
 
 def test_comparison_cache_key_follows_the_run(monkeypatch):
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda s: INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda s: INDEX)
     before = _cmp({"time": "latest"})._cache_key
     same = _cmp({"time": "latest"})._cache_key
     grown = INDEX.append(pd.DatetimeIndex([INDEX[-1] + pd.Timedelta(days=7)]))
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda s: grown)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda s: grown)
     after = _cmp({"time": "latest"})._cache_key
     assert before == same
     assert after != before
@@ -205,25 +205,25 @@ def counted_prepare(monkeypatch):
 
     monkeypatch.setattr(_comparison, "_prepare", fake_prepare)
     monkeypatch.setattr(_catalog, "resolve", lambda name: mock.Mock(metadata={}))
-    monkeypatch.setattr("ocean_skill.read", lambda n: None)
+    monkeypatch.setattr("ocean_metrics.read", lambda n: None)
     return calls
 
 
 def test_a_latest_field_hits_the_cache_while_the_run_stands_still(
     monkeypatch, counted_prepare
 ):
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda s: INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda s: INDEX)
     Field("stub", "temperature", select={"time": "latest"}, cache=True).prepare()
     Field("stub", "temperature", select={"time": "latest"}, cache=True).prepare()
     assert counted_prepare["n"] == 1
 
 
 def test_a_latest_field_recomputes_once_the_run_has_moved(monkeypatch, counted_prepare):
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda s: INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda s: INDEX)
     Field("stub", "temperature", select={"time": "latest"}, cache=True).prepare()
     assert counted_prepare["n"] == 1
 
     grown = INDEX.append(pd.DatetimeIndex([INDEX[-1] + pd.Timedelta(days=7)]))
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda s: grown)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda s: grown)
     Field("stub", "temperature", select={"time": "latest"}, cache=True).prepare()
     assert counted_prepare["n"] == 2, "a new newest step is a new key, so this misses"

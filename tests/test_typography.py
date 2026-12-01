@@ -1,6 +1,6 @@
 """Tests for the automatic type scale: sizes and figure sizes read off geometry.
 
-Before :mod:`ocean_skill.plot.typography` there were eleven independent font-size
+Before :mod:`ocean_metrics.plot.typography` there were eleven independent font-size
 constants, each tuned once against a page-width row of three maps, and one figure-size
 formula with a flat text allowance baked into it. Every one of them was wrong at any
 other figure size, and the way you found out was to draw the figure and look.
@@ -21,8 +21,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot import typography as tg
-from ocean_skill.plot.matplotlib_renderer import field_grid, field_row
+from ocean_metrics.plot import typography as tg
+from ocean_metrics.plot.matplotlib_renderer import field_grid, field_row
 
 # Every test here draws a real figure and measures its geometry (layout depends on the
 # backend's DPI, so this needs Agg -- set once, process-wide, in conftest.py). Skipped
@@ -449,7 +449,7 @@ def test_colorbar_tick_labels_are_sized_with_everything_else():
     """
     fig = field_row(_aligned(), units="degC", title="t")
     fig.canvas.draw()
-    bars = [ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]
+    bars = [ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]
     assert bars
     sizes = [
         label.get_fontsize()
@@ -532,7 +532,7 @@ def test_every_font_role_can_be_overridden():
     fig.canvas.draw()
     assert set(_titles(fig)) == {13.0}
     assert fig._suptitle.get_fontsize() == 19.0
-    bars = [ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]
+    bars = [ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]
     assert bars
     for cax in bars:
         assert cax.xaxis.label.get_fontsize() == 15.0
@@ -670,8 +670,8 @@ def _bokeh_figures(obj):
 
 
 def _interactive_row(**options):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     item = {"aligned": _aligned(), "units": "degC"}
     spec = PlotSpec(family="field_row", items=[item], options=options)
@@ -707,8 +707,8 @@ def _drawn_width(family, items, **options):
     """Figure width (inches) for a static family; unwraps the movies' FuncAnimation."""
     import matplotlib.pyplot as plt
 
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     out = render(
         PlotSpec(family=family, items=items, options=options), renderer="matplotlib"
@@ -739,8 +739,8 @@ def test_size_and_zoom_reach_every_map_family(family):
 @pytest.mark.parametrize("family", list(_map_family_specs()))
 def test_size_and_zoom_reach_every_map_family_interactively(family):
     """Standing rule: a plot option lands in both renderers or in neither."""
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     def frame_width(**options):
         obj = render(
@@ -835,7 +835,7 @@ def test_a_top_level_option_is_never_reported_as_a_nested_key():
     alone, so it told callers that ``size="slide"`` belonged inside
     ``tick_label_kwargs``. Any top-level parameter sharing a nested key's name hits it.
     """
-    from ocean_skill.plot.matplotlib_renderer import _nested_owner
+    from ocean_metrics.plot.matplotlib_renderer import _nested_owner
 
     for option in ("size", "zoom", "fit_text", "font_scale", "figsize"):
         assert _nested_owner(option) is None, option
@@ -894,7 +894,7 @@ def test_the_summary_diagrams_take_size_and_zoom_in_both_renderers(diagram):
     rule exists to prevent. ``paired``/``taylor`` are matplotlib-only by design (bokeh
     has no floating polar axis), so there "both renderers" means the delegation path.
     """
-    from ocean_skill.plot import summary
+    from ocean_metrics.plot import summary
 
     class Rec:
         label = "run"
@@ -925,7 +925,7 @@ def test_summary_scale_accepts_a_partial_override():
     first role you had not named, which made the parameter unusable for its only
     purpose.
     """
-    from ocean_skill.plot.summary import paired, target, taylor
+    from ocean_metrics.plot.summary import paired, target, taylor
 
     for fn in (taylor, target, paired):
         fig = fn([_Rec()], title="T", scale={"title": 20.0})
@@ -942,7 +942,7 @@ def test_the_summary_key_clears_the_axis_labels_at_any_level():
     level walked the key up into them. Same bug, same fix, as the row label that used to
     sit at a constant ``x=-0.18``.
     """
-    from ocean_skill.plot.summary import paired
+    from ocean_metrics.plot.summary import paired
 
     for font_scale in (1.0, 1.6):
         fig = paired([_Rec("a"), _Rec("b")], title="T", font_scale=font_scale)
@@ -1039,7 +1039,7 @@ def test_a_grid_with_a_bar_in_every_cell_still_fits_the_page():
 
 def test_row_height_overhead_override_is_a_no_op_by_default():
     """The map families must be untouched by the parameter the series family needs."""
-    from ocean_skill.plot.typography import ROW_OVERHEAD, row_height
+    from ocean_metrics.plot.typography import ROW_OVERHEAD, row_height
 
     plain = row_height(2.0, nrows=2)
     explicit = row_height(2.0, nrows=2, overhead=ROW_OVERHEAD)
@@ -1047,7 +1047,7 @@ def test_row_height_overhead_override_is_a_no_op_by_default():
 
 
 def test_a_series_figure_stays_inside_the_page_cap():
-    from ocean_skill.plot.typography import (
+    from ocean_metrics.plot.typography import (
         PAGE_H,
         SERIES_ASPECT,
         SERIES_OVERHEAD,
@@ -1078,8 +1078,8 @@ def test_a_one_column_series_grid_does_not_get_a_giant_suptitle():
     import pandas as pd
     import xarray as xr
 
-    from ocean_skill.plot.matplotlib_renderer import series
-    from ocean_skill.plot.typography import reference_scale
+    from ocean_metrics.plot.matplotlib_renderer import series
+    from ocean_metrics.plot.typography import reference_scale
 
     time = pd.date_range("2015-01-01", periods=24, freq="MS")
     da = xr.DataArray(

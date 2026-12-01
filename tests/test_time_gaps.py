@@ -5,12 +5,12 @@ inside one used to be answered anyway -- ``time_method="interp"`` interpolated b
 steps either side of the hole, and the default took whichever step was nearest, up to a
 day away. Two rules now say no:
 
-* interpolation (:func:`ocean_skill.align._time_target_steps`, shared by
+* interpolation (:func:`ocean_metrics.align._time_target_steps`, shared by
   ``subset_to_time_targets`` and ``preselect_time_targets``) drops a target whose
-  bracketing steps are more than :data:`~ocean_skill.align.TIME_GAP_FACTOR` of the
+  bracketing steps are more than :data:`~ocean_metrics.align.TIME_GAP_FACTOR` of the
   lane's usual step apart, with a warning of its own;
-* a single-instant profile (:func:`ocean_skill.align._sample_test_at_instant`) refuses a
-  nearest step farther than :data:`~ocean_skill.align.NEAREST_TOLERANCE_FRACTION` of
+* a single-instant profile (:func:`ocean_metrics.align._sample_test_at_instant`) refuses a
+  nearest step farther than :data:`~ocean_metrics.align.NEAREST_TOLERANCE_FRACTION` of
   the lane's usual step -- the reach ``over="time"`` matching already has -- as a
   ``NoValidData``, which ``compare(skip_missing=True)`` skips pair by pair.
 """
@@ -25,15 +25,15 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import align, catalog, comparison
-from ocean_skill.align import (
+import ocean_metrics as om
+from ocean_metrics import align, catalog, comparison
+from ocean_metrics.align import (
     NoValidData,
     _sample_test_at_instant,
     preselect_time_targets,
     subset_to_time_targets,
 )
-from ocean_skill.comparison import Comparison, compare
+from ocean_metrics.comparison import Comparison, compare
 from tests._tidal_roms import tidal_roms
 
 T0 = np.datetime64("2024-07-01T00:00", "ns")
@@ -246,8 +246,8 @@ def _install(monkeypatch, casts):
     def read(name, **kw):
         return sources[name][0]
 
-    monkeypatch.setattr(osk, "read", read)
-    monkeypatch.setattr("ocean_skill.sources.read", read)
+    monkeypatch.setattr(om, "read", read)
+    monkeypatch.setattr("ocean_metrics.sources.read", read)
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -304,7 +304,7 @@ def test_compare_skips_the_cast_in_the_gap_and_keeps_the_other(monkeypatch, caps
 
 
 def test_a_refused_cast_is_not_written_to_the_cache(monkeypatch):
-    from ocean_skill import cache
+    from ocean_metrics import cache
 
     _install(monkeypatch, {"cast": "2024-07-01 05:30"})
     c = _comparison(cache=True)
@@ -328,7 +328,7 @@ def test_the_gap_rule_is_part_of_an_interp_comparisons_keys(monkeypatch):
 
 
 def test_the_prepared_lane_key_carries_the_gap_rule_for_interp_only(monkeypatch):
-    from ocean_skill import cache
+    from ocean_metrics import cache
 
     def lane_tags(method):
         seen = []

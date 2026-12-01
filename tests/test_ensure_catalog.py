@@ -14,8 +14,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill.build as build_mod
-from ocean_skill.build import ensure_catalog, open_reference
+import ocean_metrics.build as build_mod
+from ocean_metrics.build import ensure_catalog, open_reference
 
 STREAMS = {"his": "model_his.*.nc", "bgc": "model_bgc.*.nc"}
 
@@ -67,7 +67,7 @@ def spies(monkeypatch):
         return 0
 
     monkeypatch.setattr(build_mod, "build_kerchunk", build_spy)
-    monkeypatch.setattr("ocean_skill.cache.clear", clear_spy)
+    monkeypatch.setattr("ocean_metrics.cache.clear", clear_spy)
     return calls
 
 

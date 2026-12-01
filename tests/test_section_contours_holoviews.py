@@ -3,14 +3,14 @@
 The holoviews renderer's twin of the static ``mark="contourf"`` section with black,
 labelled contour lines of a second variable on top (isotherms over phosphate). Bokeh has
 no contour primitive, so the bands are ``hv.Polygons`` (holoviews' ``contours``
-operation) and the lines ``hv.Contours`` from :func:`ocean_skill.plot.section.
+operation) and the lines ``hv.Contours`` from :func:`ocean_metrics.plot.section.
 contour_paths`; what has to hold is that they are the *same drawing* as the static one:
 
-* the band edges are :func:`~ocean_skill.plot.section.fill_edges` of the colour range,
+* the band edges are :func:`~ocean_metrics.plot.section.fill_edges` of the colour range,
   and each band is the colour matplotlib's ``contourf`` gives it (its midpoint through
   the norm, and the colormap's own end colours past a clipped end);
-* the lines are at the figure's one set of :func:`~ocean_skill.plot.section.
-  contour_levels`, labelled with :func:`~ocean_skill.plot.section.contour_label`, on the
+* the lines are at the figure's one set of :func:`~ocean_metrics.plot.section.
+  contour_levels`, labelled with :func:`~ocean_metrics.plot.section.contour_label`, on the
   test and reference panels of a row and never on the difference;
 * the colour bar keeps its round ticks, and the cell mesh stays on top, transparent, for
   an exact value on hover.
@@ -24,17 +24,17 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot._colorbar import colorbar_ticks, difference_limit
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.section import (
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot._colorbar import colorbar_ticks, difference_limit
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.section import (
     contour_label,
     contour_levels,
     fill_edges,
     prepare_overlay,
     prepare_section,
 )
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.spec import PlotSpec
 
 hv = pytest.importorskip("holoviews")
 pytest.importorskip("hvplot")
@@ -343,8 +343,8 @@ def _matplotlib_band_colours(field, polygons, *, log: bool, name: str):
     import matplotlib.colors as mcolors
     import matplotlib.pyplot as plt
 
-    from ocean_skill.colormaps import cmaps_for
-    from ocean_skill.plot.matplotlib_renderer import _data_range, _extend
+    from ocean_metrics.colormaps import cmaps_for
+    from ocean_metrics.plot.matplotlib_renderer import _data_range, _extend
 
     values, _ = prepare_section(field)
     lo, hi = _clim(polygons)
@@ -559,8 +559,8 @@ def test_the_hover_reads_the_overlays_name_level_and_units():
 
 
 def test_the_lines_are_black_and_thin_and_the_labels_black_on_white():
-    from ocean_skill.plot.section import CONTOUR_COLOR, CONTOUR_WIDTH
-    from ocean_skill.plot.typography import PT_PER_CSS_PX
+    from ocean_metrics.plot.section import CONTOUR_COLOR, CONTOUR_WIDTH
+    from ocean_metrics.plot.typography import PT_PER_CSS_PX
 
     row = _draw("section_row", [_row_item(contour=_temperature_pair())])
     test = _panels(row)[0]
@@ -672,7 +672,7 @@ def _first_lines(**contour_kwargs):
 
 
 def test_contour_kwargs_colors_linewidths_and_linestyles_restyle_the_lines():
-    from ocean_skill.plot.typography import PT_PER_CSS_PX
+    from ocean_metrics.plot.typography import PT_PER_CSS_PX
 
     contours, (labels,) = _first_lines(colors="red", linewidths=2, linestyles="dashed")
     style = contours.opts.get("style").kwargs

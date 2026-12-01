@@ -67,8 +67,8 @@ def _station_metadata() -> dict:
 
 
 def _install(monkeypatch, station: xr.Dataset, station_meta: dict, model=None):
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
 
     hours = pd.date_range("2024-01-01", periods=24 * DAYS, freq="h")
     lanes = {"stn": station, "his": model if model is not None else _model(hours)}
@@ -82,7 +82,7 @@ def _install(monkeypatch, station: xr.Dataset, station_meta: dict, model=None):
             "geospatial_lat_max": LAT + 0.05,
         },
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -98,7 +98,7 @@ def _daily_mean_station(period="1D"):
 
 
 def _compare(**kw):
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     return Comparison(
         reference="stn",

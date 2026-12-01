@@ -1,4 +1,4 @@
-"""Tests for the two grid defaults a bare :class:`~ocean_skill.field.Field` gets:
+"""Tests for the two grid defaults a bare :class:`~ocean_metrics.field.Field` gets:
 a bare vertical select on a catalogued ``featureType: grid`` source draws the
 surface, and a bare, genuinely multi-step time axis has no single default instant
 and says so rather than guessing one (see ``Field._grid_metadata_if_eligible``,
@@ -12,7 +12,7 @@ made-up source names are never catalogued, so those tests exercise the
 fallback exclusively (``catalog.resolve`` raises ``KeyError`` for them).
 
 The time-check half is read-*cheap* rather than read-free: it opens the source
-lazily (``osk.read``, mocked here the same way ``tests/test_availability_probe.py``
+lazily (``om.read``, mocked here the same way ``tests/test_availability_probe.py``
 mocks it for ``comparison._variable_available``) to look at the requested
 variable's own dimensions, never ``prepare_source``'s full crop/transform/load.
 """
@@ -26,7 +26,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
+import ocean_metrics as om
 
 NITRATE = "mole_concentration_of_nitrate_in_sea_water"
 
@@ -79,12 +79,12 @@ def _roms_point_facet(nt: int = 1, ns: int = 4, ny: int = 3, nx: int = 3):
 
 
 def _nitrate_dataset(nt: int = 3) -> xr.Dataset:
-    """A lazily-shaped Dataset the ``osk.read`` peek can see NITRATE's own time axis on.
+    """A lazily-shaped Dataset the ``om.read`` peek can see NITRATE's own time axis on.
 
     The variable is named literally as the canonical standard_name, the same way
-    :func:`ocean_skill.roms.standardize`/:func:`ocean_skill.sources.read` already
+    :func:`ocean_metrics.roms.standardize`/:func:`ocean_metrics.sources.read` already
     rename the primary variable before ``find_variable`` ever runs (see
-    ``ocean_skill/units.py::find_variable``), so ``resolve_variable(ds, NITRATE)``
+    ``ocean_metrics/units.py::find_variable``), so ``resolve_variable(ds, NITRATE)``
     resolves it with no vocabulary lookup needed.
     """
     time = pd.date_range("2024-01-01", periods=nt, freq="MS")
@@ -112,8 +112,8 @@ def _static_h_dataset() -> xr.Dataset:
 
 
 def _stub_read(monkeypatch, dataset: xr.Dataset) -> None:
-    """Mock ``ocean_skill.read`` so the lazy peek sees ``dataset`` -- no reader I/O."""
-    monkeypatch.setattr(osk, "read", lambda name, **kwargs: dataset)
+    """Mock ``ocean_metrics.read`` so the lazy peek sees ``dataset`` -- no reader I/O."""
+    monkeypatch.setattr(om, "read", lambda name, **kwargs: dataset)
 
 
 def _resolve(monkeypatch, name: str, metadata: dict) -> None:
@@ -124,7 +124,7 @@ def _resolve(monkeypatch, name: str, metadata: dict) -> None:
             return SimpleNamespace(metadata=metadata)
         raise KeyError(source)
 
-    monkeypatch.setattr("ocean_skill.catalog.resolve", resolve, raising=True)
+    monkeypatch.setattr("ocean_metrics.catalog.resolve", resolve, raising=True)
 
 
 def _grid_meta(**overrides) -> dict:
@@ -142,7 +142,7 @@ def _refuses_to_call(monkeypatch):
     """Make ``comparison.prepare_source`` raise if it is ever reached -- the
     read-free checks must settle before any read is attempted.
     """
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def boom(*a, **k):
         raise AssertionError("prepare_source was called: not read-free")
@@ -151,7 +151,7 @@ def _refuses_to_call(monkeypatch):
 
 
 def _stub_prepare_source(monkeypatch, field_da, *, capture: dict | None = None):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def fake(source, variable, select, aggregate, **kwargs):
         if capture is not None:
@@ -163,7 +163,7 @@ def _stub_prepare_source(monkeypatch, field_da, *, capture: dict | None = None):
 
 
 def _make(source: str, **kwargs):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     return make_field(source, NITRATE, **kwargs)
 
@@ -193,7 +193,7 @@ def test_a_time_invariant_variable_is_never_refused(monkeypatch):
     _stub_read(monkeypatch, _static_h_dataset())
     _stub_prepare_source(monkeypatch, _static_h_dataset()["h"])
 
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     fig = make_field("iceland_his", "h").plot()
     assert fig is not None
@@ -204,12 +204,12 @@ def test_a_calculate_spec_falls_through_to_the_post_load_check(monkeypatch):
     and the definitive post-load check (which does run the calculator, as the
     real prepare always would) settles it instead.
     """
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     def boom_if_read(name, **kwargs):
-        raise AssertionError("a calculate-spec must not be peeked at via osk.read")
+        raise AssertionError("a calculate-spec must not be peeked at via om.read")
 
-    monkeypatch.setattr(osk, "read", boom_if_read)
+    monkeypatch.setattr(om, "read", boom_if_read)
     _resolve(monkeypatch, "iceland_his", _grid_meta())
     _stub_prepare_source(monkeypatch, _grid_field(nt=1))
 
@@ -223,7 +223,7 @@ def test_a_timeseriesprofile_entry_is_not_pre_checked(monkeypatch):
     through ``Field.family`` as a point instead (see ``test_field_time_depth.py``),
     which is why this must NOT raise here.
     """
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     meta = _grid_meta(featureType="timeSeriesProfile")
     _resolve(monkeypatch, "ctd_station_HV5", meta)
@@ -288,7 +288,7 @@ def test_an_unpeekable_source_falls_through_to_the_post_load_check(monkeypatch):
     def flaky_read(name, **kwargs):
         raise RuntimeError("flaky reader")
 
-    monkeypatch.setattr(osk, "read", flaky_read)
+    monkeypatch.setattr(om, "read", flaky_read)
     _resolve(monkeypatch, "iceland_his", _grid_meta())
     _stub_prepare_source(monkeypatch, _grid_field(nt=3, with_depth=False))
 
@@ -317,9 +317,7 @@ def test_an_explicit_vertical_select_is_left_alone(monkeypatch):
         monkeypatch, _grid_field(nt=1, with_depth=False), capture=capture
     )
 
-    _make(
-        "iceland_his", select={"time": "2024-02-01", "depth": 50}
-    ).plot()
+    _make("iceland_his", select={"time": "2024-02-01", "depth": 50}).plot()
     assert capture["select"] == {"time": "2024-02-01", "depth": 50}
 
 
@@ -370,9 +368,9 @@ def test_a_bare_labelled_depth_axis_reports_surface_in_the_title(monkeypatch):
 def test_a_bare_roms_facet_reduces_its_native_axis_first(monkeypatch):
     """A ROMS-shaped bare facet (time=1, s_rho, eta, xi) with a 2-D z_rho reduces
     to the top level rather than being refused as labelless -- z_rho is exactly
-    the coordinate :func:`ocean_skill.field._top_level` reads for this case.
+    the coordinate :func:`ocean_metrics.field._top_level` reads for this case.
     """
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     field = _roms_point_facet(nt=1)
     _stub_prepare_source(monkeypatch, field)
@@ -396,7 +394,7 @@ def test_a_bare_grid_with_no_vertical_axis_is_untouched(monkeypatch):
     """Nothing to surface -- the ordinary field_facet path runs exactly as
     before this feature existed.
     """
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     _stub_prepare_source(monkeypatch, _grid_field(nt=1, with_depth=False))
 

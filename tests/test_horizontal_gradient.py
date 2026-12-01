@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import units
-from ocean_skill.horizontal import calculate_horizontal_gradient
+from ocean_metrics import units
+from ocean_metrics.horizontal import calculate_horizontal_gradient
 
 KM_PER_DEG = 6371.0088 * np.pi / 180
 A = 0.02  # mmol/m^3 per km
@@ -165,7 +165,7 @@ def test_name_and_attrs():
 
 
 def test_spec_names_reports_the_variable():
-    from ocean_skill import operators
+    from ocean_metrics import operators
 
     spec = {"calculate": "horizontal_gradient", "variable": "oxygen"}
     assert operators.spec_names(spec) == operators.spec_names("oxygen")
@@ -181,7 +181,7 @@ LON = np.linspace(160.0, 200.0, NX)  # crosses the dateline in 0-360
 
 def _roms_o2(slopes):
     """Build a ROMS run: O2 = 100 - depth/10 + slope * northward km, per snapshot."""
-    from ocean_skill import roms
+    from ocean_metrics import roms
 
     nt = len(slopes)
     sig = (np.arange(NS) - NS + 0.5) / NS
@@ -250,12 +250,12 @@ def sources(monkeypatch):
     """Register ``{name: (Dataset, metadata)}`` as readable catalog sources."""
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    import ocean_skill.sources as sources_module
-    from ocean_skill import catalog, comparison
+    import ocean_metrics as om
+    import ocean_metrics.sources as sources_module
+    from ocean_metrics import catalog, comparison
 
     def install(table):
-        monkeypatch.setattr(osk, "read", lambda n, **kw: table[n][0])
+        monkeypatch.setattr(om, "read", lambda n, **kw: table[n][0])
         monkeypatch.setattr(sources_module, "read", lambda n, **kw: table[n][0])
         monkeypatch.setattr(
             catalog, "resolve", lambda n: SimpleNamespace(metadata=table[n][1])
@@ -271,7 +271,7 @@ def _interior_roms(da):
 
 
 def test_roms_gradient_at_300_m_is_the_slope_of_the_time_mean(sources):
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     sources({"run": _roms_o2([3 * A, -A])})  # time mean slope = A
     da, _ = prepare_source(
@@ -288,7 +288,7 @@ def test_roms_gradient_at_300_m_is_the_slope_of_the_time_mean(sources):
 
 
 def test_snapshots_whose_slopes_cancel_give_no_gradient(sources):
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     sources({"run": _roms_o2([A, -A])})
     da, _ = prepare_source(
@@ -303,7 +303,7 @@ def test_snapshots_whose_slopes_cancel_give_no_gradient(sources):
 
 
 def test_woa_umol_per_kg_is_converted_before_the_gradient(sources):
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     sources({"woa": (_woa_o2(A), {})})
     da, _ = prepare_source("woa", SPEC, {"depth": 300}, None, use_cache=False)
@@ -317,12 +317,12 @@ def test_woa_umol_per_kg_is_converted_before_the_gradient(sources):
 def test_model_against_woa_compares_and_plots(sources, renderer):
     import warnings
 
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     sources({"run": _roms_o2([A, A]), "woa": (_woa_o2(A), {})})
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        c = osk.Comparison(
+        c = om.Comparison(
             test="run",
             reference="woa",
             variable=SPEC,
@@ -339,14 +339,14 @@ def test_model_against_woa_compares_and_plots(sources, renderer):
 
 
 def test_a_spec_without_a_variable_names_what_is_missing():
-    from ocean_skill import operators
+    from ocean_metrics import operators
 
     with pytest.raises(KeyError, match="horizontal_gradient needs variable="):
         operators.layer_calculator({"calculate": "horizontal_gradient"})
 
 
 def test_direct_use_on_native_s_levels_is_refused():
-    from ocean_skill import operators
+    from ocean_metrics import operators
 
     ds, _ = _roms_o2([A])
     with pytest.raises(ValueError, match="native s-levels"):

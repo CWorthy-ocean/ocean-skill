@@ -1,6 +1,6 @@
 """Tests for the compare layer: variable aliasing and the surface/depth=0 distinction.
 
-Both regressions here were found via a real ``osk.compare(..., variables=[OXYGEN])``
+Both regressions here were found via a real ``om.compare(..., variables=[OXYGEN])``
 call against the GOM MARBL output: the aliased-variable crash
 (``ValueError: could not convert string to float: b'T'``, from a bare ``.mean("time")``
 falling through to the *whole* dataset including non-numeric fields like ``spherical``)
@@ -17,8 +17,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
-from ocean_skill.comparison import (
+from ocean_metrics import roms
+from ocean_metrics.comparison import (
     SURFACE,
     _depth_label,
     _prepare,
@@ -27,7 +27,7 @@ from ocean_skill.comparison import (
 )
 
 # WOA/GLODAP spell dissolved oxygen per-mass; ROMS/MARBL writes it per-volume (see
-# ocean_skill.vocabulary.VOCABULARY) — comparing across that alias is what broke.
+# ocean_metrics.vocabulary.VOCABULARY) — comparing across that alias is what broke.
 OXYGEN_PER_MASS = "moles_of_oxygen_per_unit_mass_in_sea_water"
 OXYGEN_PER_VOLUME = "mole_concentration_of_dissolved_molecular_oxygen_in_sea_water"
 
@@ -111,9 +111,9 @@ def test_surface_and_depth_zero_are_distinct(gom_bgc):
     ``is_surface_request(None)`` is still True -- that is what the *compare* lane's
     own default means, and what a label reads an absent depth as -- but ``_prepare``
     no longer treats an absent depth that way on its own: only
-    :meth:`~ocean_skill.comparison.Comparison._prepare_lane` writes an explicit
+    :meth:`~ocean_metrics.comparison.Comparison._prepare_lane` writes an explicit
     ``"surface"`` in when the caller named nothing. A bare select reaching
-    ``_prepare`` directly (what a bare :func:`~ocean_skill.field.field` call sends)
+    ``_prepare`` directly (what a bare :func:`~ocean_metrics.field.field` call sends)
     keeps every native level standing instead.
     """
     ds, meta = gom_bgc
@@ -175,16 +175,14 @@ def test_a_comparison_refuses_an_unreduced_lane(gom_bgc):
     assert "GOM_bgc" in message, "the failing lane has to be named"
     assert f"time={ds.sizes['time']}" in message, "so does the axis and its size"
     assert 'aggregate={"time": "mean"}' in message
-    assert "osk.field()" in message, "the way to keep the axis instead"
+    assert "om.field()" in message, "the way to keep the axis instead"
 
 
 def test_a_reduced_lane_passes_the_check(gom_bgc):
     ds, meta = gom_bgc
     # depth named explicitly: a bare select would leave s_rho standing too now, and
     # this test wants a lane that is genuinely already a single map.
-    da, _ = _prepare(
-        ds, meta, OXYGEN_PER_MASS, {"depth": "surface"}, {"time": "mean"}
-    )
+    da, _ = _prepare(ds, meta, OXYGEN_PER_MASS, {"depth": "surface"}, {"time": "mean"})
     out = _require_reduced(da, "test", "GOM_bgc")  # must not raise
     xr.testing.assert_identical(out, da)  # an already-reduced lane comes back unchanged
 
@@ -230,12 +228,12 @@ def test_a_cached_lane_is_still_checked_for_reduction(monkeypatch, gom_bgc):
     """
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.comparison import prepare_source
 
     ds, meta = gom_bgc
-    monkeypatch.setattr(osk, "read", lambda name: ds)
+    monkeypatch.setattr(om, "read", lambda name: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=meta))
 
     kept, _ = prepare_source("GOM_bgc", OXYGEN_PER_MASS, None, None)
@@ -256,13 +254,13 @@ def test_a_cached_singleton_lane_is_squeezed_on_the_way_out(monkeypatch, gom_bgc
     """
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.comparison import prepare_source
 
     ds, meta = gom_bgc
     one_step = ds.isel(time=slice(0, 1))
-    monkeypatch.setattr(osk, "read", lambda name: one_step)
+    monkeypatch.setattr(om, "read", lambda name: one_step)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=meta))
 
     # depth named explicitly, so time is the only axis this test means to leave
@@ -284,7 +282,7 @@ def test_a_stale_positionless_station_entry_is_discarded_and_repaired(monkeypatc
     """A cache-hit self-heals a mooring lane that predates the position squeeze.
 
     Reproduces the real-world bug: a prepared-lane entry written before
-    ``ocean_skill.sources.read``'s singleton-horizontal squeeze existed has no
+    ``ocean_metrics.sources.read``'s singleton-horizontal squeeze existed has no
     recoverable lon/lat at all, but the cache key it was filed under is
     unchanged, so today's code would otherwise go on serving it forever even
     though a fresh read of the same source draws fine. ``prepare_source``
@@ -297,9 +295,9 @@ def test_a_stale_positionless_station_entry_is_discarded_and_repaired(monkeypatc
 
     import pandas as pd
 
-    import ocean_skill as osk
-    from ocean_skill import cache, catalog
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import cache, catalog
+    from ocean_metrics.comparison import prepare_source
 
     depth = np.linspace(58.0, -10.0, 6)
     time = pd.date_range("2024-04-04", periods=8, freq="h")
@@ -315,7 +313,7 @@ def test_a_stale_positionless_station_entry_is_discarded_and_repaired(monkeypatc
         name="eastward_sea_water_velocity",
     )
     meta = {"featureType": "timeSeriesProfile"}
-    monkeypatch.setattr(osk, "read", lambda name: fresh.to_dataset())
+    monkeypatch.setattr(om, "read", lambda name: fresh.to_dataset())
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=meta))
 
     # Pre-seed the cache with exactly the stale shape: the same array, position
@@ -325,7 +323,7 @@ def test_a_stale_positionless_station_entry_is_discarded_and_repaired(monkeypatc
     # docstring paragraph) -- omitting either here would make this a cache *miss*,
     # not the hit this test means to reproduce. The convention is the lane's own
     # resolved one, computed the way prepare_source does rather than spelled out.
-    from ocean_skill import depth_convention
+    from ocean_metrics import depth_convention
 
     key = cache.key_for_prepared(
         source="adcp_mooring",
@@ -339,12 +337,14 @@ def test_a_stale_positionless_station_entry_is_discarded_and_repaired(monkeypatc
     stale = fresh.reset_coords(["LATITUDE", "LONGITUDE"], drop=True)
     cache.save_field(key, stale, actual_depth=None)
 
-    from ocean_skill.align import point_of
+    from ocean_metrics.align import point_of
 
     assert point_of(stale) is None, "the seeded entry must reproduce the bug"
 
     with pytest.warns(UserWarning, match="adcp_mooring.*stale"):
-        da, _ = prepare_source("adcp_mooring", "eastward_sea_water_velocity", None, None)
+        da, _ = prepare_source(
+            "adcp_mooring", "eastward_sea_water_velocity", None, None
+        )
     assert point_of(da) == (-21.52, 64.38), "the repair must recover the position"
 
     # The repaired entry, once written, must not be discarded again -- a good
@@ -352,7 +352,9 @@ def test_a_stale_positionless_station_entry_is_discarded_and_repaired(monkeypatc
     # legitimately positioned entry is never recomputed just because it shares
     # this featureType (the point of scoping the check to point_of() is None).
     monkeypatch.setattr(
-        osk, "read", lambda name: (_ for _ in ()).throw(AssertionError("should not re-read"))
+        om,
+        "read",
+        lambda name: (_ for _ in ()).throw(AssertionError("should not re-read")),
     )
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -399,15 +401,15 @@ def lane(monkeypatch, station):
     """Run ``prepare_source`` against ``station``, capturing what reached ``read``."""
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.comparison import prepare_source
 
     seen: list[dict] = []
 
     def run(meta, select=None, aggregate=None, **kwargs):
         monkeypatch.setattr(
-            osk, "read", lambda name, **kw: (seen.append(kw), station)[1]
+            om, "read", lambda name, **kw: (seen.append(kw), station)[1]
         )
         monkeypatch.setattr(
             catalog, "resolve", lambda name: SimpleNamespace(metadata=meta)
@@ -463,7 +465,8 @@ def test_a_derived_reference_window_reaches_a_tabledap_test_as_a_constraint(lane
     a crop from a point-like reference's catalog metadata -- survives the same
     stamping path as the ``np.datetime64`` window a skill map derives from its test
     lane's own data (see the test above this one). The two producers disagree on
-    dtype; ``erddap_constraints``'s ``_stamp`` must not."""
+    dtype; ``erddap_constraints``'s ``_stamp`` must not.
+    """
     import pandas as pd
 
     window = (pd.Timestamp("2015-03-01"), pd.Timestamp("2015-03-31"))
@@ -478,14 +481,15 @@ def test_a_derived_reference_window_reaches_a_tabledap_test_as_a_constraint(lane
 def test_a_derived_bbox_and_window_apply_together(monkeypatch):
     """``bbox=`` and ``time_window=`` crop independently and their effects compose --
     the shape a metadata-derived narrowing hands the test lane (spatial *and*
-    temporal at once), on a non-ERDDAP (in-memory-cropped) source."""
+    temporal at once), on a non-ERDDAP (in-memory-cropped) source.
+    """
     from types import SimpleNamespace
 
     import pandas as pd
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.comparison import prepare_source
 
     time = pd.date_range("2015-01-01", periods=10, freq="D")
     lat = np.array([10.0, 20.0, 30.0])
@@ -495,7 +499,7 @@ def test_a_derived_bbox_and_window_apply_together(monkeypatch):
         {"temp": (("time", "lat", "lon"), values)},
         coords={"time": time, "lat": lat, "lon": lon},
     )
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata={}))
 
     da, _ = prepare_source(
@@ -514,7 +518,7 @@ def test_a_derived_bbox_and_window_apply_together(monkeypatch):
 
 def test_two_windows_over_one_source_do_not_share_a_cache_entry(monkeypatch, station):
     """A cropped lane is not the uncropped one, and `_bbox` alone did not say so."""
-    from ocean_skill.cache import key_for_prepared
+    from ocean_metrics.cache import key_for_prepared
 
     keys = {
         key_for_prepared(
@@ -539,16 +543,16 @@ def test_a_point_bbox_folds_a_marker_into_the_lane_key(monkeypatch):
 
     import pandas as pd
 
-    import ocean_skill as osk
-    from ocean_skill import cache, catalog
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import cache, catalog
+    from ocean_metrics.comparison import prepare_source
 
     time = pd.date_range("2015-01-01", periods=3, freq="D")
     ds = xr.Dataset(
         {"temp": (("time", "lat", "lon"), np.ones((3, 2, 2)))},
         coords={"time": time, "lat": [10.0, 20.0], "lon": [100.0, 110.0]},
     )
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata={}))
 
     saved_keys = []
@@ -569,9 +573,9 @@ def test_a_point_bbox_folds_a_marker_into_the_lane_key(monkeypatch):
     assert len(saved_keys) == 2
     assert len(set(saved_keys)) == 2  # a point crop and a region crop never collide
 
-    from ocean_skill import depth_convention
-    from ocean_skill.align import POINT_WINDOW_CELLS
-    from ocean_skill.cache import key_for_prepared
+    from ocean_metrics import depth_convention
+    from ocean_metrics.align import POINT_WINDOW_CELLS
+    from ocean_metrics.cache import key_for_prepared
 
     point_key = key_for_prepared(
         source="grid",
@@ -602,16 +606,17 @@ def test_point_window_cells_shrinks_the_read_and_the_cache_key(monkeypatch):
     """``point_window_cells=`` (threaded from ``Comparison.align`` for a nearest
     sample at a profile/timeSeriesProfile station) keeps fewer columns than the
     ordinary window, and folds the actual value used into the cache key -- so a
-    shrunk and a full window are never served in place of each other."""
+    shrunk and a full window are never served in place of each other.
+    """
     from types import SimpleNamespace
 
     import pandas as pd
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.align import NEAREST_POINT_WINDOW_CELLS, POINT_WINDOW_CELLS
-    from ocean_skill.cache import key_for_prepared
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.align import NEAREST_POINT_WINDOW_CELLS, POINT_WINDOW_CELLS
+    from ocean_metrics.cache import key_for_prepared
+    from ocean_metrics.comparison import prepare_source
 
     time = pd.date_range("2015-01-01", periods=3, freq="D")
     lon = np.linspace(99.0, 101.0, 21)  # 0.1-degree spacing, station at (100, 20)
@@ -620,7 +625,7 @@ def test_point_window_cells_shrinks_the_read_and_the_cache_key(monkeypatch):
         {"temp": (("time", "lat", "lon"), np.ones((3, 21, 21)))},
         coords={"time": time, "lat": lat, "lon": lon},
     )
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata={}))
 
     full, _ = prepare_source(
@@ -637,9 +642,7 @@ def test_point_window_cells_shrinks_the_read_and_the_cache_key(monkeypatch):
     )
     assert full.sizes["lon"] == full.sizes["lat"] == 2 * POINT_WINDOW_CELLS + 1
     assert (
-        shrunk.sizes["lon"]
-        == shrunk.sizes["lat"]
-        == 2 * NEAREST_POINT_WINDOW_CELLS + 1
+        shrunk.sizes["lon"] == shrunk.sizes["lat"] == 2 * NEAREST_POINT_WINDOW_CELLS + 1
     )
 
     shrunk_key = key_for_prepared(

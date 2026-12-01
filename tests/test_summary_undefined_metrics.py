@@ -2,7 +2,7 @@
 
 A comparison scored from a single matched ``(time, depth)`` pair (or otherwise too few
 samples to define a variance) leaves ``std_reference`` exactly ``0.0`` and ``corr``
-``nan`` — not merely the "weakly constrained" case :func:`ocean_skill.metrics.compute`
+``nan`` — not merely the "weakly constrained" case :func:`ocean_metrics.metrics.compute`
 already warns about (few, but more than one, matched samples: noisy but finite
 numbers), but genuinely undefined geometry: there is no correlation angle or standard
 deviation ratio for Taylor, no signed centred RMSD for Target. ``taylor()``/``target()``
@@ -16,7 +16,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot.summary import paired, target, taylor
+from ocean_metrics.plot.summary import paired, target, taylor
 
 
 class _FakeComparison:
@@ -68,8 +68,13 @@ def _good(label="good", n=30):
 def _degenerate(label="onepair"):
     """Build a comparison scored from a single pair: std collapses to zero, corr nan."""
     return _FakeComparison(
-        label=label, corr=float("nan"), std_test=0.0, std_reference=0.0, bias=0.0,
-        crmsd=0.0, n=1,
+        label=label,
+        corr=float("nan"),
+        std_test=0.0,
+        std_reference=0.0,
+        bias=0.0,
+        crmsd=0.0,
+        n=1,
     )
 
 
@@ -134,7 +139,7 @@ def test_target_keeps_weakly_constrained_but_finite_points(recwarn):
 
 
 def test_target_interactive_drops_degenerate_comparison_and_warns():
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     comparisons = [_good(), _degenerate()]
     items = [

@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.metrics import compute
+from ocean_metrics.metrics import compute
 
 
 def _pair(chunks=None) -> xr.Dataset:

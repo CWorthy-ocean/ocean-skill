@@ -1,0 +1,13 @@
+# setuptools_scm ships every git-tracked file; this file does the same job when the
+# sdist is built without git (conda-forge builds from the sdist), and prunes what
+# should not ship. Package data under ocean_metrics/ is picked up via pyproject.toml.
+#
+# The sdist holds only the package, tests, README, LICENSE, pyproject.toml and this file;
+# everything else tracked in git is dev tooling and is left out.
+prune docs
+prune examples
+prune ci
+prune .github
+exclude .pre-commit-config.yaml .readthedocs.yaml .git-blame-ignore-revs .gitignore
+exclude AGENTS.md CLAUDE.md CITATION.cff codecov.yml coverage.toml environment.yml
+recursive-include tests *.py

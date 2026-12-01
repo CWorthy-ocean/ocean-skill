@@ -4,10 +4,10 @@ The grid-aligned pathway (``select={"transect": {"<dim>": <index>}}``, a pure
 ``isel``) is ``tests/test_transect.py``'s subject. This file covers the other one:
 a list of lon/lat waypoints, a resolved ``points`` list (sampled exactly as given,
 no densification), or a fixed longitude/latitude line -- densified to roughly the
-model's own resolution (:func:`ocean_skill.transect.densify_waypoints`) and read
+model's own resolution (:func:`ocean_metrics.transect.densify_waypoints`) and read
 off the grid by nearest-neighbour (default) or bilinear interpolation
-(:func:`ocean_skill.transect.sample_along`). Both pathways finish through the same
-:func:`ocean_skill.transect._attach_along_coord`, so ``align.path_of`` and the
+(:func:`ocean_metrics.transect.sample_along`). Both pathways finish through the same
+:func:`ocean_metrics.transect._attach_along_coord`, so ``align.path_of`` and the
 ``section`` plot family read either one identically -- that shared contract is
 ``tests/test_transect.py``'s to pin, not this file's.
 
@@ -27,9 +27,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
-from ocean_skill.align import ALONG_DIM, _haversine_km, _nearest_indices
-from ocean_skill.transect import (
+from ocean_metrics import roms
+from ocean_metrics.align import ALONG_DIM, _haversine_km, _nearest_indices
+from ocean_metrics.transect import (
     apply_transect,
     as_transect,
     densify_waypoints,
@@ -111,7 +111,9 @@ def test_as_transect_tuple_and_list_waypoints_normalize_identically():
 
 
 def test_as_transect_reads_points_with_no_densification():
-    parsed = as_transect({"points": [[-95.0, 24.0], [-94.0, 25.0]], "method": "bilinear"})
+    parsed = as_transect(
+        {"points": [[-95.0, 24.0], [-94.0, 25.0]], "method": "bilinear"}
+    )
     assert parsed == {
         "kind": "points",
         "points": [[-95.0, 24.0], [-94.0, 25.0]],
@@ -361,7 +363,9 @@ def test_bilinear_curvilinear_drops_a_staggered_variable_with_a_warning(roms_gri
         u=(("s_rho", "eta_rho", "xi_u"), np.zeros((N, ds.sizes["eta_rho"], 2)))
     )
     with pytest.warns(UserWarning, match="cannot interpolate"):
-        out = sample_along(ds, [-95.3, -94.0], [23.7, 27.1], method="bilinear", subject="t")
+        out = sample_along(
+            ds, [-95.3, -94.0], [23.7, 27.1], method="bilinear", subject="t"
+        )
     assert "u" not in out.data_vars
     assert "chl" in out.data_vars
 
@@ -399,8 +403,8 @@ def test_bilinear_dataset_classification_without_needing_xesmf_installed(
     installed. The interpolation math xesmf performs is covered separately (see
     the tests above, which need the real package and importorskip it).
     """
-    import ocean_skill.align as align_mod
-    from ocean_skill.transect import _bilinear_dataset
+    import ocean_metrics.align as align_mod
+    from ocean_metrics.transect import _bilinear_dataset
 
     ds, _ = roms_grid
     ds = ds.assign(
@@ -454,9 +458,7 @@ def test_apply_transect_waypoints(roms_grid):
 
 def test_apply_transect_points_samples_exactly_two(roms_grid):
     ds, _ = roms_grid
-    out = apply_transect(
-        ds, {"points": [[-95.5, 24.0], [-94.0, 26.0]]}, subject="test"
-    )
+    out = apply_transect(ds, {"points": [[-95.5, 24.0], [-94.0, 26.0]]}, subject="test")
     assert out.sizes[ALONG_DIM] == 2  # no densification
 
 
@@ -474,7 +476,7 @@ def test_apply_transect_bilinear_dispatch_without_needing_xesmf_installed(
     stubbing only the actual xesmf call (see the classification test above) --
     checks the pieces are wired together correctly, not just each in isolation.
     """
-    import ocean_skill.align as align_mod
+    import ocean_metrics.align as align_mod
 
     ds, _ = roms_grid
     ds = ds.set_coords(["h", "mask_rho"])

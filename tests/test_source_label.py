@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from ocean_skill import catalog
-from ocean_skill.catalog import source_label
+from ocean_metrics import catalog
+from ocean_metrics.catalog import source_label
 from tests.test_profile_comparison import _profile_comparison
 
 
@@ -121,14 +121,14 @@ def test_a_comparisons_item_titles_its_columns_by_the_readable_names():
 
 
 def test_the_direct_and_set_plot_paths_use_the_readable_names(monkeypatch):
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     c = _profile_comparison()
     c.reference_name = "woa23_temperature_month04"
     c.test_name = "ccs_4km"
     captured = []
     monkeypatch.setattr(
-        "ocean_skill.plot.registry.render",
+        "ocean_metrics.plot.registry.render",
         lambda spec, renderer="matplotlib": captured.append(spec) or spec,
     )
     c.plot()
@@ -139,7 +139,7 @@ def test_the_direct_and_set_plot_paths_use_the_readable_names(monkeypatch):
 
 
 def test_two_different_sources_that_read_alike_keep_their_own_names(monkeypatch):
-    from ocean_skill.comparison import ComparisonSet, _source_label_map
+    from ocean_metrics.comparison import ComparisonSet, _source_label_map
 
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata={"label": "WOA"})

@@ -10,7 +10,7 @@ import numpy as np
 import xarray as xr
 from intake.readers import datatypes, readers
 
-from ocean_skill import build, sources
+from ocean_metrics import build, sources
 
 RE = "sea_surface_height_tidal_harmonic_real_part"
 IM = "sea_surface_height_tidal_harmonic_imaginary_part"
@@ -49,7 +49,7 @@ def test_forcing_file_gets_standard_names_labels_and_grid_coordinates(
 ):
     lon, lat = _write_files(tmp_path)
     # the README recipe: merge the grid's lon/lat into the forcing file, promote them
-    # to coordinates, and name them the way osk recognises
+    # to coordinates, and name them the way om recognises
     chain = (
         _reader(tmp_path / "frc.nc")
         .merge(other=_reader(tmp_path / "grid.nc")[["lon_rho", "lat_rho"]])

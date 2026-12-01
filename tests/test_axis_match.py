@@ -22,7 +22,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
+from ocean_metrics import align as A
 
 LAT = np.linspace(18, 26, 6)
 LON = np.linspace(-98, -90, 5)
@@ -204,7 +204,9 @@ def test_a_finer_reference_is_averaged_into_the_test_bins():
     # the test's own stamps become the shared axis, mirroring the classic direction
     assert (test.time.values == daily.time.values).all()
     for i, day in enumerate(("2012-01-01", "2012-01-02", "2012-01-03")):
-        assert np.allclose(reference.isel(time=i), hourly.sel(time=day).mean("time")), day
+        assert np.allclose(reference.isel(time=i), hourly.sel(time=day).mean("time")), (
+            day
+        )
 
 
 def test_the_coarsening_warning_names_the_cadences_and_both_ways_out():

@@ -1,4 +1,4 @@
-"""Tests for :mod:`ocean_skill.plot.map_metrics`: interpolated maps for stations.
+"""Tests for :mod:`ocean_metrics.plot.map_metrics`: interpolated maps for stations.
 
 Three layers, tested separately: :func:`interpolate_records` (scattered values -> a
 masked surface, via verde), :func:`build_items` (records -> the ``skill_map`` family's
@@ -18,7 +18,7 @@ import xarray as xr
 pytest.importorskip("verde")
 pytest.importorskip("pyproj")
 
-from ocean_skill.plot.map_metrics import (
+from ocean_metrics.plot.map_metrics import (
     _block_pool,
     _central_longitude,
     _reduce_duplicates,
@@ -89,16 +89,26 @@ def test_block_spacing_floors_the_trust_radius_so_pooled_maps_are_not_hairlines(
     rng = np.random.default_rng(0)
     # two tight clusters ~30 km apart, each cluster's points ~50 m apart so the
     # raw median nearest-neighbour distance (and hence _default_maxdist) is tiny
-    lon = np.concatenate([
-        -152.0 + rng.normal(0, 5e-4, 40),
-        -151.5 + rng.normal(0, 5e-4, 40),
-    ])
-    lat = np.concatenate([
-        59.5 + rng.normal(0, 5e-4, 40),
-        59.5 + rng.normal(0, 5e-4, 40),
-    ])
-    df = pd.DataFrame({"lon": lon, "lat": lat, "bias": lon - lon.mean(),
-                       "reference": [f"c{i}" for i in range(len(lon))]})
+    lon = np.concatenate(
+        [
+            -152.0 + rng.normal(0, 5e-4, 40),
+            -151.5 + rng.normal(0, 5e-4, 40),
+        ]
+    )
+    lat = np.concatenate(
+        [
+            59.5 + rng.normal(0, 5e-4, 40),
+            59.5 + rng.normal(0, 5e-4, 40),
+        ]
+    )
+    df = pd.DataFrame(
+        {
+            "lon": lon,
+            "lat": lat,
+            "bias": lon - lon.mean(),
+            "reference": [f"c{i}" for i in range(len(lon))],
+        }
+    )
 
     hairline = interpolate_records(df, ("bias",))  # no block_spacing
     filled = interpolate_records(df, ("bias",), block_spacing=15_000)
@@ -207,7 +217,9 @@ def test_the_default_method_is_unchanged_spline_behaviour():
     df = _records()
     default = interpolate_records(df, ("bias",))
     explicit = interpolate_records(df, ("bias",), method="spline")
-    np.testing.assert_array_equal(default["bias"].to_numpy(), explicit["bias"].to_numpy())
+    np.testing.assert_array_equal(
+        default["bias"].to_numpy(), explicit["bias"].to_numpy()
+    )
 
 
 @pytest.mark.parametrize("method", ["nearest", "knn", "linear", "cubic"])
@@ -248,12 +260,16 @@ def test_block_spacing_pools_a_dense_cluster_before_fitting():
     df = _records(n=12)
     dense = df.iloc[[0]].copy()
     extra = pd.concat(
-        [dense.assign(lon=dense["lon"] + 1e-4 * i, lat=dense["lat"] + 1e-4 * i)
-         for i in range(20)],
+        [
+            dense.assign(lon=dense["lon"] + 1e-4 * i, lat=dense["lat"] + 1e-4 * i)
+            for i in range(20)
+        ],
         ignore_index=True,
     )
     combined = pd.concat([df, extra], ignore_index=True)
-    skill = interpolate_records(combined, ("bias",), method="nearest", block_spacing=50_000)
+    skill = interpolate_records(
+        combined, ("bias",), method="nearest", block_spacing=50_000
+    )
     assert np.isfinite(skill["bias"].to_numpy()).any()
 
 
@@ -275,7 +291,8 @@ def test_a_nan_metric_value_no_longer_poisons_the_spline_fit():
 
 def test_block_pool_weighted_mean_and_summed_weight():
     """A lone station's weight must survive block-pooling untouched, not collapse
-    to verde's own re-derived (always-1.0-for-singletons) per-block weight."""
+    to verde's own re-derived (always-1.0-for-singletons) per-block weight.
+    """
     e = np.array([0.0, 1.0, 500.0])
     n = np.array([0.0, 0.0, 0.0])
     v = np.array([10.0, 20.0, 99.0])
@@ -341,7 +358,8 @@ def test_weights_with_spline_and_no_block_spacing_does_not_warn():
 def test_knn_k_larger_than_available_points_is_clamped_not_a_crash():
     """Regression: verde's KNeighbors doesn't itself validate k against the
     point count, and used to raise a raw IndexError out of its KDTree query
-    when block_spacing pooled a small facet below knn_k stations."""
+    when block_spacing pooled a small facet below knn_k stations.
+    """
     df = _records(n=4)  # fewer than the default knn_k=5
     with pytest.warns(UserWarning, match="knn_k=5 exceeds"):
         skill = interpolate_records(df, ("bias",), method="knn")
@@ -416,7 +434,9 @@ def test_method_and_block_spacing_are_forwarded_through_build_items():
     """
     df = _records(n=12)
     (spline_items,) = build_items(df, metrics=("bias",), grid="regular")
-    (nearest_items,) = build_items(df, metrics=("bias",), grid="regular", method="nearest")
+    (nearest_items,) = build_items(
+        df, metrics=("bias",), grid="regular", method="nearest"
+    )
 
     spline_vals = spline_items["skill"]["bias"].to_numpy()
     nearest_vals = nearest_items["skill"]["bias"].to_numpy()
@@ -440,8 +460,8 @@ def _scatter_collections(ax):
 
 
 def test_the_overlay_draws_one_dot_per_station_in_both_renderers():
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     df = _records(n=9)
     items = build_items(df, metrics=("bias", "corr"), grid="regular")
@@ -475,9 +495,9 @@ def test_station_dots_are_projected_onto_a_tiled_map():
     import holoviews as hv
     from bokeh.models import Scatter
 
-    from ocean_skill.plot.holoviews_renderer import _to_mercator
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.holoviews_renderer import _to_mercator
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     df = _records(n=9)
     items = build_items(df, metrics=("bias",), grid="regular")
@@ -512,8 +532,8 @@ def _cluster(n: int = 9, seed: int = 0) -> pd.DataFrame:
 
 def test_extent_tight_crops_closer_than_the_default_whole_grid():
     """extent='tight' frames the drawn surface, so the view is smaller than default."""
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = build_items(_cluster(), metrics=("bias",), grid="regular")
 
@@ -535,8 +555,8 @@ def test_extent_tight_still_contains_every_station():
     Each station sits in its own maxdist disk, so the surface (and thus the tight
     box) covers them all.
     """
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     df = _cluster()
     items = build_items(df, metrics=("bias",), grid="regular")
@@ -547,9 +567,9 @@ def test_extent_tight_still_contains_every_station():
 
 
 def test_extent_bbox_is_used_verbatim_in_both_renderers():
-    from ocean_skill.plot.holoviews_renderer import _to_mercator
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.holoviews_renderer import _to_mercator
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     box = (-152.3, -151.7, 59.7, 60.3)  # a window around the cluster
     items = build_items(_cluster(), metrics=("bias",), grid="regular")
@@ -588,8 +608,8 @@ def test_extent_bbox_is_used_verbatim_in_both_renderers():
 
 def test_an_unknown_extent_string_raises():
     items = build_items(_cluster(), metrics=("bias",), grid="regular")
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     with pytest.raises(ValueError, match="extent='snug'"):
         render(PlotSpec(family="skill_map", items=items, options={"extent": "snug"}))
@@ -600,8 +620,8 @@ def test_station_markers_false_suppresses_the_overlay_in_both_renderers():
     both renderers -- the escape hatch for a dense map where thousands of
     near-coincident dots would bury the surface they annotate.
     """
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     df = _records(n=9)
     items = build_items(df, metrics=("bias", "corr"), grid="regular")
@@ -620,8 +640,8 @@ def test_station_markers_false_suppresses_the_overlay_in_both_renderers():
 
 def test_an_item_without_stations_draws_exactly_as_before():
     """The overlay is additive: a plain skill_map item is unaffected."""
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     field = xr.DataArray(
         np.linspace(-1, 1, 80).reshape(8, 10),
@@ -642,9 +662,9 @@ def test_a_big_skill_map_panel_is_rasterized_and_a_small_one_is_not():
     A metric map is a curvilinear mesh too, and hits the same per-cell Python loop a
     big field_row does without rasterize="auto".
     """
-    from ocean_skill.plot.holoviews_renderer import RASTERIZE_ABOVE_CELLS
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.holoviews_renderer import RASTERIZE_ABOVE_CELLS
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     def skill_map(shape):
         ny, nx = shape
@@ -721,8 +741,8 @@ def mooring_set(monkeypatch):
     ``station_lat`` (the thing this whole feature reads) comes from the real
     alignment pipeline, not a hand-inserted attribute.
     """
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison, ComparisonSet
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison, ComparisonSet
 
     lanes = {}
     for i, (name, lon, lat, offset) in enumerate(_STATIONS):
@@ -788,7 +808,7 @@ def test_comparisonset_map_metrics_skips_non_station_comparisons(
     mooring_set, monkeypatch
 ):
     """A set that mixes in a genuinely gridded comparison still maps the stations."""
-    import ocean_skill.comparison as comparison_module
+    import ocean_metrics.comparison as comparison_module
 
     lanes = {"grid_ref": _grid_field(), "grid_test": _grid_field(0.4)}
     monkeypatch.setattr(comparison_module, "prepare_source", _served_by(lanes))
@@ -817,7 +837,7 @@ def test_comparisonset_map_metrics_skips_non_station_comparisons(
 
 def test_rows_from_different_test_sources_falls_back_with_a_warning(mooring_set):
     """A facet built from two different test runs has no single grid to pick."""
-    import ocean_skill.comparison as comparison_module
+    import ocean_metrics.comparison as comparison_module
 
     a, b = mooring_set.comparisons[0], mooring_set.comparisons[1]
     rows = {
@@ -872,7 +892,7 @@ _CASTS = (
 @pytest.fixture
 def profile_set():
     """Build a :class:`ComparisonSet` of three single-cast (``is_profile``) casts."""
-    from ocean_skill.comparison import Comparison, ComparisonSet
+    from ocean_metrics.comparison import Comparison, ComparisonSet
 
     comparisons = []
     for name, lon, lat, offset in _CASTS:
@@ -904,7 +924,7 @@ def test_comparisonset_map_metrics_draws_every_cast(profile_set):
 
 def test_mixed_moorings_and_casts_all_map(mooring_set, profile_set):
     """A set mixing time-series moorings and depth-profile casts maps every one."""
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     mixed = ComparisonSet([*mooring_set.comparisons, *profile_set.comparisons])
     fig = mixed.map_metrics(grid="regular", metrics=("bias",))
@@ -957,8 +977,8 @@ def time_depth_set():
     """Build a :class:`ComparisonSet` of three ``timeSeriesProfile`` (``is_time_depth``)
     moorings, each pooling both a time and a depth axis into one metric record.
     """
-    from ocean_skill.align import TIME_DEPTH_OVER
-    from ocean_skill.comparison import Comparison, ComparisonSet
+    from ocean_metrics.align import TIME_DEPTH_OVER
+    from ocean_metrics.comparison import Comparison, ComparisonSet
 
     comparisons = []
     for name, lon, lat, offset in _TIME_DEPTH_STATIONS:
@@ -995,7 +1015,7 @@ def test_mixed_moorings_casts_and_time_depth_all_map(
     mooring_set, profile_set, time_depth_set
 ):
     """A set mixing all three single-position families maps every one of them."""
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     mixed = ComparisonSet(
         [

@@ -6,8 +6,8 @@ typed -- so asking for ``["sea_water_temperature"]`` brought no flags back and n
 was masked (QARTOD FAIL spikes reached the AOOS Cook Inlet figures). The builder now
 adds each variable's ``_qc_agg`` to the request. intake-erddap's own match then still
 misses (a csvp header is ``"<name> (<units>)"``, the flag column's is bare), so the
-masking is ocean-skill's own: the flag columns the probe saw are paired to their data
-column by :mod:`ocean_skill.qc`.
+masking is ocean-metrics's own: the flag columns the probe saw are paired to their data
+column by :mod:`ocean_metrics.qc`.
 
 Network-free: ``TableDAPReader`` is a stand-in over an on-disk CSV shaped like the
 live AOOS ``nerrs_kach3wq`` response, returning only the columns it is asked for.
@@ -21,8 +21,8 @@ import pandas as pd
 import pytest
 from intake.readers import datatypes, readers
 
-from ocean_skill import qc
-from ocean_skill.build import add_erddap_source, new_catalog
+from ocean_metrics import qc
+from ocean_metrics.build import add_erddap_source, new_catalog
 
 _CSV = (
     "time (UTC),latitude (degrees_north),longitude (degrees_east),"
@@ -122,9 +122,10 @@ def _masked(reader):
 
 
 def test_mask_failed_keeps_unevaluated_flag_2_and_masks_3_4_9(build_with):
-    """"Mask failed" is intake-erddap's rule -- keep 1 and 2 -- not "keep only 1"."""
-    reader, _ = build_with(variables=_VARS, mask_failed_qartod=True, qc=None,
-                           flags_declared=True)
+    """Intake-erddap's rule is "Mask failed" -- keep 1 and 2 -- not "keep only 1"."""
+    reader, _ = build_with(
+        variables=_VARS, mask_failed_qartod=True, qc=None, flags_declared=True
+    )
 
     assert reader.metadata["qc"]["keep"] == ["GOOD", "UNKNOWN"]
     assert _masked(reader) == [False, True, False, False, True, True]

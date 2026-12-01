@@ -1,8 +1,8 @@
 """``detide=`` through the real pipeline: ``compare()`` and ``field()``.
 
-Not just ``ocean_skill.detide.detide`` called directly (see ``tests/test_detide.py``)
+Not just ``ocean_metrics.detide.detide`` called directly (see ``tests/test_detide.py``)
 or the normalization/cache-key/identity plumbing checked in isolation (see
-``tests/test_detide_plumbing.py``). Mocks only ``osk.read``/``catalog.resolve``
+``tests/test_detide_plumbing.py``). Mocks only ``om.read``/``catalog.resolve``
 (mirroring ``tests/test_tsp_end_to_end.py``'s own pattern), so the real ``_prepare``/
 ``align`` pipeline runs against two hourly station DataFrames -- a synthetic tide
 gauge and a synthetic model run, both carrying the same M2+K1 tidal signal on top of
@@ -25,9 +25,9 @@ pytest.importorskip("oceans", reason="detide needs the 'oceans' package (pl33tn)
 #: The literal variable name tabular.to_dataset derives from the "zeta (m)" column
 #: below (unit stripped) -- requested by this same literal spelling, rather than a
 #: real CF standard_name, so resolution needs no vocabulary alias/rename step (which
-#: osk.read ordinarily provides and this fixture's monkeypatch deliberately bypasses,
+#: om.read ordinarily provides and this fixture's monkeypatch deliberately bypasses,
 #: mirroring tests/test_tsp_end_to_end.py's own "Temperature (degC)"/read-bypass
-#: pattern) -- see ocean_skill.units.find_variable's literal-name-first path.
+#: pattern) -- see ocean_metrics.units.find_variable's literal-name-first path.
 ZETA = "zeta"
 N = 800
 EDGE = 40
@@ -52,13 +52,13 @@ def _frame(offset: float, seed: int) -> pd.DataFrame:
 
 @pytest.fixture
 def tide_gauge_and_model(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog, comparison
+    import ocean_metrics as om
+    from ocean_metrics import catalog, comparison
 
     lanes = {"tide_gauge": _frame(0.0, seed=1), "his": _frame(0.3, seed=2)}
     metas = {"tide_gauge": {}, "his": {}}
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -69,12 +69,16 @@ def tide_gauge_and_model(monkeypatch):
 
 def _compared(**kwargs):
     """Return ``(ComparisonSet, the one Comparison in it, its aligned pair)``."""
-    from ocean_skill.comparison import compare
+    from ocean_metrics.comparison import compare
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         result = compare(
-            reference="tide_gauge", test="his", variables=[ZETA], over="time", **kwargs,
+            reference="tide_gauge",
+            test="his",
+            variables=[ZETA],
+            over="time",
+            **kwargs,
         )
     comparisons = list(result)
     assert len(comparisons) == 1
@@ -115,7 +119,7 @@ def test_raw_and_detided_pool_as_two_distinct_points(tide_gauge_and_model):
 
 @pytest.fixture
 def tide_gauge_and_chunked_model(monkeypatch):
-    """Like ``tide_gauge_and_model``, but the "his" (test/model) lane is a
+    """Like ``tide_gauge_and_model``, but the "his" (test/model) lane is a.
 
     dask-chunked ``xr.Dataset`` -- one/a few time steps per chunk, the shape a
     lazily-read ROMS history file actually has -- rather than a plain pandas
@@ -123,13 +127,13 @@ def tide_gauge_and_chunked_model(monkeypatch):
     comparison raised ``apply_ufunc ... consists of multiple chunks`` from inside
     ``oceans.filters.pl33tn``, because the model lane arrives chunked along time
     and nothing rechunked it before the PL33 filter ran (see
-    ``ocean_skill/detide.py::_pl33_dataarray``).
+    ``ocean_metrics/detide.py::_pl33_dataarray``).
     """
     pytest.importorskip("dask")
     import xarray as xr
 
-    import ocean_skill as osk
-    from ocean_skill import catalog, comparison
+    import ocean_metrics as om
+    from ocean_metrics import catalog, comparison
 
     tide_gauge = _frame(0.0, seed=1)
     his_frame = _frame(0.3, seed=2)
@@ -142,8 +146,8 @@ def tide_gauge_and_chunked_model(monkeypatch):
 
     lanes = {"tide_gauge": tide_gauge, "his": his_ds}
     metas = {"tide_gauge": {}, "his": {}}
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -153,7 +157,7 @@ def tide_gauge_and_chunked_model(monkeypatch):
 
 
 def test_detide_true_survives_a_dask_chunked_test_lane(tide_gauge_and_chunked_model):
-    """The bug this regresses: a test lane chunked along time (a ROMS/model lane,
+    """The bug this regresses: a test lane chunked along time (a ROMS/model lane,.
 
     not the tide-gauge DataFrame every other test in this file uses) must not raise
     when ``detide=True``, and the detided result must still show the tidal band
@@ -169,7 +173,7 @@ def test_detide_true_survives_a_dask_chunked_test_lane(tide_gauge_and_chunked_mo
 
 
 def test_field_detide_true_reaches_the_pipeline(tide_gauge_and_model):
-    from ocean_skill.field import field
+    from ocean_metrics.field import field
 
     f_raw = field("tide_gauge", ZETA)
     f_detided = field("tide_gauge", ZETA, detide=True)

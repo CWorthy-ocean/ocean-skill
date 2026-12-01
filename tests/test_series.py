@@ -1,4 +1,4 @@
-"""Tests for point sampling and time-series alignment (:mod:`ocean_skill.align`).
+"""Tests for point sampling and time-series alignment (:mod:`ocean_metrics.align`).
 
 The synthetic pair mirrors the case this was built for: a 15-minute mooring at Station
 Papa against a 1-degree monthly product **stamped mid-month**. That last detail is not
@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import align
+from ocean_metrics import align
 
 STATION = (-144.245227, 49.977563)  # OOI Papa flanking mooring A
 
@@ -158,7 +158,7 @@ def test_a_station_far_outside_the_grid_warns_about_the_distance():
 def test_a_masked_cell_raises_rather_than_moving_the_comparison():
     """Relocating to the nearest wet cell would compare a different body of water.
 
-    Raises :class:`~ocean_skill.align.NoValidData` specifically (a ``ValueError``
+    Raises :class:`~ocean_metrics.align.NoValidData` specifically (a ``ValueError``
     subclass), not a bare ``ValueError`` -- ``compare(skip_missing=True)`` catches
     that type to skip one uncoverable station rather than aborting the whole run.
     """
@@ -195,7 +195,9 @@ def test_the_translated_conservative_default_does_not_warn():
     with warnings.catch_warnings(record=True) as log:
         warnings.simplefilter("always")
         align.align(
-            monthly_grid(), monthly_station(), over="time",
+            monthly_grid(),
+            monthly_station(),
+            over="time",
             method="conservative_normed",
         )
     assert not [w for w in log if "is recommended" in str(w.message)]
@@ -203,7 +205,8 @@ def test_the_translated_conservative_default_does_not_warn():
 
 def test_a_conservative_method_cannot_sample_a_point():
     """Caller misuse, not a coverage gap -- stays a plain ValueError, not
-    NoValidData, so compare(skip_missing=True) does not swallow it."""
+    NoValidData, so compare(skip_missing=True) does not swallow it.
+    """
     with pytest.raises(ValueError, match="has no area") as exc_info:
         align.sample_at(
             monthly_grid().isel(time=0), *STATION, method="conservative_normed"
@@ -222,7 +225,7 @@ def monthly_station(**kwargs):
     warns about it. Doing it here, deliberately, puts the choice on the record instead
     and runs quietly.
     """
-    from ocean_skill import operators
+    from ocean_metrics import operators
 
     raw = station(**kwargs)
     out = operators.aggregate(raw, {"time": {"resample": "MS", "reduce": "mean"}})
@@ -330,7 +333,7 @@ def test_a_conservative_method_becomes_nearest_at_a_point():
 
 def curvilinear_with_lon_alias(nx: int = 11, ny: int = 10):
     """A ROMS-shaped field carrying *both* a plain ``lon``/``lat`` alias and the
-    native ``lon_rho``/``lat_rho`` -- see :func:`ocean_skill.roms.standardize`, which
+    native ``lon_rho``/``lat_rho`` -- see :func:`ocean_metrics.roms.standardize`, which
     assigns the plain names on top of the rho ones without dropping either. The
     ``curvilinear`` fixture above carries only ``lon_rho``/``lat_rho`` and so misses
     the case this exercises.
@@ -344,7 +347,7 @@ def test_rename_position_drops_the_leftover_alias_a_dual_lon_lane_carries():
     ``lon_rho``/``lat_rho`` on a ROMS-shaped lane, renaming only those -- leaving the
     plain ``lon``/``lat`` alias behind unless ``_rename_position`` also drops it. Left
     behind, that bare ``lon`` collides with a station reference's own ``lon`` at
-    :func:`ocean_skill.align._align_at_point`'s ``xr.Dataset`` merge (the bug this
+    :func:`ocean_metrics.align._align_at_point`'s ``xr.Dataset`` merge (the bug this
     guards against).
     """
     da = curvilinear_with_lon_alias().isel(eta_rho=0, xi_rho=0)  # a single sampled cell
@@ -399,8 +402,9 @@ def test_as_xesmf_drops_the_leftover_alias_a_dual_lon_lane_carries():
 def test_as_xesmf_drops_a_bare_unattributed_lon_beside_a_cf_attributed_longitude():
     """The other layout that collides: a CF-attributed ``longitude`` (what
     ``_lon_name`` resolves) beside a plain, attribute-less ``lon`` that some upstream
-    step left behind without dropping (see :func:`ocean_skill.sources`, which skips a
-    rename whose destination already exists)."""
+    step left behind without dropping (see :func:`ocean_metrics.sources`, which skips a
+    rename whose destination already exists).
+    """
     grid = monthly_grid().isel(time=0)
     da = grid.rename(lon="longitude", lat="latitude")
     da["longitude"].attrs["units"] = "degrees_east"
@@ -426,7 +430,7 @@ def test_as_xesmf_is_a_no_op_on_an_already_plain_lon_lat_lane():
 def test_a_dual_lon_test_lane_does_not_collide_on_the_map_regrid_path():
     """The end-to-end regression for the map path: a ROMS-shaped test lane (plain
     ``lon`` *and* ``lon_rho``) regridded against a coarser reference grid used to raise
-    ``ValueError: the new name 'lon' conflicts`` inside :func:`ocean_skill.align._as_xesmf`
+    ``ValueError: the new name 'lon' conflicts`` inside :func:`ocean_metrics.align._as_xesmf`
     -- the same dual-coordinate hazard :func:`_rename_position` guards on the point
     path, but this is the map/regrid path, which was never given the same guard.
 
@@ -443,8 +447,8 @@ def test_a_dual_lon_test_lane_does_not_collide_on_the_map_regrid_path():
 @pytest.mark.filterwarnings("ignore")
 def test_a_dual_lon_test_lane_does_not_collide_on_the_bilinear_point_path():
     """The point-path regression the earlier ``method="nearest"`` test stepped around:
-    ``method="bilinear"`` at a station reaches :func:`ocean_skill.align._interp_curvilinear`,
-    which also calls :func:`ocean_skill.align._as_xesmf`.
+    ``method="bilinear"`` at a station reaches :func:`ocean_metrics.align._interp_curvilinear`,
+    which also calls :func:`ocean_metrics.align._as_xesmf`.
 
     Requires xesmf (skipped where it is not installed).
     """
@@ -472,7 +476,7 @@ def station_lanes(monkeypatch):
     :func:`_model_comparison` below lets a routed one be checked through real
     ``align()`` machinery instead.
     """
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     lanes = {
         "papa": monthly_station(),
@@ -506,7 +510,7 @@ def station_lanes(monkeypatch):
 
 
 def _comparison(reference: str = "papa", **kwargs):
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -542,7 +546,7 @@ def test_the_shape_of_the_data_can_overrule_the_featuretype(station_lanes, monke
     comparison with maps, not lines — and ``family_reason`` says the scoring decided it,
     which is how someone traces the surprise back to the entry.
     """
-    import ocean_skill.comparison as comparison_module
+    import ocean_metrics.comparison as comparison_module
 
     lanes = {"papa": monthly_grid(start="2014-06-01"), "product": monthly_grid()}
     monkeypatch.setattr(
@@ -574,7 +578,7 @@ def test_a_mooring_reference_narrows_the_test_lane_from_metadata(
     station_lanes, monkeypatch
 ):
     """The motivating case: a mooring's own catalog position/window crop the test."""
-    import ocean_skill.comparison as comparison_module
+    import ocean_metrics.comparison as comparison_module
 
     bbox = (-144.3, 49.9, -144.3, 49.9)
     window = (pd.Timestamp("2024-04-04"), pd.Timestamp("2024-08-14"))
@@ -598,7 +602,7 @@ def test_a_mooring_reference_narrows_the_test_lane_from_metadata(
 
 def test_a_profile_reference_narrows_independently_of_over(monkeypatch):
     """Narrowing is decoupled from over= -- a profile's own over (``"Z"``, by its
-    featureType's own definition — see :func:`ocean_skill.comparison._implied_over`)
+    featureType's own definition — see :func:`ocean_metrics.comparison._implied_over`)
     does not change whether its catalog position narrows the test lane.
 
     Checked directly against :meth:`Comparison._reference_narrowing` rather than
@@ -606,8 +610,8 @@ def test_a_profile_reference_narrows_independently_of_over(monkeypatch):
     ``select=``/``aggregate=`` to become comparable over depth, same as any other
     profile comparison. That reduction is orthogonal to what this test checks.
     """
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     bbox = (-144.3, 49.9, -144.3, 49.9)
     monkeypatch.setattr(comparison_module, "_domain_of", lambda name: bbox)
@@ -621,8 +625,8 @@ def test_a_profile_reference_narrows_independently_of_over(monkeypatch):
 
 def test_a_trajectory_reference_narrows_to_its_extent_box(monkeypatch):
     """A trajectory's declared extent is a real box, not a degenerate point."""
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     bbox = (-150.0, 40.0, -140.0, 55.0)
     monkeypatch.setattr(comparison_module, "_domain_of", lambda name: bbox)
@@ -639,13 +643,13 @@ def test_a_repeat_visit_stations_gps_scatter_collapses_to_its_centre(monkeypatch
     A repeat-visit CTD station logs a slightly different GPS fix on each cast --
     real, un-degenerate min/max a few hundred metres apart -- and without the
     collapse below that bbox falls through to the *padded* region crop
-    (:func:`ocean_skill.align.subset_to_bbox`) rather than the tight point one,
+    (:func:`ocean_metrics.align.subset_to_bbox`) rather than the tight point one,
     which on a small regional model can keep nearly the whole grid. Only
     ``trajectory`` (a genuinely moving position) is exempt --
     :func:`test_a_trajectory_reference_narrows_to_its_extent_box` covers that.
     """
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     scattered = (-21.9895, 64.2615, -21.9867, 64.2648)  # ~137 m x 370 m of GPS noise
     monkeypatch.setattr(comparison_module, "_domain_of", lambda name: scattered)
@@ -663,8 +667,8 @@ def test_a_repeat_visit_stations_gps_scatter_collapses_to_its_centre(monkeypatch
 
 def test_an_already_degenerate_bbox_is_unaffected_by_the_collapse(monkeypatch):
     """A genuinely fixed station is byte-identical to before this existed."""
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     point = (-144.3, 49.9, -144.3, 49.9)
     monkeypatch.setattr(comparison_module, "_domain_of", lambda name: point)
@@ -677,8 +681,8 @@ def test_an_already_degenerate_bbox_is_unaffected_by_the_collapse(monkeypatch):
 
 def test_a_gridded_reference_is_never_narrowed(monkeypatch):
     """The policy table's other half: featureType outside NARROWING_FEATURE_TYPES."""
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     monkeypatch.setattr(
         comparison_module, "_domain_of", lambda name: (-150.0, 40.0, -140.0, 55.0)
@@ -699,7 +703,7 @@ def test_missing_metadata_leaves_the_test_lane_unnarrowed(station_lanes):
 
 def test_a_pair_spec_select_skips_the_derived_narrowing(station_lanes, monkeypatch):
     """A deliberate {"test":..., "reference":...} names two positions on purpose."""
-    import ocean_skill.comparison as comparison_module
+    import ocean_metrics.comparison as comparison_module
 
     monkeypatch.setattr(
         comparison_module, "_domain_of", lambda name: (-144.3, 49.9, -144.3, 49.9)
@@ -715,14 +719,16 @@ def _resolved(monkeypatch, metadata):
     """Patch ``catalog.resolve`` to hand back ``metadata`` for any source name."""
     from types import SimpleNamespace
 
-    from ocean_skill import catalog
+    from ocean_metrics import catalog
 
-    monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=metadata))
+    monkeypatch.setattr(
+        catalog, "resolve", lambda name: SimpleNamespace(metadata=metadata)
+    )
 
 
 def test_time_coverage_prefers_minmax_time_over_the_truncated_pair(monkeypatch):
     """ERDDAP's own minTime/maxTime are full timestamps; time_coverage_* is a date."""
-    from ocean_skill.comparison import _time_coverage_of
+    from ocean_metrics.comparison import _time_coverage_of
 
     _resolved(
         monkeypatch,
@@ -742,7 +748,7 @@ def test_time_coverage_falls_back_to_the_truncated_pair_and_pads_a_day(monkeypat
     """No minTime/maxTime (a non-ERDDAP source): time_coverage_* still works, with
     the truncation covered by the same day of padding.
     """
-    from ocean_skill.comparison import _time_coverage_of
+    from ocean_metrics.comparison import _time_coverage_of
 
     _resolved(
         monkeypatch,
@@ -754,7 +760,7 @@ def test_time_coverage_falls_back_to_the_truncated_pair_and_pads_a_day(monkeypat
 
 
 def test_time_coverage_is_none_without_either_pair(monkeypatch):
-    from ocean_skill.comparison import _time_coverage_of
+    from ocean_metrics.comparison import _time_coverage_of
 
     _resolved(monkeypatch, {"minTime": "2024-04-04T00:00:00Z"})  # maxTime missing
     assert _time_coverage_of("mooring") is None
@@ -763,7 +769,7 @@ def test_time_coverage_is_none_without_either_pair(monkeypatch):
 
 
 def test_time_coverage_is_none_on_garbage_rather_than_raising(monkeypatch):
-    from ocean_skill.comparison import _time_coverage_of
+    from ocean_metrics.comparison import _time_coverage_of
 
     _resolved(monkeypatch, {"minTime": "not a date", "maxTime": "also not one"})
     assert _time_coverage_of("mooring") is None
@@ -774,19 +780,19 @@ def test_time_coverage_is_none_on_garbage_rather_than_raising(monkeypatch):
 # _reference_narrowing crops the test lane to the reference's declared *coverage*
 # -- a contiguous (start, stop) span. A repeat-visit reference's actual casts are a
 # sparse handful of instants inside that span, and alignment only ever pairs each
-# one with its single nearest test step (ocean_skill.align._match_by_nearest) --
+# one with its single nearest test step (ocean_metrics.align._match_by_nearest) --
 # so _reference_time_targets exists to prune the test lane to that same nearest-
 # step set *before* the read/vertical-transform, not after.
 
 
 def test_time_targets_reads_the_references_own_cast_times(monkeypatch):
     """The happy path: sorted, deduplicated cast times, for a kept time axis."""
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
     casts = pd.to_datetime(["2024-05-01", "2024-04-04", "2024-04-04"])  # dup, unsorted
     ds = xr.Dataset(coords={"time": ("time", casts.values)})
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(reference="papa", test="product", variable=MODEL_VAR, over="time")
@@ -805,10 +811,10 @@ def test_time_targets_is_none_when_depth_is_kept_and_nothing_collapses_time(
     """over='Z' keeps depth standing, and no aggregate touches time either -- there
     is no time axis a nearest-step prune would even apply to.
     """
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
-    monkeypatch.setattr(osk, "read", _read_must_not_be_called)
+    monkeypatch.setattr(om, "read", _read_must_not_be_called)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(reference="papa", test="product", variable=MODEL_VAR, over="Z")
@@ -826,12 +832,12 @@ def test_time_targets_also_fires_when_a_time_aggregate_collapses_it_under_over_z
     intended comparison: the model averaged over the times actually sampled,
     not over a full window mostly never visited.
     """
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
     casts = pd.to_datetime(["2024-05-01", "2024-04-04", "2024-04-04"])  # dup, unsorted
     ds = xr.Dataset(coords={"time": ("time", casts.values)})
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(
@@ -854,13 +860,14 @@ def test_time_targets_also_fires_for_a_groupby_climatology_under_over_z(monkeypa
     matching the model to the reference's own cast times, then folding *that*
     into a climatology, rather than reading a full window mostly never
     visited. This inverts the pre-feature behaviour (a groupby/resample used to
-    be the one exception left un-pruned)."""
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    be the one exception left un-pruned).
+    """
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
     casts = pd.to_datetime(["2024-05-01", "2024-04-04", "2024-04-04"])  # dup, unsorted
     ds = xr.Dataset(coords={"time": ("time", casts.values)})
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(
@@ -878,13 +885,14 @@ def test_time_targets_also_fires_for_a_groupby_climatology_under_over_z(monkeypa
 def test_time_targets_also_fires_for_a_resample_fold_under_over_z(monkeypatch):
     """A resample fold (consecutive periods, not a climatology) gets the same
     treatment as groupby -- both keep a time axis :func:`_time_is_climatology`
-    recognizes, and neither discards the in-between steps downstream."""
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    recognizes, and neither discards the in-between steps downstream.
+    """
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
     casts = pd.to_datetime(["2024-05-01", "2024-04-04", "2024-04-04"])  # dup, unsorted
     ds = xr.Dataset(coords={"time": ("time", casts.values)})
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(
@@ -905,11 +913,12 @@ def test_time_targets_still_none_for_a_gridded_reference_under_a_climatology(
     """The feature/point-population scope is unchanged: a gridded (WOA-style)
     reference is not a repeat-visit station -- there are no "cast times" to
     prune to -- so a groupby/resample aggregate still returns None for it,
-    the same as before this feature and the same as the plain-reducer case."""
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    the same as before this feature and the same as the plain-reducer case.
+    """
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
-    monkeypatch.setattr(osk, "read", _read_must_not_be_called)
+    monkeypatch.setattr(om, "read", _read_must_not_be_called)
     _resolved(monkeypatch, {"featureType": "grid"})
 
     c = Comparison(
@@ -926,11 +935,12 @@ def test_time_targets_still_none_for_a_pair_spec_select_under_a_climatology(
     monkeypatch,
 ):
     """A pair-spec select names two independently-narrowed positions on
-    purpose -- still left unrouted under a climatology fold, same as before."""
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    purpose -- still left unrouted under a climatology fold, same as before.
+    """
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
-    monkeypatch.setattr(osk, "read", _read_must_not_be_called)
+    monkeypatch.setattr(om, "read", _read_must_not_be_called)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(
@@ -948,8 +958,8 @@ def test_time_targets_is_memoized_across_repeated_calls(monkeypatch):
     """Both _cache_key and align() call this -- and it reads the reference to
     answer -- so a second call must not read it again.
     """
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
     casts = pd.to_datetime(["2024-05-01", "2024-04-04"])
     ds = xr.Dataset(coords={"time": ("time", casts.values)})
@@ -959,7 +969,7 @@ def test_time_targets_is_memoized_across_repeated_calls(monkeypatch):
         calls.append(name)
         return ds
 
-    monkeypatch.setattr(osk, "read", counted_read)
+    monkeypatch.setattr(om, "read", counted_read)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(
@@ -980,10 +990,10 @@ def test_time_targets_none_is_itself_memoized(monkeypatch):
     array -- a comparison whose over/aggregate settles the question up front
     must never read the reference at all, on any call.
     """
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
-    monkeypatch.setattr(osk, "read", _read_must_not_be_called)
+    monkeypatch.setattr(om, "read", _read_must_not_be_called)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(reference="papa", test="product", variable=MODEL_VAR, over="Z")
@@ -1001,10 +1011,10 @@ def test_ref_time_targets_join_the_cache_key_when_present(monkeypatch):
     reference/test/variable/over/aggregate, so the only thing that differs is
     the value _cache_key folds in.
     """
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
-    monkeypatch.setattr(osk, "read", _read_must_not_be_called)
+    monkeypatch.setattr(om, "read", _read_must_not_be_called)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
     kwargs = dict(
         reference="papa",
@@ -1018,9 +1028,9 @@ def test_ref_time_targets_join_the_cache_key_when_present(monkeypatch):
     unpruned._reference_time_targets = lambda: None
 
     pruned = Comparison(**kwargs)
-    pruned._reference_time_targets = lambda: pd.to_datetime(
-        ["2024-04-04", "2024-05-01"]
-    ).values
+    pruned._reference_time_targets = lambda: (
+        pd.to_datetime(["2024-04-04", "2024-05-01"]).values
+    )
 
     assert unpruned._cache_key != pruned._cache_key
 
@@ -1029,10 +1039,10 @@ def test_time_targets_is_none_for_a_trajectory(monkeypatch):
     """A moving position pairs on space and time together; skip the prune (mirrors
     _reference_narrowing's own trajectory exception, one level over).
     """
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
-    monkeypatch.setattr(osk, "read", _read_must_not_be_called)
+    monkeypatch.setattr(om, "read", _read_must_not_be_called)
     _resolved(monkeypatch, {"featureType": "trajectoryProfile"})
 
     c = Comparison(reference="papa", test="product", variable=MODEL_VAR, over="time")
@@ -1041,10 +1051,10 @@ def test_time_targets_is_none_for_a_trajectory(monkeypatch):
 
 def test_time_targets_is_none_for_a_pair_spec(monkeypatch):
     """A deliberate {"test":..., "reference":...} names two recipes on purpose."""
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
-    monkeypatch.setattr(osk, "read", _read_must_not_be_called)
+    monkeypatch.setattr(om, "read", _read_must_not_be_called)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(
@@ -1059,13 +1069,13 @@ def test_time_targets_is_none_for_a_pair_spec(monkeypatch):
 
 def test_time_targets_fails_open_on_a_broken_reference_read(monkeypatch):
     """A savings only -- an unreadable reference must not break the comparison."""
-    import ocean_skill as osk
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics.comparison import Comparison
 
     def broken_read(name, **kw):
         raise OSError("boom")
 
-    monkeypatch.setattr(osk, "read", broken_read)
+    monkeypatch.setattr(om, "read", broken_read)
     _resolved(monkeypatch, {"featureType": "timeSeriesProfile"})
 
     c = Comparison(reference="papa", test="product", variable=MODEL_VAR, over="time")
@@ -1080,11 +1090,11 @@ def test_the_overall_metrics_of_a_station_are_not_area_weighted(station_lanes):
 
 
 def test_a_stations_metrics_record_carries_its_own_position(station_lanes):
-    """osk.map_metrics needs a position on every station's record to plot it.
+    """om.map_metrics needs a position on every station's record to plot it.
 
     The position lives on ``aligned.attrs`` (written by ``align._align_at_point``)
     and would otherwise never reach the metrics record — see
-    ``ocean_skill.plot.map_metrics``.
+    ``ocean_metrics.plot.map_metrics``.
     """
     record = _comparison().metrics()
     assert record["station_lon"] == pytest.approx(STATION[0])
@@ -1095,7 +1105,7 @@ def test_a_gridded_comparisons_record_carries_no_station_position(
     station_lanes, monkeypatch
 ):
     """A grid-vs-grid comparison has no single place to report."""
-    import ocean_skill.comparison as comparison_module
+    import ocean_metrics.comparison as comparison_module
 
     lanes = {"papa": monthly_grid(start="2014-06-01"), "product": monthly_grid()}
     monkeypatch.setattr(
@@ -1119,7 +1129,7 @@ def test_a_set_that_mixes_families_says_which_went_which_way(station_lanes):
     cause is one reference in a fan-out being a mooring while the rest are gridded, and
     the reason each one gives is what points at it.
     """
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     series = _comparison()
     scored = _comparison(reference="satellite", over="time")
@@ -1135,7 +1145,7 @@ def test_the_depth_caveat_survives_the_reference_being_resampled():
     spread, since a record whose instrument moved between 9 and 34 m is the one where
     "compared against a surface field" is most worth saying.
     """
-    from ocean_skill import operators
+    from ocean_metrics import operators
 
     raw = station(depth=None)
     raw = raw.assign_attrs(depth_m=24.9, depth_range_m=(16.0, 39.5), units="degC")
@@ -1151,8 +1161,8 @@ def test_the_depth_caveat_survives_the_reference_being_resampled():
 
 def test_a_time_only_mismatch_names_the_offending_axis(monkeypatch):
     """The Anvil case: a profile's own catalog record predates the model's run."""
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     bbox = (-21.9877, 64.264, -21.9877, 64.264)
     monkeypatch.setattr(
@@ -1175,8 +1185,8 @@ def test_a_time_only_mismatch_names_the_offending_axis(monkeypatch):
 
 
 def test_a_space_only_mismatch_names_the_offending_axis(monkeypatch):
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     monkeypatch.setattr(
         comparison_module,
@@ -1194,8 +1204,8 @@ def test_a_space_only_mismatch_names_the_offending_axis(monkeypatch):
 
 
 def test_both_axes_mismatched_are_both_named(monkeypatch):
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     monkeypatch.setattr(
         comparison_module,
@@ -1220,8 +1230,8 @@ def test_both_axes_mismatched_are_both_named(monkeypatch):
 
 
 def test_overlapping_sources_say_nothing(monkeypatch, recwarn):
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     monkeypatch.setattr(
         comparison_module, "_domain_of", lambda name: (-22.5, 64.0, -21.0, 64.6)
@@ -1239,8 +1249,8 @@ def test_overlapping_sources_say_nothing(monkeypatch, recwarn):
 
 def test_unknown_extents_are_not_treated_as_a_mismatch(monkeypatch, recwarn):
     """Missing catalog metadata is 'unknown', not 'no' -- see Overlap's own contract."""
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     monkeypatch.setattr(comparison_module, "_domain_of", lambda name: None)
     monkeypatch.setattr(comparison_module, "_time_coverage_of", lambda name: None)
@@ -1252,10 +1262,10 @@ def test_unknown_extents_are_not_treated_as_a_mismatch(monkeypatch, recwarn):
 
 def test_a_climatology_time_mismatch_is_not_a_false_alarm(monkeypatch, recwarn):
     """A climatology's declared calendar span is a label, not a record (see
-    ocean_skill.align.subset_to_time) -- a mismatch against one must not warn.
+    ocean_metrics.align.subset_to_time) -- a mismatch against one must not warn.
     """
-    import ocean_skill.comparison as comparison_module
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics.comparison as comparison_module
+    from ocean_metrics.comparison import Comparison
 
     monkeypatch.setattr(
         comparison_module, "_domain_of", lambda name: (-22.5, 64.0, -21.0, 64.6)
@@ -1349,26 +1359,26 @@ def _curvilinear_monthly(nx: int = 11, ny: int = 10, seed: int = 5):
 def _model_comparison(monkeypatch, *, test, reference, metadata=None, **kwargs):
     """Build a ``Comparison`` between two gridded, featureType-less sources.
 
-    Patches ``osk.read``/``catalog.resolve`` rather than ``comparison.prepare_source``
+    Patches ``om.read``/``catalog.resolve`` rather than ``comparison.prepare_source``
     (contrast ``station_lanes`` above) -- the point of this section is that a point
     select's routing through ``operators.select``/``align.sample_at`` actually runs,
     which a stubbed ``prepare_source`` would skip entirely.
 
     ``metadata`` optionally supplies ``{"run_baseline": {...}, "run_new": {...}}`` for
     the ``catalog.resolve(...).metadata`` a source reports -- read by
-    :func:`ocean_skill.comparison._feature_type`/``_domain_of``/``_time_coverage_of``,
+    :func:`ocean_metrics.comparison._feature_type`/``_domain_of``/``_time_coverage_of``,
     so this is what lets a reference-metadata-derived narrowing run through the real
     ``align()`` machinery here, the same way an explicit point ``select`` already does.
     """
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.comparison import Comparison
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.comparison import Comparison
 
     grids = {"run_new": test, "run_baseline": reference}
     meta = metadata or {}
-    monkeypatch.setattr(osk, "read", lambda name, **kw: grids[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: grids[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=meta.get(name, {}))
     )
@@ -1500,17 +1510,17 @@ def test_a_coarse_test_grid_is_windowed_by_cells_not_missed_by_a_degree_pad(
         reference=_offset_grid(seed=2),
         select=POINT_SELECT,
     )
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     reads = {"run_new": 0}
-    already_patched_read = osk.read
+    already_patched_read = om.read
 
     def counting_read(name, **kw):
         if name in reads:
             reads[name] += 1
         return already_patched_read(name, **kw)
 
-    monkeypatch.setattr(osk, "read", counting_read)
+    monkeypatch.setattr(om, "read", counting_read)
     with warnings.catch_warnings(record=True) as log:
         warnings.simplefilter("always")
         aligned = c.align()
@@ -1541,7 +1551,7 @@ def test_a_stale_metadata_position_is_corrected_by_the_post_read_verification(
 
     A degenerate bbox derived from the reference's catalog metadata windows the
     test lane by cells, centred on *that* position -- so a stale metadata position
-    no longer raises "no overlap" (:func:`ocean_skill.align.subset_to_bbox`'s point
+    no longer raises "no overlap" (:func:`ocean_metrics.align.subset_to_bbox`'s point
     crop never does). :meth:`Comparison._verify_point_window` is what still
     guarantees the real, unstubbed station branch samples the reference's *actual*
     (not the metadata's claimed) position: it checks the window against
@@ -1549,7 +1559,7 @@ def test_a_stale_metadata_position_is_corrected_by_the_post_read_verification(
     two disagree by more than the window can absorb.
 
     The test grid here is deliberately *larger* than the point window
-    (:data:`ocean_skill.align.POINT_WINDOW_CELLS`) on both axes -- a grid smaller
+    (:data:`ocean_metrics.align.POINT_WINDOW_CELLS`) on both axes -- a grid smaller
     than the window (as this test used before) is windowed to its whole self
     regardless of where the window is centred, which would let this test keep
     passing even with the verification step removed. Here the window built

@@ -24,9 +24,9 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import align as _align
-from ocean_skill import cache
-from ocean_skill.comparison import Comparison
+from ocean_metrics import align as _align
+from ocean_metrics import cache
+from ocean_metrics.comparison import Comparison
 
 NITRATE = "mole_concentration_of_nitrate_in_sea_water"
 
@@ -234,7 +234,7 @@ def test_report_use_prints_one_line_naming_the_comparison(capsys, verbose_restor
     cache.report_use("run_new vs whots", cache.USED_PAIRS)
     out = capsys.readouterr().out
     assert out == (
-        "ocean-skill: cache: run_new vs whots -- derived from saved model-data "
+        "ocean-metrics: cache: run_new vs whots -- derived from saved model-data "
         "matches (model not read)\n"
     )
 
@@ -270,10 +270,10 @@ def test_report_use_is_silent_when_caching_is_off(capsys, verbose_restored):
 
 
 def test_verbose_is_reachable_from_the_package():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    assert osk.cache.verbose is cache.verbose
-    assert osk.cache.report_use is cache.report_use
+    assert om.cache.verbose is cache.verbose
+    assert om.cache.report_use is cache.report_use
 
 
 # -- integration with Comparison ----------------------------------------------
@@ -312,9 +312,9 @@ def counted_pipeline(aligned):
         return mock.Mock(metadata={"model": "roms"} if name == "model" else {})
 
     with (
-        mock.patch("ocean_skill.comparison._prepare", fake_prepare),
-        mock.patch("ocean_skill.catalog.resolve", fake_resolve),
-        mock.patch("ocean_skill.read", lambda n: None),
+        mock.patch("ocean_metrics.comparison._prepare", fake_prepare),
+        mock.patch("ocean_metrics.catalog.resolve", fake_resolve),
+        mock.patch("ocean_metrics.read", lambda n: None),
     ):
         yield calls
 
@@ -463,18 +463,18 @@ def test_lane_field_round_trips_with_its_name_and_depth(aligned):
 def test_lane_field_round_trip_preserves_an_adcp_moorings_position():
     """A ``timeSeriesProfile`` mooring's scalar position must survive save/load.
 
-    Mirrors the real shape ``ocean_skill.sources.read`` produces for a native ADCP
+    Mirrors the real shape ``ocean_metrics.sources.read`` produces for a native ADCP
     NetCDF (see its size-1 X/Y squeeze): ``DEPTH`` is a dimension with no
     same-named coordinate of its own (only the non-dimension ``depth`` coordinate
     carries its values), and ``LATITUDE``/``LONGITUDE`` are scalar coordinates on
     neither ``DEPTH`` nor ``TIME``. The bug this guards: a cache entry that drops
-    the scalar position would make :func:`ocean_skill.align.point_of` return
+    the scalar position would make :func:`ocean_metrics.align.point_of` return
     ``None`` on the way back out, which flips ``Field.family`` from
     ``"time_depth"`` to ``"field_facet"`` and makes ``.plot()`` refuse a field
     that plots fine straight off a fresh read (see ``cache._FORMAT_VERSION``'s
     own **7** entry for the entry this once let slip through uncaught).
     """
-    from ocean_skill.operators import resolve_dim
+    from ocean_metrics.operators import resolve_dim
 
     n_depth, n_time = 18, 12
     da = xr.DataArray(
@@ -514,7 +514,7 @@ def _downloads() -> list[pathlib.Path]:
     # is somebody's real downloads: never write made-up files into it.
     assert obs.is_relative_to(cache.base_dir()), f"{obs} is not inside the test cache"
     paths = [
-        # fsspec simplecache with same_names=True, as the ocean_skill.build recipes
+        # fsspec simplecache with same_names=True, as the ocean_metrics.build recipes
         # configure it: a ``.nc`` that looks just like a weights entry
         obs / "woa23_decav_n00_01.nc",
         # simplecache's default name, a hash of the URL: no extension at all
@@ -553,7 +553,7 @@ def test_naming_downloads_is_refused_and_touches_nothing(call, aligned):
     everything as it found it: no download removed, no result entry removed, and not
     even ``sources.read``'s memo flushed (a real ``clear()`` flushes it).
     """
-    from ocean_skill import sources
+    from ocean_metrics import sources
 
     downloads = _downloads()
     cache.save("k", aligned)
@@ -622,7 +622,7 @@ class TestDownloadLocationFollowsTheCache:
 
     def test_pooch_reader_defaults_to_the_same_directory(self, tmp_path):
         """The catalog used to hardcode one machine's home dir; the default resolves."""
-        from ocean_skill.readers import PoochTarNetCDF
+        from ocean_metrics.readers import PoochTarNetCDF
 
         cache.enable(tmp_path / "moved")
         with mock.patch("pooch.retrieve", return_value=[]) as retrieve:
@@ -632,7 +632,7 @@ class TestDownloadLocationFollowsTheCache:
         assert retrieve.call_args.kwargs["path"] == str(cache.obs_dir())
 
     def test_pooch_reader_still_honours_an_explicit_cache_dir(self, tmp_path):
-        from ocean_skill.readers import PoochTarNetCDF
+        from ocean_metrics.readers import PoochTarNetCDF
 
         with mock.patch("pooch.retrieve", return_value=[]) as retrieve:
             with pytest.raises(FileNotFoundError):

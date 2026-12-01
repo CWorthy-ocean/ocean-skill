@@ -1,7 +1,7 @@
 """A small synthetic PACMED, so the real suites can be expanded *and drawn* off-line.
 
 The shipped ``mid-run-check``, ``final-report`` and ``model-comparison`` suites
-(``ocean_skill/suites/templates/``) read a UCLA-ROMS run's monthly restarts,
+(``ocean_metrics/suites/templates/``) read a UCLA-ROMS run's monthly restarts,
 roms-tools forcing files and a dozen observational products. Their bugs used to be
 found one at a time, hours into an HPC run. This module builds a tiny stand-in for
 every input -- same layouts, same names, same units, same awkward corners -- plus
@@ -45,7 +45,7 @@ from typing import Any
 import numpy as np
 import xarray as xr
 
-from ocean_skill import build
+from ocean_metrics import build
 
 # ----------------------------------------------------------------------------- geometry
 

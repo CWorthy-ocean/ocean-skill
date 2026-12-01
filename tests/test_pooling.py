@@ -15,7 +15,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.comparison import (
+from ocean_metrics.comparison import (
     ComparisonSet,
     _flatten,
     _identity,
@@ -251,7 +251,8 @@ def test_a_set_without_overrides_still_draws_its_comparisons_own_labels():
 
 def test_metric_items_units_default_to_none_without_an_aligned_pair():
     """A hand-built comparison (no ``aligned``) has nowhere to read units from — the
-    absolute-axes diagrams treat that the same as units genuinely being unknown."""
+    absolute-axes diagrams treat that the same as units genuinely being unknown.
+    """
     a = _FakeComparison(label="mine")
     assert ComparisonSet([a])._metric_items()[0]["units"] is None
 
@@ -282,7 +283,8 @@ def test_metric_items_labels_must_be_one_per_comparison():
 def test_metric_items_labels_rejects_a_display_mode_string():
     """A bare string is almost always ``legend_style=``'s value, passed to the wrong
     keyword — refused with a pointer to the right one rather than silently treated as
-    a one-character-per-point list."""
+    a one-character-per-point list.
+    """
     a = _FakeComparison()
     with pytest.raises(ValueError, match="legend_style="):
         ComparisonSet([a])._metric_items(labels="legend")
@@ -293,7 +295,8 @@ def test_pooled_sets_can_still_be_named_at_draw_time(kind):
     """The along/across-fjord case: two sections pooled by ``+`` collide on their own
     label (``depth``/``time``/etc. are shared) and would otherwise be renamed by what
     *does* vary across the pool — here the reference station list. ``labels=`` at draw
-    time overrides that outright, regardless of how the set was assembled."""
+    time overrides that outright, regardless of how the set was assembled.
+    """
     along = ComparisonSet(
         [_FakeComparison(reference="ctd_station_HV1+ctd_station_HV3", label="salinity")]
     )
@@ -301,11 +304,16 @@ def test_pooled_sets_can_still_be_named_at_draw_time(kind):
         [_FakeComparison(reference="ctd_station_HV6+ctd_station_HV7", label="salinity")]
     )
 
-    fig = getattr(along + across, kind)(labels=["Along fjord transect", "Across fjord transect"])
+    fig = getattr(along + across, kind)(
+        labels=["Along fjord transect", "Across fjord transect"]
+    )
 
     texts = {t.get_text() for t in fig.findobj(plt.Text)}
     assert {"Along fjord transect", "Across fjord transect"} <= texts
-    assert not {"ctd_station_HV1+ctd_station_HV3", "ctd_station_HV6+ctd_station_HV7"} & texts
+    assert (
+        not {"ctd_station_HV1+ctd_station_HV3", "ctd_station_HV6+ctd_station_HV7"}
+        & texts
+    )
 
 
 def test_target_labels_reach_the_interactive_renderer_too():
@@ -318,7 +326,10 @@ def test_target_labels_reach_the_interactive_renderer_too():
         labels=["Along fjord transect", "Across fjord transect"], renderer="holoviews"
     )
     points = [e for e in obj if isinstance(e, hv.Points)]
-    assert {e.label for e in points} == {"Along fjord transect", "Across fjord transect"}
+    assert {e.label for e in points} == {
+        "Along fjord transect",
+        "Across fjord transect",
+    }
 
 
 def test_summary_labels_must_be_one_per_pooled_comparison():

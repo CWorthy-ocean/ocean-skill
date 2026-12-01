@@ -1,4 +1,4 @@
-"""Tests for the property-property plot (:class:`ocean_skill.xy.XY` and :class:`TS`).
+"""Tests for the property-property plot (:class:`ocean_metrics.xy.XY` and :class:`TS`).
 
 Mirrors ``tests/test_field_series.py``'s stub pattern: ``comparison.prepare_source`` is
 swapped for a table keyed on ``(source, short variable name)`` that also records every
@@ -17,12 +17,12 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import align, comparison
-from ocean_skill.field import Field, FieldSet
-from ocean_skill.plot import registry
-from ocean_skill.vars import short_name
-from ocean_skill.xy import TS, XY, normalize_regions
+import ocean_metrics as om
+from ocean_metrics import align, comparison
+from ocean_metrics.field import Field, FieldSet
+from ocean_metrics.plot import registry
+from ocean_metrics.vars import short_name
+from ocean_metrics.xy import TS, XY, normalize_regions
 
 BOX = {"lon": {"min": 155.24, "max": 156.33}, "lat": {"min": 20.51, "max": 21.60}}
 PAIR = ["temperature", "salinity"]
@@ -153,7 +153,7 @@ def _put_woa(table):
 
 
 def _members(select=BOX, **extra):
-    members = {"ROMS": osk.field("roms", PAIR, select=select)}
+    members = {"ROMS": om.field("roms", PAIR, select=select)}
     members.update(extra)
     return members
 
@@ -256,8 +256,8 @@ def test_constructors_read_nothing(monkeypatch):
     monkeypatch.setattr(comparison, "prepare_source", boom)
     monkeypatch.setattr(comparison, "_variable_available", boom)
     members = {
-        "ROMS": osk.field("roms", PAIR),
-        "WOA": osk.field(["woa_t", "woa_s"], PAIR),
+        "ROMS": om.field("roms", PAIR),
+        "WOA": om.field(["woa_t", "woa_s"], PAIR),
     }
     regions = {"NWP": BOX}
     assert isinstance(XY(members, x="salinity", y="temperature"), XY)
@@ -286,7 +286,7 @@ def test_constructors_read_nothing(monkeypatch):
 )
 def test_constructor_validation(kwargs, error, match):
     base = {
-        "members": {"A": osk.field("src", PAIR)},
+        "members": {"A": om.field("src", PAIR)},
         "x": "salinity",
         "y": "temperature",
     }
@@ -295,7 +295,7 @@ def test_constructor_validation(kwargs, error, match):
 
 
 def test_members_may_be_a_field_a_fieldset_or_a_list_of_fields():
-    fs = osk.field("src", PAIR)
+    fs = om.field("src", PAIR)
     assert isinstance(fs, FieldSet)
     xy = XY(
         {"set": fs, "list": list(fs.fields), "one": fs.fields[0]},
@@ -322,7 +322,7 @@ def test_pairs_work_for_a_generic_pair(table):
     table.put("roms", "nitrate", _box_mean(5.0, "mmol m-3", "n"))
     table.put("roms", "phosphate", _box_mean(0.5, "mmol m-3", "p"))
     xy = XY(
-        {"ROMS": osk.field("roms", ["nitrate", "phosphate"], select=BOX)},
+        {"ROMS": om.field("roms", ["nitrate", "phosphate"], select=BOX)},
         x="phosphate",
         y="nitrate",
     )
@@ -346,7 +346,7 @@ def test_pairs_are_memoized(table):
 def test_a_member_missing_one_variable_is_refused_saying_what_it_has(table):
     table.put("roms", "temperature", _roms(10.0, *TEMP_UNITS))
     xy = XY(
-        {"ROMS": osk.field("roms", "temperature", select=BOX)},
+        {"ROMS": om.field("roms", "temperature", select=BOX)},
         x="salinity",
         y="temperature",
     )
@@ -358,7 +358,7 @@ def test_an_ambiguous_member_is_refused(table):
     _put_roms(table, "roms")
     _put_roms(table, "roms2")
     xy = XY(
-        {"ROMS": osk.field(["roms", "roms2"], PAIR, select=BOX)},
+        {"ROMS": om.field(["roms", "roms2"], PAIR, select=BOX)},
         x="salinity",
         y="temperature",
     )
@@ -368,7 +368,7 @@ def test_an_ambiguous_member_is_refused(table):
 
 def test_cross_product_members_drop_the_unavailable_fields_with_a_warning(table):
     _put_woa(table)
-    woa = osk.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
+    woa = om.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
     assert len(woa) == 4
     xy = XY({"WOA": woa}, x="salinity", y="temperature")
     with pytest.warns(UserWarning, match=r"skipping 2 field\(s\) whose source doesn't"):
@@ -386,7 +386,7 @@ def test_a_member_with_no_place_is_refused_before_anything_is_loaded(table):
 
 def test_a_point_select_counts_as_a_place(table):
     _put_woa(table)
-    woa = osk.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
+    woa = om.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
     with pytest.warns(UserWarning, match="skipping"):
         (item,) = XY({"WOA": woa}, x="salinity", y="temperature")._items()
     assert item["label"] == "WOA"
@@ -420,7 +420,7 @@ def test_a_pair_of_each_value_stays_together(table):
 
 def test_woa_profile_draws_as_a_line_sorted_by_depth(table):
     _put_woa(table)
-    woa = osk.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
+    woa = om.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
     with pytest.warns(UserWarning, match="skipping"):
         (item,) = TS({"WOA": woa})._items()
     assert item["mark"] == "line"
@@ -434,9 +434,7 @@ def test_woa_profile_draws_as_a_line_sorted_by_depth(table):
 def test_box_mean_profile_draws_as_a_line(table):
     table.put("glo", "temperature", _box_mean(10.0, *TEMP_UNITS))
     table.put("glo", "salinity", _box_mean(34.0, *SALT_UNITS))
-    glorys = osk.field(
-        "glo", PAIR, select=BOX, aggregate={"lon": "mean", "lat": "mean"}
-    )
+    glorys = om.field("glo", PAIR, select=BOX, aggregate={"lon": "mean", "lat": "mean"})
     (item,) = TS({"GLORYS": glorys})._items()
     assert item["mark"] == "line"
     assert list(item["depth"]) == [0.0, 20.0, 100.0, 300.0]
@@ -505,8 +503,8 @@ def test_no_finite_pair_drops_the_member_with_a_warning(table):
     _put_roms(table)
     _put_woa(table)
     table.put("roms", "salinity", _roms(34.0, *SALT_UNITS) * np.nan)
-    woa = osk.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
-    ts = TS({"ROMS": osk.field("roms", PAIR, select=BOX), "WOA": woa})
+    woa = om.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
+    ts = TS({"ROMS": om.field("roms", PAIR, select=BOX), "WOA": woa})
     with pytest.warns(UserWarning) as record:
         items = ts._items()
     assert [i["label"] for i in items] == ["WOA"]
@@ -519,8 +517,8 @@ def test_no_finite_pair_drops_the_member_with_a_warning(table):
 def test_item_names_units_standard_names_and_roles(table):
     _put_roms(table)
     _put_woa(table)
-    woa = osk.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
-    ts = TS({"ROMS": osk.field("roms", PAIR, select=BOX), "WOA": woa})
+    woa = om.field(["woa_t", "woa_s"], PAIR, select={"lon": 155.79, "lat": 21.05})
+    ts = TS({"ROMS": om.field("roms", PAIR, select=BOX), "WOA": woa})
     with pytest.warns(UserWarning, match="skipping"):
         roms, woa_item = ts._items()
     assert (roms["x_name"], roms["y_name"]) == ("salinity", "temperature")
@@ -546,7 +544,7 @@ def test_standard_name_falls_back_to_the_request_when_the_data_has_none(table):
     da.attrs.pop("standard_name")
     table.put("glo", "temperature", da)
     table.put("glo", "salinity", _box_mean(34.0, *SALT_UNITS))
-    (item,) = TS({"G": osk.field("glo", PAIR, select=BOX)})._items()
+    (item,) = TS({"G": om.field("glo", PAIR, select=BOX)})._items()
     assert item["y_standard_name"] == "sea_water_potential_temperature"
 
 
@@ -576,7 +574,7 @@ SG = {"lon": {"min": 184.59, "max": 185.73}, "lat": {"min": 47.76, "max": 48.59}
 
 def test_regions_replace_each_members_horizontal_select(table):
     _put_roms(table)
-    members = {"ROMS": osk.field("roms", PAIR, select={"time": "2012-01", "depth": 50})}
+    members = {"ROMS": om.field("roms", PAIR, select={"time": "2012-01", "depth": 50})}
     ts = TS(members, regions={"NWP": BOX, "SG": SG})
     items = ts._items()
     assert [(i["region"], i["label"]) for i in items] == [
@@ -593,9 +591,9 @@ def test_regions_replace_each_members_horizontal_select(table):
 def test_regions_order_panels_before_members(table):
     _put_roms(table)
     _put_woa(table)
-    woa = osk.field(["woa_t", "woa_s"], PAIR)
+    woa = om.field(["woa_t", "woa_s"], PAIR)
     ts = TS(
-        {"ROMS": osk.field("roms", PAIR), "WOA": woa},
+        {"ROMS": om.field("roms", PAIR), "WOA": woa},
         regions={"A": BOX, "B": SG},
         at_center=["WOA"],
     )
@@ -611,7 +609,7 @@ def test_regions_order_panels_before_members(table):
 
 def test_region_panel_carries_its_centre_wrapped_and_a_note(table):
     _put_roms(table)
-    ts = TS({"ROMS": osk.field("roms", PAIR)}, regions={"SG": SG})
+    ts = TS({"ROMS": om.field("roms", PAIR)}, regions={"SG": SG})
     (item,) = ts._items()
     assert item["lon"] == pytest.approx(185.16 - 360)
     assert item["lat"] == pytest.approx(48.175)
@@ -621,7 +619,7 @@ def test_region_panel_carries_its_centre_wrapped_and_a_note(table):
 def test_a_point_region_is_noted_as_a_place(table):
     _put_woa(table)
     ts = TS(
-        {"WOA": osk.field(["woa_t", "woa_s"], PAIR)},
+        {"WOA": om.field(["woa_t", "woa_s"], PAIR)},
         regions={"P": {"lon": 155.79, "lat": 21.05}},
     )
     with pytest.warns(UserWarning, match="skipping"):
@@ -640,7 +638,7 @@ def test_regions_warn_once_when_a_member_had_its_own_location(table):
 
 def test_regions_without_a_prior_location_do_not_warn(table):
     _put_roms(table)
-    ts = TS({"ROMS": osk.field("roms", PAIR)}, regions={"A": BOX})
+    ts = TS({"ROMS": om.field("roms", PAIR)}, regions={"A": BOX})
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         ts._items()
@@ -653,8 +651,8 @@ def test_at_center_samples_a_point_and_drops_the_horizontal_mean(table):
     agg = {"time": "mean", "lon": "mean", "lat": "mean"}
     ts = TS(
         {
-            "WOA": osk.field(["woa_t", "woa_s"], PAIR, aggregate=agg),
-            "GLORYS": osk.field("glo", PAIR, aggregate=agg),
+            "WOA": om.field(["woa_t", "woa_s"], PAIR, aggregate=agg),
+            "GLORYS": om.field("glo", PAIR, aggregate=agg),
         },
         regions={"NWP": BOX},
         at_center=["WOA"],
@@ -674,7 +672,7 @@ def test_at_center_samples_a_point_and_drops_the_horizontal_mean(table):
 def test_at_center_keeps_the_0_360_centre_contiguous(table):
     _put_woa(table)
     ts = TS(
-        {"WOA": osk.field(["woa_t", "woa_s"], PAIR)},
+        {"WOA": om.field(["woa_t", "woa_s"], PAIR)},
         regions={"SG": SG},
         at_center=["WOA"],
     )
@@ -694,8 +692,8 @@ def test_an_empty_box_drops_the_member_with_the_at_center_hint(table):
     table.put("woa_s", "salinity", too_coarse)
     ts = TS(
         {
-            "ROMS": osk.field("roms", PAIR),
-            "WOA": osk.field(["woa_t", "woa_s"], PAIR),
+            "ROMS": om.field("roms", PAIR),
+            "WOA": om.field(["woa_t", "woa_s"], PAIR),
         },
         regions={"NWP": BOX},
     )
@@ -726,8 +724,8 @@ def test_a_missing_variable_at_read_time_is_dropped_like_any_other(table):
     table.put("other", "salinity", None)  # probes available, reads as missing
     ts = TS(
         {
-            "ROMS": osk.field("roms", PAIR, select=BOX),
-            "Other": osk.field("other", PAIR, select=BOX),
+            "ROMS": om.field("roms", PAIR, select=BOX),
+            "Other": om.field("other", PAIR, select=BOX),
         }
     )
     with pytest.warns(UserWarning, match="skipping member 'Other'"):
@@ -740,7 +738,7 @@ def test_a_missing_variable_at_read_time_is_dropped_like_any_other(table):
 
 def test_data_is_keyed_by_region_and_member(table):
     _put_roms(table)
-    xy = TS({"ROMS": osk.field("roms", PAIR)}, regions={"A": BOX, "B": SG})
+    xy = TS({"ROMS": om.field("roms", PAIR)}, regions={"A": BOX, "B": SG})
     data = xy.data
     assert list(data) == ["A", "B"]
     assert set(data["A"]["ROMS"]) == {"x", "y"}
@@ -807,7 +805,7 @@ def test_plot_pins_the_color_by_scale_to_the_depths_given(table):
 def test_save_writes_under_the_figures_dir_and_returns_the_path(
     table, captured, monkeypatch, tmp_path
 ):
-    from ocean_skill import outputs
+    from ocean_metrics import outputs
 
     _put_roms(table)
     seen = {}
@@ -833,7 +831,7 @@ def test_map_locations_maps_every_region_and_member(table, monkeypatch):
         return "map"
 
     monkeypatch.setattr(FieldSet, "map_locations", fake)
-    ts = TS({"ROMS": osk.field("roms", PAIR)}, regions={"A": BOX, "B": SG})
+    ts = TS({"ROMS": om.field("roms", PAIR)}, regions={"A": BOX, "B": SG})
     assert ts.map_locations() == "map"
     assert len(got["fields"]) == 4
     assert [f.select for f in got["fields"][::2]] == [BOX, SG]
@@ -862,8 +860,8 @@ def test_the_items_draw_with_the_static_renderer(table):
     _put_woa(table)
     ts = TS(
         {
-            "ROMS": osk.field("roms", PAIR),
-            "WOA": osk.field(["woa_t", "woa_s"], PAIR),
+            "ROMS": om.field("roms", PAIR),
+            "WOA": om.field(["woa_t", "woa_s"], PAIR),
         },
         regions={"A": BOX, "B": SG},
         at_center=["WOA"],

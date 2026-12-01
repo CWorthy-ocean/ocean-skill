@@ -3,7 +3,7 @@
 ``color_by="variable"`` (the default of the summary diagrams and the series family)
 used to hand out colours by position in the figure's own legend, so nitrate was green
 on one page and chlorophyll green on the next. The colour now comes from which
-variable it is (:func:`ocean_skill.plot.style.variable_colors`): a fixed palette for
+variable it is (:func:`ocean_metrics.plot.style.variable_colors`): a fixed palette for
 the variables the package knows, a deterministic hash for the rest.
 """
 
@@ -13,8 +13,8 @@ import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot import style
-from ocean_skill.plot.summary import _resolve_colors, target
+from ocean_metrics.plot import style
+from ocean_metrics.plot.summary import _resolve_colors, target
 from tests.test_summary_style import _FakeComparison
 
 NAMES = [
@@ -103,7 +103,7 @@ def _static_colors(variables):
 def _interactive_colors(variables):
     import holoviews as hv
 
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     items = [
         {"label": c.label, "metrics": c.metrics()} for c in _comparisons(variables)
@@ -138,7 +138,7 @@ def test_target_colours_a_variable_the_same_on_every_page_in_both_renderers():
 
 
 def test_series_lines_take_the_same_colours():
-    from ocean_skill.plot.series import line_specs
+    from ocean_metrics.plot.series import line_specs
     from tests.test_series_renderers import SALINITY, TEMPERATURE, _item
 
     def colours(items):

@@ -22,10 +22,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import comparison
-from ocean_skill.comparison import (
+from ocean_metrics import comparison
+from ocean_metrics.comparison import (
     _is_profile_reference,
-    _profile_depth_plan,
     _profile_reference_depths,
 )
 
@@ -56,15 +55,15 @@ def stubbed_profile_fan():
         "his": {"variables": [TEMPERATURE]},
     }
     lanes = {"ctd_profile": ref}
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: SimpleNamespace(metadata=declared[n]),
         ),
-        mock.patch.object(osk, "read", lambda name, **kw: lanes[name]),
-        mock.patch("ocean_skill.sources.read", lambda name, **kw: lanes[name]),
+        mock.patch.object(om, "read", lambda name, **kw: lanes[name]),
+        mock.patch("ocean_metrics.sources.read", lambda name, **kw: lanes[name]),
         mock.patch.object(
             comparison.Comparison,
             "align",
@@ -80,9 +79,7 @@ def stubbed_profile_fan():
 
 
 def test_no_depths_uses_the_reference_profiles_own_levels(stubbed_profile_fan):
-    comparison.compare(
-        reference="ctd_profile", test="his", variables=[TEMPERATURE]
-    )
+    comparison.compare(reference="ctd_profile", test="his", variables=[TEMPERATURE])
     assert len(stubbed_profile_fan) == 1
     ref, over, select, _ = stubbed_profile_fan[0]
     assert over == "Z"
@@ -92,15 +89,14 @@ def test_no_depths_uses_the_reference_profiles_own_levels(stubbed_profile_fan):
 
 def test_it_is_one_comparison_not_a_per_depth_fan(stubbed_profile_fan):
     """The reference has five levels; a naive fan would make five comparisons."""
-    comparison.compare(
-        reference="ctd_profile", test="his", variables=[TEMPERATURE]
-    )
+    comparison.compare(reference="ctd_profile", test="his", variables=[TEMPERATURE])
     assert len(stubbed_profile_fan) == 1
 
 
 def test_explicit_depths_become_the_one_profile_axis_not_a_fan(stubbed_profile_fan):
     """depths=[...] against a profile is the profile's y-axis, one comparison --
-    not compare()'s ordinary one-map-per-depth fan (which collapses the axis)."""
+    not compare()'s ordinary one-map-per-depth fan (which collapses the axis).
+    """
     comparison.compare(
         reference="ctd_profile",
         test="his",
@@ -114,7 +110,8 @@ def test_explicit_depths_become_the_one_profile_axis_not_a_fan(stubbed_profile_f
 
 def test_explicit_select_depth_list_is_left_untouched(stubbed_profile_fan):
     """An explicit select={"depth": [...]} already yields one whole-list comparison
-    (the pre-existing working path) and must not be replaced by the reference's."""
+    (the pre-existing working path) and must not be replaced by the reference's.
+    """
     comparison.compare(
         reference="ctd_profile",
         test="his",
@@ -128,9 +125,7 @@ def test_explicit_select_depth_list_is_left_untouched(stubbed_profile_fan):
 
 def test_a_gridded_reference_still_gets_the_surface_default(stubbed_profile_fan):
     """The profile branch must not touch an ordinary gridded map comparison."""
-    comparison.compare(
-        reference="gridded_ref", test="his", variables=[TEMPERATURE]
-    )
+    comparison.compare(reference="gridded_ref", test="his", variables=[TEMPERATURE])
     assert len(stubbed_profile_fan) == 1
     _, over, select, _ = stubbed_profile_fan[0]
     assert over is None
@@ -142,13 +137,14 @@ def test_a_gridded_reference_still_gets_the_surface_default(stubbed_profile_fan)
 
 def test_reference_depths_are_read_deduped_and_sorted():
     """A profile logged with duplicate depths (the '60 duplicate depths' case) still
-    yields each level once, ascending."""
+    yields each level once, ascending.
+    """
     src = _profile_source(depths=[50.0, 5.0, 25.0, 25.0, 5.0])
     meta = {"axes": {"Z": "DEPTH"}}
     with (
-        mock.patch("ocean_skill.sources.read", lambda name, **kw: src),
+        mock.patch("ocean_metrics.sources.read", lambda name, **kw: src),
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
+            "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
         ),
     ):
         assert _profile_reference_depths("ctd", {}) == [5.0, 25.0, 50.0]
@@ -164,9 +160,9 @@ def test_reference_depths_are_memoized_per_source():
 
     cache: dict = {}
     with (
-        mock.patch("ocean_skill.sources.read", counting_read),
+        mock.patch("ocean_metrics.sources.read", counting_read),
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: SimpleNamespace(metadata={"axes": {"Z": "DEPTH"}}),
         ),
     ):
@@ -198,9 +194,9 @@ def test_reference_depths_read_from_a_dataframe_profile():
         "axes": {"Z": "depth (m)", "T": "time", "X": "longitude", "Y": "latitude"},
     }
     with (
-        mock.patch("ocean_skill.sources.read", lambda name, **kw: df),
+        mock.patch("ocean_metrics.sources.read", lambda name, **kw: df),
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
+            "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
         ),
         warnings.catch_warnings(),
     ):
@@ -229,9 +225,9 @@ def test_reference_depths_come_from_the_depth_coordinate_beside_a_bare_index():
     )
     meta = {"featureType": "timeSeriesProfile", "axes": {"Z": "depth", "T": "TIME"}}
     with (
-        mock.patch("ocean_skill.sources.read", lambda name, **kw: src),
+        mock.patch("ocean_metrics.sources.read", lambda name, **kw: src),
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
+            "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
         ),
     ):
         assert _profile_reference_depths("adcp", {}) == sorted(bins.tolist())
@@ -240,9 +236,9 @@ def test_reference_depths_come_from_the_depth_coordinate_beside_a_bare_index():
 def test_reference_with_no_vertical_axis_is_a_clear_error():
     flat = xr.Dataset({"TEMP": (("x",), [1.0, 2.0])}, coords={"x": [0, 1]})
     with (
-        mock.patch("ocean_skill.sources.read", lambda name, **kw: flat),
+        mock.patch("ocean_metrics.sources.read", lambda name, **kw: flat),
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: SimpleNamespace(metadata={})
+            "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata={})
         ),
     ):
         with pytest.raises(ValueError, match="no vertical axis"):
@@ -260,7 +256,7 @@ def test_only_profile_featuretype_opts_in():
         "grid": {},
     }
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata=metas[n]),
     ):
         assert _is_profile_reference("p", None)
@@ -271,7 +267,7 @@ def test_only_profile_featuretype_opts_in():
 
 def test_a_non_vertical_explicit_over_opts_out():
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata={"featureType": "profile"}),
     ):
         # the caller named time as the scored axis themselves -- not our business
@@ -284,7 +280,7 @@ def test_a_non_vertical_explicit_over_opts_out():
 
 def test_direct_comparison_over_Z_without_depths_is_a_clear_error():
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata={"variables": [TEMPERATURE]}),
     ):
         c = comparison.Comparison(

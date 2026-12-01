@@ -19,10 +19,10 @@ from matplotlib.collections import PathCollection
 from matplotlib.colors import same_color, to_hex
 from matplotlib.contour import ContourSet
 
-from ocean_skill.plot import style as _style
-from ocean_skill.plot import xy as _xy
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot import style as _style
+from ocean_metrics.plot import xy as _xy
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 REGIONS = [
     "North West Pacific",
@@ -272,7 +272,12 @@ def test_density_lines_are_light_grey_unlabelled_and_beneath_everything():
     (lines,) = _elements(panel, "Contours")
     assert same_color(lines.opts.get("style").kwargs["color"], "0.6")
     assert lines.opts.get("plot").kwargs["show_legend"] is False
-    assert lines.opts.get("plot").kwargs["color_index"] is None
+    # holoviews 1.23 dropped the option; before that it had to be None to keep one colour
+    from ocean_metrics.plot.holoviews_renderer import _contours_single_color
+
+    plot_kwargs = lines.opts.get("plot").kwargs
+    for key, value in _contours_single_color().items():
+        assert key in plot_kwargs and plot_kwargs[key] == value
     assert type(next(iter(panel.values()))).__name__ == "Contours"
     (figure,) = _figures(_interactive(_ts_items(), density=True)).values()
     # no legend row for them: the key lists the three members and only those
@@ -628,7 +633,7 @@ def test_each_panel_key_sits_in_the_corner_compose_chose():
     items = _ts_items(REGIONS[:3])
     layout = _xy.compose(items)
     out = _interactive(items)
-    from ocean_skill.plot.holoviews_renderer import _BOKEH_LEGEND_POSITION
+    from ocean_metrics.plot.holoviews_renderer import _BOKEH_LEGEND_POSITION
 
     assert [p.opts.get("plot").kwargs["legend_position"] for p in out.values()] == [
         _BOKEH_LEGEND_POSITION[p.legend_corner] for p in layout.panels
@@ -798,7 +803,7 @@ def _title_pt(figure) -> float:
 
 
 def test_panel_width_shrinks_as_columns_are_added_but_never_below_a_map_panel():
-    from ocean_skill.plot.holoviews_renderer import PANEL_WIDTH_PX
+    from ocean_metrics.plot.holoviews_renderer import PANEL_WIDTH_PX
 
     items = _ts_items(REGIONS)
     one, two, three, six = (
@@ -872,7 +877,7 @@ def test_every_contract_option_is_accepted():
     """Accept every option the static renderer does, so ``renderer="both"`` works."""
     import inspect
 
-    from ocean_skill.plot.matplotlib_renderer import xy
+    from ocean_metrics.plot.matplotlib_renderer import xy
 
     values = {
         "title": "t",

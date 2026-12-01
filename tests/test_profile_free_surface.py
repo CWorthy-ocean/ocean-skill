@@ -6,13 +6,13 @@ levels are genuinely above 0. Reading it as ``abs()`` mirrored those levels back
 under the ones beneath them: the profile's top drew as a hook, its true surface
 plotted ~1 m *deeper* than the level below it. Both vertical-profile families that
 read a native column -- ``profile`` (either renderer) and ``time_depth`` -- must
-negate it instead, the same as :func:`ocean_skill.plot.section.prepare_section`.
+negate it instead, the same as :func:`ocean_metrics.plot.section.prepare_section`.
 
 The same holds wherever else a native level's height is read back as a depth: the
 ``actual_depth`` label a fanned series line (:meth:`Field._series_items`) or the
-surface default (:func:`ocean_skill.field._top_level`) records, and the level a
+surface default (:func:`ocean_metrics.field._top_level`) records, and the level a
 follow-up series is pinned to from an extremum
-(:meth:`ocean_skill.extrema.Extremum.series`).
+(:meth:`ocean_metrics.extrema.Extremum.series`).
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.comparison import _prepare
+from ocean_metrics.comparison import _prepare
 
 ALKALINITY = "sea_water_alkalinity_expressed_as_mole_equivalent"
 ZETA = 1.3  # metres above mean sea level: a high tide over a 14 m shelf
@@ -44,14 +44,14 @@ def _raised_dataset(ncols=1, zetas=None):
     ``ncols`` columns along ``xi_rho`` (each a different bottom depth, ``_H``), and
     a free surface of ``ZETA`` (``+1.3 m``) at every one -- or, given ``zetas``, one
     per time step, adding a leading ``time`` axis. Built through the real
-    :func:`ocean_skill.roms.add_depth_coord`, so ``z_rho`` is exactly what a model
+    :func:`ocean_metrics.roms.add_depth_coord`, so ``z_rho`` is exactly what a model
     hands the plot: the top levels above 0 wherever ``zeta`` lifts them there.
 
     The tracer rises toward the surface, falls off toward the later columns, and
     grows with ``zeta``, so its maximum sits at the top level of the first column
     at the highest tide.
     """
-    from ocean_skill import roms
+    from ocean_metrics import roms
 
     n = _NLEVELS
     sigma_r = (np.arange(1, n + 1) - n - 0.5) / n
@@ -93,8 +93,8 @@ def _raised_dataset(ncols=1, zetas=None):
 def _raised_column(time=None) -> xr.DataArray:
     """One shallow ROMS column, prepared at its point, with ``zeta = +1.3 m``.
 
-    Built through the real :func:`ocean_skill.roms.add_depth_coord` and
-    :func:`ocean_skill.comparison._prepare`, so its ``z_rho`` is exactly what a
+    Built through the real :func:`ocean_metrics.roms.add_depth_coord` and
+    :func:`ocean_metrics.comparison._prepare`, so its ``z_rho`` is exactly what a
     bare ``select={"lon": ..., "lat": ..., "time": ...}`` hands the plot -- top
     two levels above 0, the rest below. Values increase monotonically toward the
     surface, so a correctly drawn line never doubles back.
@@ -109,8 +109,8 @@ def _raised_column(time=None) -> xr.DataArray:
 @pytest.fixture
 def raised_field(monkeypatch):
     """Build a bare-vertical ``Field`` at one point and one time over the column."""
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     da = _raised_column(time="2010-10-31T23:45")
     assert (da["z_rho"] > 0).sum() >= 2  # the case under test: levels above MSL
@@ -152,7 +152,7 @@ def test_holoviews_profile_keeps_above_msl_levels_above_the_line_below(raised_fi
 
 
 def test_time_depth_negates_z_rho_rather_than_mirroring_it():
-    from ocean_skill.plot.time_depth import prepare_time_depth
+    from ocean_metrics.plot.time_depth import prepare_time_depth
 
     column = _raised_column()
     da = xr.concat(
@@ -165,7 +165,7 @@ def test_time_depth_negates_z_rho_rather_than_mirroring_it():
 
 def test_depth_and_to_depth_z_coordinates_still_read_positive_down():
     """Only heights are negated: an obs ``depth`` and ``to_depth``'s ``z`` are not."""
-    from ocean_skill.plot.profile import positive_down
+    from ocean_metrics.plot.profile import positive_down
 
     depths = np.array([0.0, 5.0, 50.0])
     obs = xr.DataArray(depths, dims="depth", name="depth")
@@ -175,7 +175,7 @@ def test_depth_and_to_depth_z_coordinates_still_read_positive_down():
 
 
 def test_a_cf_positive_up_coordinate_is_read_as_a_height():
-    from ocean_skill.plot.profile import positive_down
+    from ocean_metrics.plot.profile import positive_down
 
     height = xr.DataArray(
         np.array([0.5, -5.0]), dims="lev", name="lev", attrs={"positive": "up"}
@@ -189,7 +189,7 @@ def test_a_cf_positive_up_coordinate_is_read_as_a_height():
 @pytest.fixture
 def stub_source(monkeypatch):
     """Return a setter that swaps ``comparison.prepare_source`` for one field."""
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def use(da):
         monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (da, None))
@@ -198,7 +198,7 @@ def stub_source(monkeypatch):
 
 
 def _make(**kwargs):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     return make_field("stub", ALKALINITY, **kwargs)
 
@@ -233,7 +233,7 @@ def test_top_level_of_a_column_is_the_highest_not_the_nearest_zero():
     Once the surface is raised the top level (+0.94 m) and the one nearest 0
     (+0.21 m) are different levels.
     """
-    from ocean_skill.field import _top_level
+    from ocean_metrics.field import _top_level
 
     column = _raised_column()
     z_rho = column["z_rho"].values
@@ -249,7 +249,7 @@ def test_top_level_of_a_column_is_the_highest_not_the_nearest_zero():
 
 def test_top_level_of_a_grid_records_the_mean_height_negated():
     """A 2-D-plus ``z_rho`` picks its index by argmax, and labels it the same way."""
-    from ocean_skill.field import _top_level
+    from ocean_metrics.field import _top_level
 
     ds, meta = _raised_dataset(ncols=2)
     grid, _ = _prepare(ds, meta, "alk", {})
@@ -337,7 +337,7 @@ def test_a_positionally_narrowed_parent_axis_maps_back_to_the_source_level(stub_
     ],
 )
 def test_source_index_maps_a_cut_position_back(narrowed, k, expected):
-    from ocean_skill.extrema import _source_index
+    from ocean_metrics.extrema import _source_index
 
     assert _source_index(narrowed, k, source="stub") == expected
 
@@ -351,7 +351,7 @@ def test_source_index_maps_a_cut_position_back(narrowed, k, expected):
     ],
 )
 def test_source_index_refuses_what_it_cannot_map_back(narrowed):
-    from ocean_skill.extrema import _source_index
+    from ocean_metrics.extrema import _source_index
 
     with pytest.raises(ValueError, match="cannot be mapped back"):
         _source_index(narrowed, 1, source="stub")

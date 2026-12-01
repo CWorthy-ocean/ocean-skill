@@ -18,8 +18,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
-from ocean_skill.comparison import _depth_label, _prepare, is_depth_band
+from ocean_metrics import roms
+from ocean_metrics.comparison import _depth_label, _prepare, is_depth_band
 
 N = 20
 HC = 250.0
@@ -103,8 +103,12 @@ def test_the_band_is_finite_everywhere_including_deep_water(roms_column):
 
     interpolated = roms.to_depth(ds, meta, [0.0, 2.0, 5.0])["chl"]
     deep = interpolated.isel(eta_rho=1, xi_rho=1)
-    assert np.isfinite(deep.values).all(), "the half-cell above the top centre is filled"
-    assert interpolated.attrs["depth_edge_top"] > 0, "and the fill is counted, not silent"
+    assert np.isfinite(deep.values).all(), (
+        "the half-cell above the top centre is filled"
+    )
+    assert interpolated.attrs["depth_edge_top"] > 0, (
+        "and the fill is counted, not silent"
+    )
 
 
 def test_units_and_provenance_survive(roms_column):

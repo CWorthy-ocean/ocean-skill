@@ -12,7 +12,7 @@ from unittest import mock
 
 import pytest
 
-from ocean_skill import comparison
+from ocean_metrics import comparison
 
 TEMP = "sea_water_potential_temperature"
 SALT = "sea_water_practical_salinity"
@@ -29,7 +29,7 @@ def _formed_variables(**kwargs):
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
         ),
         mock.patch.object(
             comparison.Comparison,

@@ -4,8 +4,8 @@ A reference that is twelve calendar months with no dated time axis (WOA23's mont
 stack, a roms-tools climatology file, Holte and Talley) has no instant to pair
 a dated test step with. Against a dated test lane ``compare()`` lays it out along the
 test's own steps, each taking its calendar month
-(:func:`ocean_skill.align.follow_months`, driven by
-:meth:`ocean_skill.comparison.Comparison._follow_steps`), so that
+(:func:`ocean_metrics.align.follow_months`, driven by
+:meth:`ocean_metrics.comparison.Comparison._follow_steps`), so that
 
 * each ``times=`` bin's reference is that bin's month(s) -- a bin spanning several is
   mean of those months *weighted by how many test steps fall in each*;
@@ -31,10 +31,10 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import align as A
-from ocean_skill import catalog
-from ocean_skill.comparison import compare
+import ocean_metrics as om
+from ocean_metrics import align as A
+from ocean_metrics import catalog
+from ocean_metrics.comparison import compare
 
 VAR = "sea_water_potential_temperature"
 LON = np.array([200.0, 200.5, 201.0])
@@ -120,12 +120,12 @@ DELTA = 0.1 * np.arange(24)
 
 @pytest.fixture
 def install(monkeypatch):
-    """Stub ``osk.read``/``catalog.resolve`` for named in-memory sources."""
+    """Stub ``om.read``/``catalog.resolve`` for named in-memory sources."""
 
     def _install(sources):
-        monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
+        monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
         monkeypatch.setattr(
-            "ocean_skill.sources.read", lambda name, **kw: sources[name][0]
+            "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
         )
         monkeypatch.setattr(
             catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
@@ -409,7 +409,7 @@ def _one_comparison(install):
 def test_a_read_failure_stops_the_following_with_one_warning(
     install, monkeypatch, error
 ):
-    from ocean_skill import comparison as _comparison
+    from ocean_metrics import comparison as _comparison
 
     comp = _one_comparison(install)
 
@@ -425,10 +425,8 @@ def test_a_read_failure_stops_the_following_with_one_warning(
     assert len([x for x in w if "monthly climatology" in str(x.message)]) == 1
 
 
-def test_a_programming_error_in_the_follow_check_is_not_swallowed(
-    install, monkeypatch
-):
-    from ocean_skill import comparison as _comparison
+def test_a_programming_error_in_the_follow_check_is_not_swallowed(install, monkeypatch):
+    from ocean_metrics import comparison as _comparison
 
     comp = _one_comparison(install)
 

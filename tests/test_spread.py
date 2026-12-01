@@ -19,9 +19,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
-from ocean_skill import roms
-from ocean_skill.operators import SPREAD_COORD
+from ocean_metrics import align as A
+from ocean_metrics import roms
+from ocean_metrics.operators import SPREAD_COORD
 
 LON = np.array([-95.0, -94.0])
 LAT = np.array([25.0, 26.0])
@@ -172,8 +172,13 @@ def test_spread_is_interpolated_onto_reference_levels():
     reference = _station_reference(depth, spread=[0.5, 0.6, 0.7])
 
     out = A.align(
-        test, reference, over="Z", method="nearest", test_name="test",
-        reference_name="reference", depth_method="interp",
+        test,
+        reference,
+        over="Z",
+        method="nearest",
+        test_name="test",
+        reference_name="reference",
+        depth_method="interp",
     )
 
     assert "test_spread" in out.data_vars
@@ -181,7 +186,9 @@ def test_spread_is_interpolated_onto_reference_levels():
     assert list(out["reference_spread"].values) == [0.5, 0.6, 0.7]
     # linear interpolation of [1.0, 1.1, 1.2, 1.3, 1.4] (at |z|=0,10,25,50,100)
     # onto depths [5, 20, 60]
-    expected = np.interp([5.0, 20.0, 60.0], [0.0, 10.0, 25.0, 50.0, 100.0], [1.0, 1.1, 1.2, 1.3, 1.4])
+    expected = np.interp(
+        [5.0, 20.0, 60.0], [0.0, 10.0, 25.0, 50.0, 100.0], [1.0, 1.1, 1.2, 1.3, 1.4]
+    )
     assert np.allclose(out["test_spread"].values, expected)
     assert SPREAD_COORD not in out.coords
 
@@ -189,12 +196,18 @@ def test_spread_is_interpolated_onto_reference_levels():
 def test_spread_is_snapped_onto_reference_levels():
     """The nearest (default) counterpart just above: no blending, real test values."""
     z = -np.array([0.0, 10.0, 25.0, 50.0, 100.0])
-    depth = np.array([3.0, 22.0, 60.0])  # closest to 0, 25, 50 m respectively -- no ties
+    depth = np.array(
+        [3.0, 22.0, 60.0]
+    )  # closest to 0, 25, 50 m respectively -- no ties
     test = _gridded_test(z, spread=[1.0, 1.1, 1.2, 1.3, 1.4])
     reference = _station_reference(depth, spread=[0.5, 0.6, 0.7])
 
     out = A.align(
-        test, reference, over="Z", method="nearest", test_name="test",
+        test,
+        reference,
+        over="Z",
+        method="nearest",
+        test_name="test",
         reference_name="reference",
     )
 
@@ -210,8 +223,12 @@ def test_no_spread_means_no_spread_variables():
     z = -np.array([0.0, 10.0, 25.0, 50.0, 100.0])
     depth = np.array([5.0, 20.0, 60.0])
     out = A.align(
-        _gridded_test(z), _station_reference(depth), over="Z", method="nearest",
-        test_name="test", reference_name="reference",
+        _gridded_test(z),
+        _station_reference(depth),
+        over="Z",
+        method="nearest",
+        test_name="test",
+        reference_name="reference",
     )
     assert "test_spread" not in out.data_vars
     assert "reference_spread" not in out.data_vars
@@ -223,7 +240,11 @@ def test_only_the_reference_carrying_a_spread_still_works():
     test = _gridded_test(z)
     reference = _station_reference(depth, spread=[0.5, 0.6, 0.7])
     out = A.align(
-        test, reference, over="Z", method="nearest", test_name="test",
+        test,
+        reference,
+        over="Z",
+        method="nearest",
+        test_name="test",
         reference_name="reference",
     )
     assert "reference_spread" in out.data_vars
@@ -256,7 +277,7 @@ def test_drop_spread_before_regrid_drops_it_with_a_warning():
 # aggregate has already attached a spread coordinate. Both rebuild their result
 # with a fixed coordinate whitelist, which used to drop that coordinate silently
 # -- a mean+spread envelope showed for the observational reference (never touching
-# either transform) but not for the model. See ocean_skill.roms._transform_spread.
+# either transform) but not for the model. See ocean_metrics.roms._transform_spread.
 
 
 def test_to_depth_carries_spread_onto_the_new_vertical_axis(roms_column):

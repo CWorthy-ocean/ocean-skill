@@ -2,12 +2,12 @@
 
 A suite is data, and nothing else exercises the real files: the other workflow tests
 build their suites inline. This parametrizes over the four shipped suites under
-``ocean_skill/suites/templates/`` (found from this file's own location, so it works
+``ocean_metrics/suites/templates/`` (found from this file's own location, so it works
 from any working directory) and, for each, does exactly what
-:func:`ocean_skill.suites.run.run_suite` does before it touches any data --
+:func:`ocean_metrics.suites.run.run_suite` does before it touches any data --
 ``yaml.safe_load`` then ``SuiteConfig.model_validate`` (schema errors, e.g. a
 ``section:`` carrying a ``plot:``, surface here) -- followed by
-:func:`ocean_skill.suites.pages.expand` (unresolvable placeholders, a ``then:``
+:func:`ocean_metrics.suites.pages.expand` (unresolvable placeholders, a ``then:``
 chain out of order, a depth on a surface-only variable, ...).
 
 No refresh, no catalog registration, no cache, no network. ``expand`` reads only one
@@ -27,11 +27,11 @@ import pandas as pd
 import pytest
 import yaml
 
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import pages as P
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import pages as P
 
 ROOT = Path(__file__).resolve().parents[1]
-TEMPLATES_DIR = ROOT / "ocean_skill/suites/templates"
+TEMPLATES_DIR = ROOT / "ocean_metrics/suites/templates"
 SUITE_FILES = sorted(TEMPLATES_DIR.glob("*.yaml"))
 
 #: Four month-end restart snapshots, standing in for any suite's test source.
@@ -49,7 +49,7 @@ RUN_WINDOW = {"min": "2010-07-31T23:45:00", "max": "2010-10-31T23:45:00"}
 @pytest.fixture(autouse=True)
 def _restart_index(monkeypatch):
     monkeypatch.setattr(
-        "ocean_skill.extrema._native_time_index", lambda source: RESTART_INDEX
+        "ocean_metrics.extrema._native_time_index", lambda source: RESTART_INDEX
     )
 
 

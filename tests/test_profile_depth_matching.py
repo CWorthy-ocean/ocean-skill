@@ -4,7 +4,7 @@ or interpolated -- at a depth the observed variable never actually measured.
 Mirrors ``tests/test_tsp_end_to_end.py``'s pinned-cast case (a ragged
 ``timeSeriesProfile`` station's own union of levels, pruned to what one visit
 actually sampled) for the plain ``profile`` featureType, which shares the same
-``_prepare`` guard (see ``ocean_skill/comparison.py``'s
+``_prepare`` guard (see ``ocean_metrics/comparison.py``'s
 ``PROFILE_FEATURE_TYPES``-gated ``dropna`` block). Before that guard covered
 ``profile`` too, a cast's own declared depth axis could carry a level where the
 variable itself was never measured (NaN), and the model would still be
@@ -68,19 +68,21 @@ def _gridded_test_lane() -> xr.Dataset:
 
 @pytest.fixture
 def profile_and_model(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog, comparison, sources
+    import ocean_metrics as om
+    from ocean_metrics import catalog, comparison, sources
 
     lanes = {"ctd_cast": _profile_dataset(), "run_new": _gridded_test_lane()}
     metas = {
         "ctd_cast": _profile_meta(),
-        "run_new": {"standard_names": {"sea_water_temperature": "sea_water_temperature"}},
+        "run_new": {
+            "standard_names": {"sea_water_temperature": "sea_water_temperature"}
+        },
     }
 
-    # _profile_reference_depths (comparison.py) reads via ocean_skill.sources.read
-    # directly, not the osk.read re-export -- both are patched so either call path
+    # _profile_reference_depths (comparison.py) reads via ocean_metrics.sources.read
+    # directly, not the om.read re-export -- both are patched so either call path
     # sees the same stub lanes.
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(sources, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
@@ -94,7 +96,7 @@ def test_prepare_drops_a_profile_level_the_variable_never_measured():
     """Direct _prepare check: the NaN-holed 60 m level is gone, the other four
     survive -- the same dropna the timeSeriesProfile branch already got.
     """
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     obj = _profile_dataset()
     meta = _profile_meta()
@@ -108,7 +110,7 @@ def test_a_profile_compares_on_exactly_the_depths_it_has_data(profile_and_model)
     aligned pair -- the model must not be interpolated onto a depth the cast
     never actually reported a value at.
     """
-    from ocean_skill.comparison import compare
+    from ocean_metrics.comparison import compare
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

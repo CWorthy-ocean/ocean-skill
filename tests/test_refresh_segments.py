@@ -22,9 +22,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import build, sources
-from ocean_skill.config import RefreshForcingConfig, RefreshSourceConfig, SuiteConfig
-from ocean_skill.suites.run import _refresh_sources
+from ocean_metrics import build, sources
+from ocean_metrics.config import RefreshForcingConfig, RefreshSourceConfig, SuiteConfig
+from ocean_metrics.suites.run import _refresh_sources
 from tests import _suite_fixture as sf
 
 
@@ -118,8 +118,9 @@ def test_a_later_glob_continues_the_series_and_wins_a_repeated_time(
     days = _times(ref)
     assert days == [f"2010-01-0{d}" for d in range(2, 10)]
     # Jan 7 is the second run's (shift 2), Jan 6 the first's (shift 0)
-    older, newer = _temp(ref, days.index("2010-01-06")), _temp(
-        ref, days.index("2010-01-07")
+    older, newer = (
+        _temp(ref, days.index("2010-01-06")),
+        _temp(ref, days.index("2010-01-07")),
     )
     expected = xr.open_dataset(
         second / "y2010_test/output/output_rst.20100107234500.nc"
@@ -248,9 +249,7 @@ def test_a_file_with_several_records_is_never_dropped_for_a_repeat(tmp_path):
 
 
 def test_the_config_takes_a_list_of_globs():
-    src = RefreshSourceConfig(
-        name="run", files=["a/*.nc", "b/*.nc"], ref="r.parquet"
-    )
+    src = RefreshSourceConfig(name="run", files=["a/*.nc", "b/*.nc"], ref="r.parquet")
     assert src.files == ["a/*.nc", "b/*.nc"]
     assert RefreshSourceConfig(name="run", files="a/*.nc", ref="r").files == "a/*.nc"
     with pytest.raises(ValueError, match="at least one glob"):
@@ -258,7 +257,7 @@ def test_the_config_takes_a_list_of_globs():
 
 
 def test_the_cover_reads_a_list_of_globs(tmp_path):
-    from ocean_skill.suites import cover
+    from ocean_metrics.suites import cover
 
     run = tmp_path / "cstar_run"
     (run / "work").mkdir(parents=True)

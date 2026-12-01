@@ -1,4 +1,4 @@
-"""River-forcing files: ``build.add_river_source`` and :mod:`ocean_skill.river_inputs`.
+"""River-forcing files: ``build.add_river_source`` and :mod:`ocean_metrics.river_inputs`.
 
 The synthetic file follows roms-tools' river layout -- ``river_volume`` on
 ``(river_time, nriver)``, ``river_tracer`` on ``(river_time, ntracers, nriver)``,
@@ -27,8 +27,8 @@ import xarray as xr
 from matplotlib.figure import Figure
 from xarray.backends.file_manager import FILE_CACHE
 
-from ocean_skill import build, river_inputs, sources
-from ocean_skill.river_inputs import RIVER_DRAWS, RiverInputs, rivers
+from ocean_metrics import build, river_inputs, sources
+from ocean_metrics.river_inputs import RIVER_DRAWS, RiverInputs, rivers
 
 NR, NT = 2000, 20
 NY = NX = 50

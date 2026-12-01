@@ -18,9 +18,9 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import pytest
 
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import pages as P
-from ocean_skill.suites.run import run_suite
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import pages as P
+from ocean_metrics.suites.run import run_suite
 from tests.test_suites_run import (  # noqa: F401  (stub_model is a fixture)
     _write_suite,
     stub_model,
@@ -182,11 +182,11 @@ def test_a_diagram_only_summary_writes_no_table_frame():
 
 
 def test_table_options_do_not_reach_the_diagrams(monkeypatch):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     seen = []
     monkeypatch.setattr(
-        osk, "summary", lambda recs, **kw: seen.append(kw) or plt.figure()
+        om, "summary", lambda recs, **kw: seen.append(kw) or plt.figure()
     )
     page = _page({"kind": ["target", "table"], "max_rows": 5, "color_by": "variable"})
     P.build(page, pooled_records=_records(3))
@@ -277,8 +277,10 @@ def test_each_table_summary_writes_its_own_csv_beside_metrics_csv(
     )
     result = run_suite(path)
 
-    table_csv = result.metrics.parent / "scoped_part.csv"
-    assert table_csv.exists()
+    # The file name keeps the page title's case, like the figures do. Compare names
+    # from the listing: ``exists()`` ignores case on macOS, so it would pass either way.
+    table_csv = result.metrics.parent / "scoped_Part.csv"
+    assert table_csv.name in {p.name for p in table_csv.parent.iterdir()}
     frame = pd.read_csv(table_csv)
     assert list(frame.columns[:2]) == ["row", "units"]
     assert len(frame) == 1
@@ -294,7 +296,9 @@ def test_a_diagram_only_summary_writes_no_table_csv(tmp_path, monkeypatch):
         _suite(tmp_path, [{"title": "Part", "summary": {"kind": "target"}}]),
     )
     result = run_suite(path)
-    assert not (result.metrics.parent / "scoped_part.csv").exists()
+    # Case-insensitive, so the check means the same on Linux and macOS.
+    names = {p.name.lower() for p in result.metrics.parent.iterdir()}
+    assert "scoped_part.csv" not in names
 
 
 def test_tall_rows_end_a_figure_before_it_outgrows_a_page():
@@ -374,7 +378,7 @@ def test_a_depth_band_and_a_time_window_are_spelled_not_printed_as_dicts():
 
 def test_sources_sharing_a_catalog_label_are_named_by_what_differs(monkeypatch):
     """Two sides of one boundary file, both "boundary file", read south and west."""
-    from ocean_skill import catalog
+    from ocean_metrics import catalog
 
     monkeypatch.setattr(catalog, "source_label", lambda name: "boundary file")
     records = [
@@ -408,9 +412,18 @@ def test_a_summary_table_draws_two_statistics_of_one_variable(tmp_path):
         cache=False,
     )
     pooled = [
-        {"label": "temperature", "variable": "temperature", "statistic": s,
-         "bias": b, "rmse": 1.0, "crmsd": 0.9, "corr": 0.9, "sigma_ratio": 1.1,
-         "n": 10, "units": "degC"}
+        {
+            "label": "temperature",
+            "variable": "temperature",
+            "statistic": s,
+            "bias": b,
+            "rmse": 1.0,
+            "crmsd": 0.9,
+            "corr": 0.9,
+            "sigma_ratio": 1.1,
+            "n": 10,
+            "units": "degC",
+        }
         for s, b in (("mean", 0.1), ("std", 0.2))
     ]
     figs = P.build(page, pooled_records=pooled)
@@ -479,7 +492,7 @@ def test_source_names_and_phrases_are_not_taken_for_standard_names():
 
 
 def test_table_text_wraps_at_words_and_cuts_long_tokens_only_at_underscores():
-    from ocean_skill.table import _wrap_cell
+    from ocean_metrics.table import _wrap_cell
 
     assert _wrap_cell("temperature · surface · 2010-01", 20) == [
         "temperature ·",
@@ -489,9 +502,10 @@ def test_table_text_wraps_at_words_and_cuts_long_tokens_only_at_underscores():
     for line in lines:
         # every line is whole words, or pieces cut right after an underscore
         assert not line.startswith("_")
-    assert "".join(
-        ln if ln.endswith("_") else ln + " " for ln in lines
-    ).split() == f"{_OXYGEN} 2010-01 · mld_bry_bgc_strip".split()
+    assert (
+        "".join(ln if ln.endswith("_") else ln + " " for ln in lines).split()
+        == f"{_OXYGEN} 2010-01 · mld_bry_bgc_strip".split()
+    )
     assert all(len(line) <= 24 for line in lines)
     # a token with nothing to cut at overflows rather than splitting
     assert _wrap_cell("a" * 30 + " b", 10) == ["a" * 30, "b"]

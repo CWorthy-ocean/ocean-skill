@@ -1,4 +1,4 @@
-"""Water-column calculators (ocean_skill/vertical.py) and the ``depth`` aggregate key.
+"""Water-column calculators (ocean_metrics/vertical.py) and the ``depth`` aggregate key.
 
 Small synthetic columns with hand-computed answers: a ROMS-like ``(s_rho, eta, xi)``
 dataset carrying ``z_rho``/``z_w`` (levels run bottom -> top, as ROMS stores them) and a
@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms, vertical
-from ocean_skill.operators import CALCULATORS, aggregate, resolve_variable, spec_names
+from ocean_metrics import roms, vertical
+from ocean_metrics.operators import CALCULATORS, aggregate, resolve_variable, spec_names
 
 NAN = np.nan
 
@@ -81,7 +81,8 @@ def _woa(columns, *, depth=WOA_DEPTH, attrs=None):
 
 def test_depth_of_roms_uses_the_columns_own_depths():
     """Minimum at index 1 (bottom -> top) of the first column, so z_rho = -45 -> 45 m;
-    the second column's minimum is its top level, 5 m. Per-column, not a shared axis."""
+    the second column's minimum is its top level, 5 m. Per-column, not a shared axis.
+    """
     ds = _roms([[90, 10, 40, 60], [50, 40, 30, 20]])
     ds["z_rho"] = ds["z_rho"].copy()
     ds["z_rho"].values[:, 1, 0] = [-200, -150, -100, -50]  # a deeper column
@@ -178,9 +179,17 @@ def test_thickness_above():
 
 def test_thickness_threshold_is_strict():
     ds = _roms([[50, 50, 50, 50]])
-    assert vertical.calculate_thickness(ds, variable="oxygen", below=50).values[0, 0] == 0.0
-    assert vertical.calculate_thickness(ds, variable="oxygen", above=50).values[0, 0] == 0.0
-    assert vertical.calculate_thickness(ds, variable="oxygen", below=50.5).values[0, 0] == pytest.approx(100.0)
+    assert (
+        vertical.calculate_thickness(ds, variable="oxygen", below=50).values[0, 0]
+        == 0.0
+    )
+    assert (
+        vertical.calculate_thickness(ds, variable="oxygen", above=50).values[0, 0]
+        == 0.0
+    )
+    assert vertical.calculate_thickness(ds, variable="oxygen", below=50.5).values[
+        0, 0
+    ] == pytest.approx(100.0)
 
 
 def test_thickness_none_qualifying_is_zero_and_land_is_nan():
@@ -200,10 +209,13 @@ def test_thickness_woa_midpoints_and_surface_clip():
 
 def test_thickness_woa_deep_levels_bounded_by_half_a_spacing():
     """WOA's real shape: a column valid to 200 m, on 100 m spacing below 100, is bounded
-    at 250 m (the last valid level plus half a spacing), not at the list's own bottom."""
+    at 250 m (the last valid level plus half a spacing), not at the list's own bottom.
+    """
     depth = np.array([0.0, 100.0, 200.0, 300.0, 400.0])
     col = [[10, 10, 10, NAN, NAN]]
-    out = vertical.calculate_thickness(_woa(col, depth=depth), variable="oxygen", below=50)
+    out = vertical.calculate_thickness(
+        _woa(col, depth=depth), variable="oxygen", below=50
+    )
     # interfaces 0, 50, 150, 250, 350, 450 -> thickness 50, 100, 100 (NaN levels add 0)
     assert out.values[0, 0] == pytest.approx(250.0)
 
@@ -217,12 +229,17 @@ def test_thickness_woa_unsorted_levels():
 
 def test_thickness_roms_builds_interfaces_from_sigma():
     """A real Vtransform-2 transform, hc=0, Cs=sigma: z_w = (zeta + h) * sigma + zeta,
-    so with h=100, zeta=2 every layer is 102/4 = 25.5 m thick."""
+    so with h=100, zeta=2 every layer is 102/4 = 25.5 m thick.
+    """
     sigma_w = np.linspace(-1.0, 0.0, 5)
     sigma_r = (sigma_w[1:] + sigma_w[:-1]) / 2
     ds = xr.Dataset(
         {
-            "oxygen": (("s_rho", "eta_rho", "xi_rho"), np.array([10, 60, 20, 70.0]).reshape(4, 1, 1), {"units": "mmol m-3"}),
+            "oxygen": (
+                ("s_rho", "eta_rho", "xi_rho"),
+                np.array([10, 60, 20, 70.0]).reshape(4, 1, 1),
+                {"units": "mmol m-3"},
+            ),
             "zeta": (("eta_rho", "xi_rho"), [[2.0]]),
         },
         coords={
@@ -275,15 +292,23 @@ def test_registered_and_resolvable_as_variable_specs():
     assert CALCULATORS["depth_of"] is vertical.calculate_depth_of
     assert CALCULATORS["thickness"] is vertical.calculate_thickness
     ds = _woa([[200, 120, 8, 30]])
-    got = resolve_variable(ds, {"calculate": "depth_of", "variable": "oxygen", "extremum": "min"})
+    got = resolve_variable(
+        ds, {"calculate": "depth_of", "variable": "oxygen", "extremum": "min"}
+    )
     assert got.values[0, 0] == pytest.approx(30.0)
-    got = resolve_variable(ds, {"calculate": "thickness", "variable": "oxygen", "below": 50})
+    got = resolve_variable(
+        ds, {"calculate": "thickness", "variable": "oxygen", "below": 50}
+    )
     assert got.values[0, 0] == pytest.approx(40.0)  # levels 30 m and 50 m: 20 + 20
 
 
 def test_spec_names_reports_the_underlying_variable():
-    assert spec_names({"calculate": "depth_of", "variable": "oxygen", "extremum": "min"}) == [["oxygen"]]
-    assert spec_names({"calculate": "thickness", "variable": {"sum": ["a", "b"]}, "below": 1}) == [["a", "b"]]
+    assert spec_names(
+        {"calculate": "depth_of", "variable": "oxygen", "extremum": "min"}
+    ) == [["oxygen"]]
+    assert spec_names(
+        {"calculate": "thickness", "variable": {"sum": ["a", "b"]}, "below": 1}
+    ) == [["a", "b"]]
 
 
 # -- aggregate: the `depth` key on native ROMS levels ----------------------------------
@@ -340,8 +365,10 @@ def test_depth_key_leaves_a_variable_without_a_vertical_axis_alone():
 def _mock_source(monkeypatch, ds, meta):
     from unittest import mock
 
-    monkeypatch.setattr("ocean_skill.catalog.resolve", lambda name: mock.Mock(metadata=meta))
-    monkeypatch.setattr("ocean_skill.read", lambda name, **kw: ds)
+    monkeypatch.setattr(
+        "ocean_metrics.catalog.resolve", lambda name: mock.Mock(metadata=meta)
+    )
+    monkeypatch.setattr("ocean_metrics.read", lambda name, **kw: ds)
 
 
 @pytest.mark.parametrize(
@@ -352,7 +379,7 @@ def _mock_source(monkeypatch, ds, meta):
     ],
 )
 def test_prepare_source_on_a_woa_like_grid(monkeypatch, spec, expected):
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     _mock_source(monkeypatch, _woa([[200, 120, 8, 30]]), {"featureType": "grid"})
     da, _ = prepare_source("fake_woa", spec, {}, None, use_cache=False)
@@ -360,11 +387,15 @@ def test_prepare_source_on_a_woa_like_grid(monkeypatch, spec, expected):
 
 
 def test_prepare_source_on_a_roms_like_grid(monkeypatch):
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     spec = {"calculate": "thickness", "variable": "oxygen", "below": 50}
-    _mock_source(monkeypatch, _roms([[10, 20, 60, 70]]), {"model": "roms", "featureType": "grid"})
-    da, _ = prepare_source("fake_roms", spec, {"depth": "surface"}, None, use_cache=False)
+    _mock_source(
+        monkeypatch, _roms([[10, 20, 60, 70]]), {"model": "roms", "featureType": "grid"}
+    )
+    da, _ = prepare_source(
+        "fake_roms", spec, {"depth": "surface"}, None, use_cache=False
+    )
     assert float(da.squeeze()) == pytest.approx(70.0)
 
 

@@ -14,7 +14,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import pairs
+from ocean_metrics import pairs
 
 LEVELS = np.array([2.0, 5.0, 10.0, 20.0, 50.0, 100.0])
 
@@ -769,7 +769,7 @@ def test_a_month_mask_without_detide_equals_masking_the_pairs_directly():
 
     So the split entry gives exactly what the one-step lane select gives.
     """
-    from ocean_skill import operators
+    from ocean_metrics import operators
 
     base = series_base(hours=24 * 100)
     entry = {"months": [1, 3], "min": "2020-01-10"}

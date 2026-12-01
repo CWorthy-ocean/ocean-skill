@@ -1,4 +1,4 @@
-"""Tests for ocean_skill.readers: the small custom intake v2 reader classes."""
+"""Tests for ocean_metrics.readers: the small custom intake v2 reader classes."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.readers import PoochTarNetCDF
+from ocean_metrics.readers import PoochTarNetCDF
 
 
 @pytest.fixture
@@ -115,12 +115,12 @@ def test_local_dir_plain_mfdataset(tmp_path):
 def test_build_catalog_from_local_dir_probes_and_reads(glodap_like_files, tmp_path):
     import intake
 
-    from ocean_skill.build import build_catalog
+    from ocean_metrics.build import build_catalog
 
     out = build_catalog(
         {
             "glodap": {
-                "reader": "ocean_skill.readers:PoochTarNetCDF",
+                "reader": "ocean_metrics.readers:PoochTarNetCDF",
                 "reader_kwargs": {
                     "local_dir": str(glodap_like_files),
                     "member_glob": "*.nc",

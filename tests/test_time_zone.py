@@ -1,4 +1,4 @@
-"""Tests for :mod:`ocean_skill.time_zone` -- what a source's naive timestamps mean.
+"""Tests for :mod:`ocean_metrics.time_zone` -- what a source's naive timestamps mean.
 
 A timestamp with no zone or offset used to be taken as UTC, silently. A source can now
 declare ``time_zone`` (an IANA zone, daylight saving and all) or ``utc_offset_h`` (a
@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ocean_skill import time_zone as tz
+from ocean_metrics import time_zone as tz
 
 pytestmark = pytest.mark.skipif(
     "America/Anchorage" not in zoneinfo.available_timezones(),

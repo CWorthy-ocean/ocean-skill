@@ -1,11 +1,11 @@
 """Tests for matching a vertical section against a gridded dataset (Stage C).
 
 Three layers, the house convention: the pure alignment function
-(:func:`ocean_skill.align._align_along_path`, checked against independently
+(:func:`ocean_metrics.align._align_along_path`, checked against independently
 computed indices/means, not against the code under test), the wiring into
-:class:`~ocean_skill.comparison.Comparison` (the transect route, the ``keep=``
+:class:`~ocean_metrics.comparison.Comparison` (the transect route, the ``keep=``
 plumbing, the refusals), and the end-to-end pipeline through
-:func:`ocean_skill.comparison.compare`.
+:func:`ocean_metrics.comparison.compare`.
 
 Both lanes of a section comparison are reduced to columns along the *same*
 lon/lat path before alignment ever runs -- see ``Comparison.align``'s transect
@@ -14,24 +14,22 @@ lane snapped to. ``_align_along_path`` itself never regrids a 2-D grid; it only
 reconciles two along-path axes that differ even when both lanes were asked for
 the same points, because a coarser lane's own sampler collapses points that land
 in one cell and reports its own cells' positions back (see
-``ocean_skill.transect.sample_along``). The pair lands on the coarser lane's
-columns -- the along-path counterpart of :func:`ocean_skill.align._regrid_target`,
+``ocean_metrics.transect.sample_along``). The pair lands on the coarser lane's
+columns -- the along-path counterpart of :func:`ocean_metrics.align._regrid_target`,
 with the identical ``COARSER_BY`` hysteresis and reference-wins tie-break.
 """
 
 from __future__ import annotations
-
-from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog, roms
-from ocean_skill.align import ALONG_DIM, _align_along_path, _haversine_km
-from ocean_skill.comparison import Comparison
+import ocean_metrics as om
+from ocean_metrics import roms
+from ocean_metrics.align import ALONG_DIM, _align_along_path, _haversine_km
+from ocean_metrics.comparison import Comparison
 
 N_S = 12
 HC = 250.0
@@ -97,19 +95,6 @@ def _climatology(*, nlat: int = 5, nlon: int = 3) -> xr.Dataset:
     return da.to_dataset()
 
 
-@pytest.fixture
-def patched_sources(monkeypatch):
-    """Patch osk.read/catalog.resolve for two distinct named sources."""
-
-    def _patch(sources: dict[str, tuple[xr.Dataset, dict]]):
-        monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
-        monkeypatch.setattr(
-            catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
-        )
-
-    return _patch
-
-
 def _lane(*, lon, lat, z_or_depth, vdim, values, path_method="nearest"):
     """Build a (vertical, along) lane with a real cumulative-haversine along coord."""
     lon = np.asarray(lon, dtype="float64")
@@ -139,7 +124,9 @@ def fine_test():
     lat = [24.0] * 6
     z = [-50.0, -200.0]
     values = np.arange(12, dtype="float64").reshape(2, 6)
-    return _lane(lon=lon, lat=lat, z_or_depth=z, vdim="z", values=values, path_method="grid")
+    return _lane(
+        lon=lon, lat=lat, z_or_depth=z, vdim="z", values=values, path_method="grid"
+    )
 
 
 @pytest.fixture
@@ -150,7 +137,12 @@ def coarse_reference():
     depth = [50.0, 200.0]  # positive-down, observational-style
     values = np.array([[10.0, 40.0], [20.0, 50.0]])
     return _lane(
-        lon=lon, lat=lat, z_or_depth=depth, vdim="depth", values=values, path_method="nearest"
+        lon=lon,
+        lat=lat,
+        z_or_depth=depth,
+        vdim="depth",
+        values=values,
+        path_method="nearest",
     )
 
 
@@ -159,7 +151,11 @@ def coarse_reference():
 
 def test_reference_coarser_bins_the_test_into_its_columns(fine_test, coarse_reference):
     out = _align_along_path(
-        fine_test, coarse_reference, convention="-180-180", test_name="test", reference_name="reference"
+        fine_test,
+        coarse_reference,
+        convention="-180-180",
+        test_name="test",
+        reference_name="reference",
     )
     assert set(out.data_vars) == {"test", "reference", "difference"}
     assert out.sizes[ALONG_DIM] == 2  # landed on the coarser (reference) columns
@@ -189,7 +185,10 @@ def test_reference_coarser_bins_the_test_into_its_columns(fine_test, coarse_refe
     )
     np.testing.assert_allclose(out["test"].isel(z=0).values, expected_test)
     expected_test_z1 = np.stack(
-        [fine_test.isel(z=1).values[j == 0].mean(), fine_test.isel(z=1).values[j == 1].mean()]
+        [
+            fine_test.isel(z=1).values[j == 0].mean(),
+            fine_test.isel(z=1).values[j == 1].mean(),
+        ]
     )
     np.testing.assert_allclose(out["test"].isel(z=1).values, expected_test_z1)
 
@@ -200,9 +199,15 @@ def test_reference_coarser_bins_the_test_into_its_columns(fine_test, coarse_refe
     )
 
 
-def test_reference_levels_and_z_coordinate_are_shared_and_positive_down(fine_test, coarse_reference):
+def test_reference_levels_and_z_coordinate_are_shared_and_positive_down(
+    fine_test, coarse_reference
+):
     out = _align_along_path(
-        fine_test, coarse_reference, convention="-180-180", test_name="test", reference_name="reference"
+        fine_test,
+        coarse_reference,
+        convention="-180-180",
+        test_name="test",
+        reference_name="reference",
     )
     assert list(out["test"]["z"].values) == list(out["reference"]["z"].values)
     np.testing.assert_allclose(out["test"]["z"].values, [-50.0, -200.0])
@@ -226,7 +231,11 @@ def test_test_coarser_bins_the_reference_into_its_columns():
         values=np.array([[10.0, 40.0], [20.0, 50.0]]),
     )
     out = _align_along_path(
-        coarse_test, fine_ref, convention="-180-180", test_name="test", reference_name="reference"
+        coarse_test,
+        fine_ref,
+        convention="-180-180",
+        test_name="test",
+        reference_name="reference",
     )
     assert out.attrs["section_target"] == "test"
     assert out.sizes[ALONG_DIM] == 2
@@ -238,7 +247,9 @@ def test_comparable_resolutions_pair_one_to_one_without_averaging():
     """Near-equal spacing: groups are (mostly) singletons, so binning ~ identity."""
     lon = [-95.0, -94.9, -94.8, -94.7]
     lat = [24.0] * 4
-    t = _lane(lon=lon, lat=lat, z_or_depth=[-50.0], vdim="z", values=[[1.0, 2.0, 3.0, 4.0]])
+    t = _lane(
+        lon=lon, lat=lat, z_or_depth=[-50.0], vdim="z", values=[[1.0, 2.0, 3.0, 4.0]]
+    )
     r = _lane(
         lon=[-95.0, -94.9, -94.8, -94.7],
         lat=[24.0] * 4,
@@ -246,7 +257,9 @@ def test_comparable_resolutions_pair_one_to_one_without_averaging():
         vdim="depth",
         values=[[10.0, 20.0, 30.0, 40.0]],
     )
-    out = _align_along_path(t, r, convention="-180-180", test_name="test", reference_name="reference")
+    out = _align_along_path(
+        t, r, convention="-180-180", test_name="test", reference_name="reference"
+    )
     assert out.attrs["section_target"] == "reference"  # tie -> reference wins
     assert out.sizes[ALONG_DIM] == 4
     np.testing.assert_allclose(out["test"].values, t.values)  # identity: no averaging
@@ -256,7 +269,11 @@ def test_comparable_resolutions_pair_one_to_one_without_averaging():
 def test_identical_grids_are_the_identity(fine_test):
     same = fine_test.copy(deep=True).rename(z="depth")
     out = _align_along_path(
-        fine_test, same, convention="-180-180", test_name="test", reference_name="reference"
+        fine_test,
+        same,
+        convention="-180-180",
+        test_name="test",
+        reference_name="reference",
     )
     assert out.sizes[ALONG_DIM] == fine_test.sizes[ALONG_DIM]
     np.testing.assert_allclose(out["difference"].values, 0.0)
@@ -276,7 +293,13 @@ def test_native_s_test_lane_refused(coarse_reference):
         },
     )
     with pytest.raises(ValueError, match="needs fixed depths"):
-        _align_along_path(native, coarse_reference, convention="-180-180", test_name="test", reference_name="reference")
+        _align_along_path(
+            native,
+            coarse_reference,
+            convention="-180-180",
+            test_name="test",
+            reference_name="reference",
+        )
 
 
 def test_reference_with_no_vertical_axis_refused(fine_test):
@@ -290,13 +313,25 @@ def test_reference_with_no_vertical_axis_refused(fine_test):
         },
     )
     with pytest.raises(ValueError, match="no vertical axis"):
-        _align_along_path(fine_test, surface_only, convention="-180-180", test_name="test", reference_name="reference")
+        _align_along_path(
+            fine_test,
+            surface_only,
+            convention="-180-180",
+            test_name="test",
+            reference_name="reference",
+        )
 
 
 def test_extra_dim_on_either_lane_refused(fine_test, coarse_reference):
     with_time = fine_test.expand_dims(time=[0, 1])
     with pytest.raises(ValueError, match="beyond depth and the along-path axis"):
-        _align_along_path(with_time, coarse_reference, convention="-180-180", test_name="test", reference_name="reference")
+        _align_along_path(
+            with_time,
+            coarse_reference,
+            convention="-180-180",
+            test_name="test",
+            reference_name="reference",
+        )
 
 
 def test_mismatched_level_counts_refused(fine_test):
@@ -311,18 +346,24 @@ def test_mismatched_level_counts_refused(fine_test):
         },
     )
     with pytest.raises(ValueError, match="same depth list"):
-        _align_along_path(fine_test, three_levels, convention="-180-180", test_name="test", reference_name="reference")
+        _align_along_path(
+            fine_test,
+            three_levels,
+            convention="-180-180",
+            test_name="test",
+            reference_name="reference",
+        )
 
 
 def test_over_refused_via_align_entry(fine_test, coarse_reference):
-    from ocean_skill.align import align
+    from ocean_metrics.align import align
 
     with pytest.raises(ValueError, match="follow-up"):
         align(fine_test, coarse_reference, over="time")
 
 
 def test_one_lane_a_section_and_the_other_not_refused(fine_test):
-    from ocean_skill.align import align
+    from ocean_metrics.align import align
 
     a_map = xr.DataArray(
         np.zeros((3, 4)),
@@ -353,15 +394,23 @@ def test_reference_not_covering_part_of_the_path_raises():
         values=[[1.0, 2.0]],
     )
     with pytest.raises(ValueError, match="does not cover"):
-        _align_along_path(t, r, convention="-180-180", test_name="test", reference_name="reference")
+        _align_along_path(
+            t, r, convention="-180-180", test_name="test", reference_name="reference"
+        )
 
 
-def test_coverage_warning_when_over_half_the_columns_are_nan(fine_test, coarse_reference):
+def test_coverage_warning_when_over_half_the_columns_are_nan(
+    fine_test, coarse_reference
+):
     masked = coarse_reference.copy(deep=True)
     masked.values[:, :] = np.nan  # both reference columns entirely NaN
     with pytest.warns(UserWarning, match="valid data"):
         _align_along_path(
-            fine_test, masked, convention="-180-180", test_name="test", reference_name="reference"
+            fine_test,
+            masked,
+            convention="-180-180",
+            test_name="test",
+            reference_name="reference",
         )
 
 
@@ -382,28 +431,28 @@ def _section_kwargs(**overrides):
 
 
 def test_a_valid_section_request_constructs():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     c = Comparison(**_section_kwargs())
     assert c.select["transect"] == {"xi_rho": 1}
 
 
 def test_missing_depth_list_refused():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError, match="explicit list of at least 2"):
         Comparison(**_section_kwargs(select={"transect": {"xi_rho": 1}}))
 
 
 def test_scalar_depth_refused():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError, match="explicit list of at least 2"):
         Comparison(**_section_kwargs(select={"transect": {"xi_rho": 1}, "depth": 50.0}))
 
 
 def test_depth_band_refused():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError, match="explicit list of at least 2"):
         Comparison(
@@ -414,28 +463,32 @@ def test_depth_band_refused():
 
 
 def test_one_element_depth_list_refused():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError, match="explicit list of at least 2"):
-        Comparison(**_section_kwargs(select={"transect": {"xi_rho": 1}, "depth": [50.0]}))
+        Comparison(
+            **_section_kwargs(select={"transect": {"xi_rho": 1}, "depth": [50.0]})
+        )
 
 
 def test_sigma0_with_transect_refused():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError, match="isopycnal section"):
-        Comparison(**_section_kwargs(select={"transect": {"xi_rho": 1}, "sigma0": 26.5}))
+        Comparison(
+            **_section_kwargs(select={"transect": {"xi_rho": 1}, "sigma0": 26.5})
+        )
 
 
 def test_over_with_transect_refused():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError, match="follow-up"):
         Comparison(**_section_kwargs(over="time"))
 
 
 def test_pair_spec_transect_refused():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError, match="share no along-path axis"):
         Comparison(
@@ -449,14 +502,14 @@ def test_pair_spec_transect_refused():
 
 
 def test_vertical_aggregate_refused():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError, match="collapse a section's own vertical axis"):
         Comparison(**_section_kwargs(aggregate={"depth": "mean"}))
 
 
 def test_malformed_transect_spec_refused_at_construction():
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError):
         Comparison(
@@ -468,7 +521,7 @@ def test_malformed_transect_spec_refused_at_construction():
 
 def test_a_plain_point_comparison_is_unaffected():
     """No transect key at all -- _validate_section_request is a pure no-op."""
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     Comparison(
         reference="nope_ref",
@@ -538,7 +591,9 @@ def test_full_pipeline_metrics_are_unweighted_section_cells(patched_sources):
     assert "bias" in record and "n" in record
 
 
-def test_full_pipeline_waypoints_reach_the_reference_as_resolved_points(patched_sources):
+def test_full_pipeline_waypoints_reach_the_reference_as_resolved_points(
+    patched_sources,
+):
     """The reference's own select gets replaced with the test's snapped points --
     check that end to end, not just at the _resolved_path unit level.
     """
@@ -695,8 +750,8 @@ def test_comparison_set_stacks_more_than_one_section_row(patched_sources, monkey
     it carries, the way ``field_row``/``field_grid`` and ``time_depth_row`` do -- and
     each item carries its own row label.
     """
-    from ocean_skill.comparison import ComparisonSet
-    from ocean_skill.plot import registry
+    from ocean_metrics.comparison import ComparisonSet
+    from ocean_metrics.plot import registry
 
     a, b = _two_section_comparisons(patched_sources)
     a.label, b.label = "first", "second"
@@ -718,7 +773,7 @@ def test_comparison_set_stacks_more_than_one_section_row(patched_sources, monkey
 
 
 def test_comparison_set_movie_refuses_sections(patched_sources):
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     a, b = _two_section_comparisons(patched_sources)
     with pytest.raises(ValueError, match="time-animated sections"):
@@ -727,7 +782,7 @@ def test_comparison_set_movie_refuses_sections(patched_sources):
 
 def test_comparison_plot_excludes_domain_for_sections(patched_sources, monkeypatch):
     """Comparison.plot() must not inject domain= for a section -- it has no map."""
-    from ocean_skill.plot import registry
+    from ocean_metrics.plot import registry
 
     patched_sources(
         {
@@ -817,7 +872,7 @@ def _cast(lon: float, lat: float, *, n_time: int = 3, base: float = 15.0) -> xr.
     ``depth``/``time`` lowercase, matching what a properly-built catalog entry
     presents (unlike tests/test_whots_profile_end_to_end.py's deliberately
     unrenamed ``DEPTH``/``TIME`` -- a documented quirk of one real ERDDAP
-    dataset, not the general shape :data:`~ocean_skill.align.SECTION_VERTICAL_DIMS`
+    dataset, not the general shape :data:`~ocean_metrics.align.SECTION_VERTICAL_DIMS`
     assumes for a section's vertical axis).
     """
     time = pd.date_range("2024-04-01", periods=n_time, freq="MS")
@@ -854,7 +909,7 @@ def casts_and_model(patched_sources):
 
 def test_full_pipeline_from_reference_casts_form_a_section(casts_and_model):
     casts = casts_and_model
-    result = osk.compare(
+    result = om.compare(
         reference=casts,
         test="roms_test",
         variables=[VAR],
@@ -875,7 +930,7 @@ def test_full_pipeline_from_reference_casts_form_a_section(casts_and_model):
 
 def test_from_reference_columns_are_in_list_order(casts_and_model):
     casts = casts_and_model
-    result = osk.compare(
+    result = om.compare(
         reference=casts,
         test="roms_test",
         variables=[VAR],
@@ -921,7 +976,7 @@ def test_from_reference_single_reference_source_refused(casts_and_model):
     """compare()'s reference=[...] must be a *collection*, not one source."""
     casts = casts_and_model
     with pytest.raises(ValueError, match="ordered \\*collection\\*"):
-        osk.compare(
+        om.compare(
             reference=casts[0],
             test="roms_test",
             variables=[VAR],
@@ -933,7 +988,7 @@ def test_from_reference_single_reference_source_refused(casts_and_model):
 def test_from_reference_refuses_times_fan(casts_and_model):
     casts = casts_and_model
     with pytest.raises(ValueError, match="times="):
-        osk.compare(
+        om.compare(
             reference=casts,
             test="roms_test",
             variables=[VAR],
@@ -946,7 +1001,7 @@ def test_from_reference_refuses_times_fan(casts_and_model):
 def test_from_reference_refuses_sample_subset_times_fan(casts_and_model):
     casts = casts_and_model
     with pytest.raises(ValueError, match="times="):
-        osk.compare(
+        om.compare(
             reference=casts,
             test="roms_test",
             variables=[VAR],
@@ -1015,7 +1070,10 @@ def casts_and_model_with_time(patched_sources):
     cast_times = [base_time + pd.Timedelta(days=4), base_time + pd.Timedelta(days=44)]
     lonlats = [(-94.9, 25.0), (-93.1, 27.8)]
     sources = {
-        "roms_test": (model, {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}}),
+        "roms_test": (
+            model,
+            {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}},
+        ),
     }
     casts = []
     for i, ((lon, lat), t) in enumerate(zip(lonlats, cast_times, strict=True), start=1):
@@ -1034,7 +1092,7 @@ def test_from_reference_matches_the_model_at_each_casts_own_time(
     points = [[-94.9, 25.0], [-93.1, 27.8]]
     depths = [50.0, 200.0]
 
-    full_mean = osk.field(
+    full_mean = om.field(
         "roms_test",
         VAR,
         select={"transect": {"points": points}, "depth": depths},
@@ -1051,7 +1109,7 @@ def test_from_reference_matches_the_model_at_each_casts_own_time(
         ]
     )
 
-    result = osk.compare(
+    result = om.compare(
         reference=casts,
         test="roms_test",
         variables=[VAR],
@@ -1072,7 +1130,7 @@ def test_from_reference_test_lane_prep_receives_time_targets(
     by some other accident does not slip through unnoticed.
     """
     casts = casts_and_model
-    from ocean_skill import comparison as _comparison_module
+    from ocean_metrics import comparison as _comparison_module
 
     captured = {}
     real_prepare_source = _comparison_module.prepare_source
@@ -1083,7 +1141,7 @@ def test_from_reference_test_lane_prep_receives_time_targets(
         return real_prepare_source(source, variable, select, aggregate, **kwargs)
 
     monkeypatch.setattr(_comparison_module, "prepare_source", _spy)
-    osk.compare(
+    om.compare(
         reference=casts,
         test="roms_test",
         variables=[VAR],
@@ -1105,19 +1163,27 @@ def _tsp_cast(lon, lat, days, *, base):
     ).assign_coords(lon=lon, lat=lat)
 
 
-def test_from_reference_repeat_visit_casts_average_over_their_own_visits(patched_sources):
+def test_from_reference_repeat_visit_casts_average_over_their_own_visits(
+    patched_sources,
+):
     n_time = 60
     model = _roms_run_with_time(n_time)
     visits = {"cast_1": [4, 44], "cast_2": [10, 20]}
     lonlats = {"cast_1": (-94.9, 25.0), "cast_2": (-93.1, 27.8)}
-    sources = {"roms_test": (model, {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}})}
+    sources = {
+        "roms_test": (
+            model,
+            {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}},
+        )
+    }
     for name, days in visits.items():
         sources[name] = (_tsp_cast(*lonlats[name], days, base=16.0), _CAST_META)
     patched_sources(sources)
     points = [list(lonlats["cast_1"]), list(lonlats["cast_2"])]
     depths = [50.0, 200.0]
-    full_mean = osk.field(
-        "roms_test", VAR,
+    full_mean = om.field(
+        "roms_test",
+        VAR,
         select={"transect": {"points": points}, "depth": depths},
         aggregate={"time": "mean"},
     ).data
@@ -1125,10 +1191,15 @@ def test_from_reference_repeat_visit_casts_average_over_their_own_visits(patched
     by_cast = np.asarray(full_mean.transpose(ALONG_DIM, vertical))
     full_drift = 0.5 * np.mean(np.arange(n_time))
     expected = np.stack(
-        [by_cast[i] - full_drift + 0.5 * np.mean(visits[c]) for i, c in enumerate(["cast_1", "cast_2"])]
+        [
+            by_cast[i] - full_drift + 0.5 * np.mean(visits[c])
+            for i, c in enumerate(["cast_1", "cast_2"])
+        ]
     )
-    out = osk.compare(
-        reference=["cast_1", "cast_2"], test="roms_test", variables=[VAR],
+    out = om.compare(
+        reference=["cast_1", "cast_2"],
+        test="roms_test",
+        variables=[VAR],
         select={"transect": {"from": "reference"}, "depth": depths},
         aggregate={"time": "mean"},
     )
@@ -1152,7 +1223,7 @@ def test_from_reference_season_fan_matches_hand_built_per_season(patched_sources
         "variables": [VAR],
     }
     depths = [50.0, 200.0]
-    out = osk.compare(
+    out = om.compare(
         **kw,
         select={"transect": {"from": "reference"}, "depth": depths},
         times={"groupby": "season", "seasons": ["DJF", "MAM", "SON"], "reduce": "mean"},
@@ -1166,7 +1237,7 @@ def test_from_reference_season_fan_matches_hand_built_per_season(patched_sources
     for c, season in zip(out.comparisons, ["DJF", "MAM"], strict=True):
         transect = {"from": "reference"}
         reduction = {"groupby": "season", "seasons": [season], "reduce": "mean"}
-        by_hand = osk.compare(
+        by_hand = om.compare(
             **kw,
             select={"transect": transect, "depth": depths, "season": season},
             aggregate={"time": reduction},

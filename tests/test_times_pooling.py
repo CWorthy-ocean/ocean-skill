@@ -21,9 +21,9 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog
-from ocean_skill.comparison import (
+import ocean_metrics as om
+from ocean_metrics import catalog
+from ocean_metrics.comparison import (
     Comparison,
     _is_calendar_time_value,
     _normalize_times,
@@ -80,8 +80,10 @@ def pair(monkeypatch):
     ref = 15.0 + rng.normal(0.0, 0.5, (24, LAT.size, LON.size))
     test = ref + SIGN[:, None, None]
     sources = {"t": (_field(test), _meta(TIMES)), "r": (_field(ref), _meta(TIMES))}
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -291,8 +293,10 @@ def test_monthly_bins_pool_one_step_each_and_equal_the_mean_form(pair):
 
 def _install(monkeypatch, test, ref):
     sources = {"t": (_field(test), _meta(TIMES)), "r": (_field(ref), _meta(TIMES))}
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -318,7 +322,7 @@ def test_a_step_the_reference_lacks_adds_no_samples(monkeypatch):
 
 
 def test_a_step_that_cannot_be_compared_is_left_out_with_a_warning(pair, monkeypatch):
-    from ocean_skill.align import NoValidData
+    from ocean_metrics.align import NoValidData
 
     real = Comparison.align
 
@@ -341,7 +345,7 @@ def test_a_step_that_cannot_be_compared_is_left_out_with_a_warning(pair, monkeyp
 
 
 def test_a_bin_with_no_comparable_step_is_skipped(pair, monkeypatch):
-    from ocean_skill.align import NoValidData
+    from ocean_metrics.align import NoValidData
 
     def never(self, *, refresh=False):
         raise NoValidData("no model data")
@@ -407,8 +411,10 @@ def test_a_slab_section_pools_its_steps_too(monkeypatch):
         "t": (_four_d(SIGN), meta),
         "r": (_four_d(np.zeros(len(TIMES))), meta),
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -466,8 +472,10 @@ def test_pooling_against_a_climatology_pairs_each_step_with_its_month(monkeypatc
         "geospatial_lat_max": float(LAT.max()),
     }
     sources = {"t": (_field(test_values), _meta(TIMES)), "c": (clim, meta_clim)}
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(
+        "ocean_metrics.sources.read", lambda name, **kw: sources[name][0]
+    )
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )

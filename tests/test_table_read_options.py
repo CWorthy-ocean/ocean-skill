@@ -1,9 +1,9 @@
 """Tests for how a catalog entry says a source is *read*: zones, split times, depths.
 
 Four declarations change the values a read produces, and each is stated per entry
-(through :func:`ocean_skill.build.add_source`, ``add_sources`` or
+(through :func:`ocean_metrics.build.add_source`, ``add_sources`` or
 ``add_erddap_source``), validated at build time, and applied by the read path
-(:mod:`ocean_skill.sources`, :mod:`ocean_skill.tabular`):
+(:mod:`ocean_metrics.sources`, :mod:`ocean_metrics.tabular`):
 
 * ``time_zone`` / ``utc_offset_h`` -- what a *naive* timestamp means (it used to be UTC,
   silently, so an Alaska logger's ``12:00`` AKDT landed eight hours early);
@@ -28,9 +28,9 @@ import pytest
 import xarray as xr
 from intake.readers import datatypes, readers
 
-import ocean_skill as osk
-from ocean_skill import build, depth_convention, sources, tabular
-from ocean_skill.catalog import SourceRef
+import ocean_metrics as om
+from ocean_metrics import build, depth_convention, sources, tabular
+from ocean_metrics.catalog import SourceRef
 
 # -- building entries ------------------------------------------------------------------
 
@@ -80,8 +80,8 @@ def _series_csv(start="2024-07-01 12:00", n=3, *, time_column="time"):
 
 
 def _as_dataset(ref):
-    """Read ``ref`` the way a comparison does: ``osk.read`` then ``to_dataset``."""
-    return tabular.to_dataset(osk.read(ref), ref.metadata)
+    """Read ``ref`` the way a comparison does: ``om.read`` then ``to_dataset``."""
+    return tabular.to_dataset(om.read(ref), ref.metadata)
 
 
 # -- time zones: naive timestamps ------------------------------------------------------
@@ -119,7 +119,7 @@ def test_a_declared_zone_reads_naive_local_stamps_as_utc(
 ):
     ref = _entry(tmp_path, _series_csv(stamp), **declared)
 
-    frame = osk.read(ref)
+    frame = om.read(ref)
     assert frame["time"].iloc[0] == pd.Timestamp(utc, tz="UTC")  # sources.read decodes
 
     ds = tabular.to_dataset(frame, ref.metadata)
@@ -130,7 +130,7 @@ def test_a_declared_zone_reads_naive_local_stamps_as_utc(
 
 
 def test_a_table_given_straight_to_to_dataset_is_shifted_once(tmp_path):
-    """No ``osk.read`` in front of it: ``to_dataset`` decodes the raw column itself."""
+    """No ``om.read`` in front of it: ``to_dataset`` decodes the raw column itself."""
     frame = pd.read_csv(_write_csv(tmp_path, _series_csv(), "raw.csv"))
     ds = tabular.to_dataset(frame, {"utc_offset_h": -8})
     assert ds["time"].values[0] == np.datetime64("2024-07-01T20:00")
@@ -160,11 +160,11 @@ def test_iso_stamps_with_their_own_zone_are_never_shifted(tmp_path):
     with pytest.warns(UserWarning, match="own UTC offset"):
         ref = _entry(tmp_path, text, time_zone="America/Anchorage")
     with pytest.warns(UserWarning, match="own UTC offset"):
-        frame = osk.read(ref)
+        frame = om.read(ref)
     assert frame["time"].iloc[0] == pd.Timestamp("2024-07-01T12:00", tz="UTC")
 
     # to_dataset decodes the same column again, and must neither shift it a second time
-    # nor repeat a warning about a conflict osk.read has already reported
+    # nor repeat a warning about a conflict om.read has already reported
     with warnings.catch_warnings(record=True) as seen:
         warnings.simplefilter("always")
         ds = tabular.to_dataset(frame, ref.metadata)
@@ -362,13 +362,13 @@ def test_a_netcdf_source_with_a_declared_zone_gets_its_time_shifted(tmp_path):
     build.add_source(cat, "plain", _netcdf_series(tmp_path, "b.nc"))
     refs = _refs(cat, tmp_path)
 
-    shifted = osk.read(refs["shifted"])
+    shifted = om.read(refs["shifted"])
     assert shifted["time"].values[0] == np.datetime64("2024-07-02T02:00")
     assert shifted["time"].attrs["source_time_zone"] == "America/Anchorage"
     # the probe's coverage is in UTC too: 18:00 AKDT is already tomorrow in UTC
     assert refs["shifted"].metadata["time_coverage_start"] == "2024-07-02"
 
-    plain = osk.read(refs["plain"])
+    plain = om.read(refs["plain"])
     assert plain["time"].values[0] == np.datetime64("2024-07-01T18:00")
     assert "source_time_zone" not in plain["time"].attrs
     assert refs["plain"].metadata["time_coverage_start"] == "2024-07-01"
@@ -525,7 +525,7 @@ def test_time_columns_are_probed_read_and_localised(tmp_path):
     assert md["variables"] == ["temp"]
     assert md["featureType"] == "timeSeries"
 
-    frame = osk.read(ref)
+    frame = om.read(ref)
     assert "Date" not in frame.columns and "Time" not in frame.columns
     assert frame["time"].iloc[0] == pd.Timestamp("2024-07-02T04:00", tz="UTC")
 
@@ -556,7 +556,7 @@ def test_time_columns_work_without_a_probe(tmp_path):
         tmp_path, SPLIT_CSV, time_columns=["Date", "Time"], utc_offset_h=-8, probe=False
     )
     assert "axes" not in ref.metadata
-    frame = osk.read(ref)
+    frame = om.read(ref)
     assert frame["time"].iloc[0] == pd.Timestamp("2024-07-02T04:00", tz="UTC")
     assert _as_dataset(ref)["time"].values[0] == np.datetime64("2024-07-02T04:00")
 
@@ -890,7 +890,7 @@ def test_the_probe_does_not_read_a_roms_s_rho_as_an_obs_depth():
         coords={"s_rho": ("s_rho", s, {"positive": "up", "standard_name": "height"})},
         attrs={"hc": 10.0, "Vtransform": 2},
     )
-    from ocean_skill.cf import find_coord
+    from ocean_metrics.cf import find_coord
 
     assert find_coord(ds, "vertical") is not None  # so the skip below is not vacuous
     md = build._probe(ds, None)

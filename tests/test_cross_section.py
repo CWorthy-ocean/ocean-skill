@@ -6,15 +6,15 @@ surviving axis rather than the whole line; ``select={"transect": {"xi_rho": {"lo
 ..., "lat": ...}, "half_width": 15}}`` resolves both the fixed index and the
 window's center from one nearest-cell lookup. ``select={"transect": {"cross":
 ...}}`` is sugar for *two* such windows sharing one point, one along each grid
-direction -- built by :func:`ocean_skill.field.field` into a
-:class:`~ocean_skill.field.Cross` of two independent
-:class:`~ocean_skill.field.Field` objects, drawn together by the new ``cross``
+direction -- built by :func:`ocean_metrics.field.field` into a
+:class:`~ocean_metrics.field.Cross` of two independent
+:class:`~ocean_metrics.field.Field` objects, drawn together by the new ``cross``
 plot family.
 
 Three layers, the house convention (see ``tests/test_transect.py``): the pure
-grammar/extraction functions (:func:`ocean_skill.transect.as_transect`/
-``grid_slice``), the wiring into :func:`ocean_skill.field.field` (building a
-``Cross`` of two sections), and an end-to-end :class:`~ocean_skill.field.Field`
+grammar/extraction functions (:func:`ocean_metrics.transect.as_transect`/
+``grid_slice``), the wiring into :func:`ocean_metrics.field.field` (building a
+``Cross`` of two sections), and an end-to-end :class:`~ocean_metrics.field.Field`
 pipeline drawn through both renderers.
 """
 
@@ -26,13 +26,13 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog, roms
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.field import Cross
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
-from ocean_skill.transect import apply_transect, as_transect, grid_slice
+import ocean_metrics as om
+from ocean_metrics import catalog, roms
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.field import Cross
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
+from ocean_metrics.transect import apply_transect, as_transect, grid_slice
 
 N = 8
 HC = 250.0
@@ -81,10 +81,10 @@ def roms_grid():
 
 @pytest.fixture
 def patched_read(monkeypatch):
-    """Patch osk.read/catalog.resolve so a real osk.field() pipeline runs."""
+    """Patch om.read/catalog.resolve so a real om.field() pipeline runs."""
 
     def _patch(ds: xr.Dataset, *, name: str = "roms_run"):
-        monkeypatch.setattr(osk, "read", lambda n, **kw: ds if n == name else None)
+        monkeypatch.setattr(om, "read", lambda n, **kw: ds if n == name else None)
         monkeypatch.setattr(
             catalog,
             "resolve",
@@ -238,7 +238,7 @@ def test_apply_transect_dispatches_windowed_and_point_forms(roms_grid):
 
 def test_apply_transect_refuses_a_cross_directly(roms_grid):
     ds, _ = roms_grid
-    with pytest.raises(ValueError, match="only supported through osk\\.field"):
+    with pytest.raises(ValueError, match="only supported through om\\.field"):
         apply_transect(ds, {"cross": {"eta_rho": 10, "xi_rho": 7}})
 
 
@@ -248,7 +248,7 @@ def test_apply_transect_refuses_a_cross_directly(roms_grid):
 def test_field_cross_by_indices_builds_two_windowed_sections(patched_read, roms_grid):
     ds, _ = roms_grid
     name = patched_read(ds)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"eta_rho": 10, "xi_rho": 7}, "half_width": 3}},
@@ -268,7 +268,7 @@ def test_field_cross_by_lon_lat_resolves_lazily_per_field(patched_read, roms_gri
     ds, _ = roms_grid
     name = patched_read(ds)
     lon0, lat0 = float(ds["lon"].values[10, 7]), float(ds["lat"].values[10, 7])
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"lon": lon0, "lat": lat0}, "half_width": 3}},
@@ -290,7 +290,7 @@ def test_field_cross_by_lon_lat_resolves_lazily_per_field(patched_read, roms_gri
 def test_field_cross_shares_the_rest_of_select_and_aggregate(patched_read, roms_grid):
     ds, _ = roms_grid
     name = patched_read(ds)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={
@@ -305,13 +305,13 @@ def test_field_cross_shares_the_rest_of_select_and_aggregate(patched_read, roms_
 
 def test_field_cross_refuses_source_or_variable_lists():
     with pytest.raises(ValueError, match="once per source/variable"):
-        osk.field(
+        om.field(
             ["a", "b"],
             "chl",
             select={"transect": {"cross": {"eta_rho": 10, "xi_rho": 7}}},
         )
     with pytest.raises(ValueError, match="once per source/variable"):
-        osk.field(
+        om.field(
             "a",
             ["chl", "temp"],
             select={"transect": {"cross": {"eta_rho": 10, "xi_rho": 7}}},
@@ -324,7 +324,7 @@ def test_field_cross_refuses_source_or_variable_lists():
 def test_cross_plot_draws_two_panels_stacked_by_default(patched_read, roms_grid):
     ds, _ = roms_grid
     name = patched_read(ds)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"eta_rho": 10, "xi_rho": 7}, "half_width": 3}},
@@ -338,7 +338,7 @@ def test_cross_plot_draws_two_panels_stacked_by_default(patched_read, roms_grid)
 def test_cross_plot_orientation_horizontal(patched_read, roms_grid):
     ds, _ = roms_grid
     name = patched_read(ds)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"eta_rho": 10, "xi_rho": 7}, "half_width": 3}},
@@ -393,14 +393,14 @@ def test_cross_through_land_renders_statically(patched_read, roms_grid_with_land
     """The exact ``esper`` failure, and its fix: a native-s cross reaching land.
 
     ``roms_grid_with_land`` reproduces the masked-zeta chain that *would* leave
-    ``z_rho`` NaN over land, but ``osk.field`` (via ``comparison._prepare``'s
+    ``z_rho`` NaN over land, but ``om.field`` (via ``comparison._prepare``'s
     ``zero_zeta=True`` section handling) rebuilds it from ``h`` alone first, so
     it is finite here already -- no NaN depth reaches ``pcolormesh``, and no
     transect-mean placeholder is drawn into the land boundary either (the
     bathymetry "dips" that placeholder used to cause).
     """
     name = patched_read(roms_grid_with_land)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"eta_rho": 2, "xi_rho": 2}, "half_width": 3}},
@@ -415,7 +415,7 @@ def test_cross_through_land_renders_interactively(patched_read, roms_grid_with_l
     pytest.importorskip("holoviews")
     pytest.importorskip("hvplot")
     name = patched_read(roms_grid_with_land)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"eta_rho": 2, "xi_rho": 2}, "half_width": 3}},
@@ -430,7 +430,7 @@ def test_cross_plot_titles_overrides_one_panel_and_keeps_the_other_auto(
 ):
     ds, _ = roms_grid
     name = patched_read(ds)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"eta_rho": 10, "xi_rho": 7}, "half_width": 3}},
@@ -448,7 +448,7 @@ def test_cross_plot_titles_overrides_one_panel_and_keeps_the_other_auto(
 def test_cross_plot_rejects_a_bad_orientation(patched_read, roms_grid):
     ds, _ = roms_grid
     name = patched_read(ds)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"eta_rho": 10, "xi_rho": 7}, "half_width": 3}},
@@ -465,7 +465,7 @@ def test_cross_plot_via_registry_with_hand_built_spec(patched_read, roms_grid):
     """
     ds, _ = roms_grid
     name = patched_read(ds)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"eta_rho": 10, "xi_rho": 7}, "half_width": 3}},
@@ -486,7 +486,7 @@ def test_cross_plot_interactive_renderer(patched_read, roms_grid):
     pytest.importorskip("hvplot")
     ds, _ = roms_grid
     name = patched_read(ds)
-    c = osk.field(
+    c = om.field(
         name,
         "chl",
         select={"transect": {"cross": {"eta_rho": 10, "xi_rho": 7}, "half_width": 3}},
@@ -506,13 +506,13 @@ def test_cross_save_writes_a_figure_named_distinctly_from_a_plain_field(
     See the fix in ``Cross.save()``: truncate the base name *before* appending
     the suffix, not the concatenated string after.
     """
-    from ocean_skill import outputs
+    from ocean_metrics import outputs
 
     ds, _ = roms_grid
     name = patched_read(ds)
     outputs.set_base(tmp_path)
     try:
-        c = osk.field(
+        c = om.field(
             name,
             "chl",  # resolves to a long standard_name (>18 chars)
             select={

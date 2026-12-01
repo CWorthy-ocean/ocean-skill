@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
+from ocean_metrics import roms
 
 META = {"vertical": {"hc": 20.0, "s_dim": "s_rho"}}
 

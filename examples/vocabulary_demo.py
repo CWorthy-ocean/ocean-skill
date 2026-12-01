@@ -1,4 +1,4 @@
-"""How ocean_skill.vocabulary resolves variable names -- and how to extend it.
+"""How ocean_metrics.vocabulary resolves variable names -- and how to extend it.
 
 Self-contained: builds tiny synthetic datasets shaped like real catalog entries
 rather than reading anything over the network. Shows:
@@ -14,7 +14,7 @@ rather than reading anything over the network. Shows:
 5. ``register(..., broader=)`` -- file a new *specific kind of* an existing concept
    under it (mixed layer depth by sigma_theta, by temperature, ...): asking for the
    broad name is satisfied by any of them, asking for a specific one never by another.
-6. How to make an addition permanent: edit ``ocean_skill/vocab/vocabulary.yaml``
+6. How to make an addition permanent: edit ``ocean_metrics/vocab/vocabulary.yaml``
    (the shared file ``VOCABULARY`` is loaded from) instead of calling these at runtime.
 
 Run:  python examples/vocabulary_demo.py
@@ -25,10 +25,10 @@ import warnings
 import numpy as np
 import xarray as xr
 
-from ocean_skill import vocabulary
-from ocean_skill.colormaps import cmaps_for
-from ocean_skill.units import find_variable
-from ocean_skill.vars import lookup
+from ocean_metrics import vocabulary
+from ocean_metrics.colormaps import cmaps_for
+from ocean_metrics.units import find_variable
+from ocean_metrics.vars import lookup
 
 
 def _tiny_dataset(varname: str) -> xr.Dataset:
@@ -43,13 +43,13 @@ print("=" * 70)
 print("1. One concept, several real-world spellings -- all resolve the same way")
 print("=" * 70)
 
-# ocean_skill/catalogs/modis_aqua.yaml standardizes MODIS's chlor_a to this spelling -- missing
-# "_a_" -- which is NOT the canonical CF name ocean_skill uses everywhere else
+# ocean_metrics/catalogs/modis_aqua.yaml standardizes MODIS's chlor_a to this spelling -- missing
+# "_a_" -- which is NOT the canonical CF name ocean_metrics uses everywhere else
 # (mass_concentration_of_chlorophyll_a_in_sea_water, in vars.py/colormaps.py). A real
 # find_variable(modis_ds, "chlorophyll") call found nothing until this alias was
 # added to VOCABULARY["chlorophyll"] -- this reproduces exactly that.
 modis_shaped = _tiny_dataset("mass_concentration_of_chlorophyll_in_sea_water")
-# ocean_skill/catalogs/ooi_papa.yaml's profiler-mounted fluorometer -- a different instrument,
+# ocean_metrics/catalogs/ooi_papa.yaml's profiler-mounted fluorometer -- a different instrument,
 # same physical quantity, its own naming convention.
 ooi_profiler_shaped = _tiny_dataset(
     "mass_concentration_of_chlorophyll_a_in_sea_water_profiler_depth_enabled"
@@ -177,9 +177,9 @@ print("find_variable(ds, 'mld_by_sigma_theta') ->", not_carried)
 # (This matching is plain cf-xarray -- the generic entry's registered criteria include
 # every definition -- so ds.cf["mld"] raises cf-xarray's own "multiple variables".)
 two_definitions = _tiny_dataset("my_mld_defined_by_shear")
-two_definitions["ocean_mixed_layer_thickness_defined_by_sigma_theta"] = (
-    two_definitions["my_mld_defined_by_shear"]
-)
+two_definitions["ocean_mixed_layer_thickness_defined_by_sigma_theta"] = two_definitions[
+    "my_mld_defined_by_shear"
+]
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     ambiguous = find_variable(two_definitions, "mld")
@@ -211,9 +211,9 @@ print(
     """
 add_alias()/add_pattern()/register() only last for the current Python session --
 they mutate the in-memory VOCABULARY dict and refresh the resolver + cf-xarray
-registration, but a fresh `import ocean_skill` loads the vocabulary file again.
+registration, but a fresh `import ocean_metrics` loads the vocabulary file again.
 
-To make a new alias or concept permanent, edit ocean_skill/vocab/vocabulary.yaml
+To make a new alias or concept permanent, edit ocean_metrics/vocab/vocabulary.yaml
 (the file VOCABULARY is parsed from at import; its rules are in the README next to
 it) and it's there for every future session -- and for any other package that loads
 the same file with plain cf-xarray.

@@ -3,7 +3,7 @@
 The aligned pair is built by hand rather than through a stubbed regrid (contrast
 ``tests/test_skill_maps.py``): demeaning is a step *after* alignment, orthogonal to
 how the pair got there, and a synthetic gridded pair lets every assertion below
-compare against an independently-computed :func:`ocean_skill.metrics.evaluate`
+compare against an independently-computed :func:`ocean_metrics.metrics.evaluate`
 number rather than a hand-derived one -- the same style ``test_skill_maps.py``
 itself uses for its own scalar-vs-map cross-checks.
 """
@@ -14,8 +14,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import metrics as _metrics
-from ocean_skill.comparison import Comparison, ComparisonSet
+from ocean_metrics import metrics as _metrics
+from ocean_metrics.comparison import Comparison, ComparisonSet
 
 LAT = np.linspace(10, 20, 5)
 LON = np.linspace(-90, -80, 6)
@@ -54,8 +54,11 @@ def _comparison(subtract_mean=False, *, aligned=None) -> Comparison:
     """
     with pytest.warns(UserWarning, match="resolved to standard_name"):
         c = Comparison(
-            reference="glodap", test="some_model", variable="temperature",
-            cache=False, subtract_mean=subtract_mean,
+            reference="glodap",
+            test="some_model",
+            variable="temperature",
+            cache=False,
+            subtract_mean=subtract_mean,
         )
     c._aligned = (aligned if aligned is not None else _grid(2.0, 0)).copy(deep=True)
     return c
@@ -182,7 +185,7 @@ def test_a_demeaned_run_reuses_the_raw_runs_cached_pair_without_recomputing():
     only subtracting the scalar. The fake source names prove no regrid or source read
     happened: reading either would raise, since neither name is a real source.
     """
-    from ocean_skill import cache as _cache
+    from ocean_metrics import cache as _cache
 
     grid = _grid(2.0, 0)
     with pytest.warns(UserWarning, match="resolved to standard_name"):
@@ -193,8 +196,11 @@ def test_a_demeaned_run_reuses_the_raw_runs_cached_pair_without_recomputing():
 
     with pytest.warns(UserWarning, match="resolved to standard_name"):
         demeaned = Comparison(
-            reference="glodap", test="some_model", variable="temperature",
-            cache=True, subtract_mean=True,
+            reference="glodap",
+            test="some_model",
+            variable="temperature",
+            cache=True,
+            subtract_mean=True,
         )
     assert demeaned._cache_key == raw._cache_key  # the shared entry
 

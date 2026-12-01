@@ -11,12 +11,12 @@ from pathlib import Path
 
 import numpy as np
 
-import ocean_skill as osk
-from ocean_skill import align as osk_align
-from ocean_skill import metrics as osk_metrics
-from ocean_skill import roms
-from ocean_skill.catalog import resolve
-from ocean_skill.plot.matplotlib_renderer import field_grid
+import ocean_metrics as om
+from ocean_metrics import align as om_align
+from ocean_metrics import metrics as om_metrics
+from ocean_metrics import roms
+from ocean_metrics.catalog import resolve
+from ocean_metrics.plot.matplotlib_renderer import field_grid
 
 OUT = Path("output/gom_woa")
 METHOD = "conservative_normed"
@@ -29,13 +29,13 @@ WOA_ENTRY, WOA_VAR = (
 DEPTHS = [0.0, 50.0, 100.0, 300.0]  # metres
 
 # --- model: one variable, time-mean, transformed onto fixed depths -------------
-ds = osk.read("GOM_bgc")
+ds = om.read("GOM_bgc")
 meta = resolve("GOM_bgc").metadata
 sub = ds[[STD_NAME]].mean("time", keep_attrs=True)
 at_depth = roms.to_depth(sub, meta, DEPTHS)
 print(f"model on depths: {dict(at_depth.sizes)}")
 
-obs_all = osk.read(WOA_ENTRY)[WOA_VAR].isel(time=0)
+obs_all = om.read(WOA_ENTRY)[WOA_VAR].isel(time=0)
 
 comparisons, records = [], []
 for i, d in enumerate(DEPTHS):
@@ -53,10 +53,10 @@ for i, d in enumerate(DEPTHS):
     o = o * (RHO_SEAWATER / 1000.0)  # umol/kg -> mmol/m3
     o.attrs["units"] = "mmol/m^3"
 
-    aligned = osk_align.align(
+    aligned = om_align.align(
         m, o, method=METHOD, test_name="model", reference_name="obs"
     )
-    rec = osk_metrics.compute(
+    rec = om_metrics.compute(
         aligned,
         test_name="model",
         reference_name="obs",
@@ -86,7 +86,7 @@ for i, d in enumerate(DEPTHS):
         f"sigma_ratio={rec['sigma_ratio']:.3f} n={rec['n']:4d} cells={finite}"
     )
 
-csv = osk_metrics.write(records, OUT, stem="gom_woa_nitrate_depths")
+csv = om_metrics.write(records, OUT, stem="gom_woa_nitrate_depths")
 print("wrote:", csv)
 
 fig = field_grid(

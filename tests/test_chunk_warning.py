@@ -1,6 +1,6 @@
 """``_warn_if_chunk_is_large`` warns on the store's chunk size, not the reduced result.
 
-:data:`ocean_skill.comparison.LOAD_WARN_BYTES` inspects the field :func:`_prepare` hands
+:data:`ocean_metrics.comparison.LOAD_WARN_BYTES` inspects the field :func:`_prepare` hands
 back -- already reduced to whatever ``select``/``aggregate`` left standing -- and so
 never fires for the failure this guards: a reduction that runs *before* a selection
 narrows it, over a chunk sized by the store rather than by the request.
@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.comparison import CHUNK_WARN_BYTES, _warn_if_chunk_is_large
+from ocean_metrics.comparison import CHUNK_WARN_BYTES, _warn_if_chunk_is_large
 
 
 def _dask_dataset(chunk_mb: float) -> xr.Dataset:
@@ -47,7 +47,7 @@ def test_an_eager_dataset_does_not_warn():
 
 
 def test_none_does_not_raise():
-    """``osk.read`` returns ``None`` on a genuine miss (or when mocked out) -- inert."""
+    """``om.read`` returns ``None`` on a genuine miss (or when mocked out) -- inert."""
     _warn_if_chunk_is_large(None, "some_source")
 
 

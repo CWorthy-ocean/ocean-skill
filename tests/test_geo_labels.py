@@ -10,8 +10,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from ocean_skill.plot._geo_labels import format_lat, format_lon, wrap_lon
-from ocean_skill.plot.series import lonlat_label
+from ocean_metrics.plot._geo_labels import format_lat, format_lon, wrap_lon
+from ocean_metrics.plot.series import lonlat_label
 
 
 @pytest.mark.parametrize(
@@ -40,7 +40,7 @@ def test_a_position_title_wraps_a_zero_to_360_longitude():
 
 
 def test_a_sections_path_note_names_a_dateline_crossing_in_one_convention():
-    from ocean_skill.plot.section import _path_note
+    from ocean_metrics.plot.section import _path_note
     from tests.test_section_x_axis import _path_field
 
     da = _path_field(np.linspace(170, 190, 9), np.linspace(5.0, 8.0, 9))
@@ -80,7 +80,7 @@ def test_a_latitude_tick_is_recognised_as_the_equator_after_rounding(value, expe
 
 
 def test_the_interactive_formatters_round_before_testing_for_the_meridians():
-    from ocean_skill.plot._geo_labels import lat_tick_js, lon_tick_js
+    from ocean_metrics.plot._geo_labels import lat_tick_js, lon_tick_js
 
     # no JS engine here, so the shared table above pins the Python and this pins the
     # JS: the same toFixed(1) rounding, tested for 0 (and 180) on the rounded number

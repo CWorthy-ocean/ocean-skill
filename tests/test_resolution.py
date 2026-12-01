@@ -15,8 +15,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import catalog
-from ocean_skill.build import _iso_duration, _probe, _spacing
+from ocean_metrics import catalog
+from ocean_metrics.build import _iso_duration, _probe, _spacing
 
 
 def _grid(lat_step=0.25, lon_step=0.25, freq="D", periods=8):

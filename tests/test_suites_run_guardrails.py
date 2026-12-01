@@ -1,4 +1,4 @@
-"""``ocean-skill-run``'s guardrails: ``--smoke``, ``--self-check``, ``--only``, ...
+"""``ocean-metrics-run``'s guardrails: ``--smoke``, ``--self-check``, ``--only``, ...
 
 Each flag exists so a bug in a suite shows up in minutes rather than after the whole
 compute. These stay fast by stubbing the data (``stub_model``) or the comparison
@@ -26,13 +26,13 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import cache as _cache
-from ocean_skill import comparison as _comparison
-from ocean_skill import sources as _sources
-from ocean_skill.suites import pages as _pages
-from ocean_skill.suites import run as _run
-from ocean_skill.suites.run import PageProblem, main, run_suite
+import ocean_metrics as om
+from ocean_metrics import cache as _cache
+from ocean_metrics import comparison as _comparison
+from ocean_metrics import sources as _sources
+from ocean_metrics.suites import pages as _pages
+from ocean_metrics.suites import run as _run
+from ocean_metrics.suites.run import PageProblem, main, run_suite
 from tests.test_suites_run import (
     _field_page,
     _model_only_suite,
@@ -54,7 +54,7 @@ def _model_dataset(n=6):
 
 @pytest.fixture
 def fake_sources(monkeypatch):
-    """``osk.read`` of ``m`` (6 daily steps) and ``obs`` (6 steps) with no catalog."""
+    """``om.read`` of ``m`` (6 daily steps) and ``obs`` (6 steps) with no catalog."""
     monkeypatch.setattr(
         _sources,
         "resolve",
@@ -67,10 +67,10 @@ def fake_sources(monkeypatch):
 
 def test_truncate_time_keeps_both_ends_of_the_named_sources_only(fake_sources):
     with _sources.truncate_time(["m"], 2):
-        assert osk.read("m").sizes["time"] == 4
-        assert list(osk.read("m").time.dt.day) == [1, 2, 5, 6]
-        assert osk.read("obs").sizes["time"] == 6  # not named: untouched
-    assert osk.read("m").sizes["time"] == 6
+        assert om.read("m").sizes["time"] == 4
+        assert list(om.read("m").time.dt.day) == [1, 2, 5, 6]
+        assert om.read("obs").sizes["time"] == 6  # not named: untouched
+    assert om.read("m").sizes["time"] == 6
 
 
 def test_other_sources_are_cut_to_end_where_the_anchor_does(monkeypatch):
@@ -99,11 +99,11 @@ def test_other_sources_are_cut_to_end_where_the_anchor_does(monkeypatch):
         _sources, "_read_uncached", lambda ref, meta, qc, kwargs: datasets[ref.name]
     )
     with _sources.truncate_time(["test", "ref", "ic", "late"], 2, anchor="test"):
-        assert list(osk.read("test").time.dt.day) == [1, 2, 5, 6]
-        assert list(osk.read("ref").time.dt.day) == [1, 2, 5, 6]  # not 9, 10
-        assert osk.read("ic").sizes["time"] == 1
-        assert list(osk.read("late").time.dt.day) == [1, 2, 3, 4]
-    assert osk.read("ref").sizes["time"] == 10
+        assert list(om.read("test").time.dt.day) == [1, 2, 5, 6]
+        assert list(om.read("ref").time.dt.day) == [1, 2, 5, 6]  # not 9, 10
+        assert om.read("ic").sizes["time"] == 1
+        assert list(om.read("late").time.dt.day) == [1, 2, 3, 4]
+    assert om.read("ref").sizes["time"] == 10
 
 
 def test_truncate_time_is_reset_even_after_an_error(fake_sources):
@@ -111,7 +111,7 @@ def test_truncate_time_is_reset_even_after_an_error(fake_sources):
         with _sources.truncate_time(["m"], 2):
             raise RuntimeError("boom")
     assert _sources._TRUNCATE == {}
-    assert osk.read("m").sizes["time"] == 6
+    assert om.read("m").sizes["time"] == 6
 
 
 def test_truncation_never_reaches_the_read_memo(fake_sources, monkeypatch, tmp_path):
@@ -120,8 +120,8 @@ def test_truncation_never_reaches_the_read_memo(fake_sources, monkeypatch, tmp_p
     ref = SimpleNamespace(name="m", metadata={}, path=tmp_path / "c.yaml")
     monkeypatch.setattr(_sources, "resolve", lambda name: ref)
     with _sources.truncate_time(["m"], 2):
-        assert osk.read("m").sizes["time"] == 4  # the first two and the last two
-    assert osk.read("m").sizes["time"] == 6
+        assert om.read("m").sizes["time"] == 4  # the first two and the last two
+    assert om.read("m").sizes["time"] == 6
 
 
 def test_a_source_without_a_time_axis_is_returned_whole(monkeypatch):
@@ -133,7 +133,7 @@ def test_a_source_without_a_time_axis_is_returned_whole(monkeypatch):
     static = xr.Dataset({"h": (("y",), [1.0, 2.0, 3.0])})
     monkeypatch.setattr(_sources, "_read_uncached", lambda *a, **k: static)
     with _sources.truncate_time(["m"], 2):
-        assert osk.read("m").sizes["y"] == 3
+        assert om.read("m").sizes["y"] == 3
 
 
 def test_cache_scoped_moves_identity_keyed_kinds_but_not_weights(tmp_path):
@@ -165,7 +165,7 @@ def test_smoke_reads_few_steps_into_its_own_report_and_cache(
     seen = {}
 
     def fake_prepare(source, variable, select, aggregate, **kwargs):
-        seen["steps"] = osk.read("m").sizes["time"]
+        seen["steps"] = om.read("m").sizes["time"]
         seen["cache"] = _cache.path("prepared")
         da = xr.DataArray(
             np.full((2, 2), 5.0),
@@ -177,13 +177,13 @@ def test_smoke_reads_few_steps_into_its_own_report_and_cache(
 
     monkeypatch.setattr(_comparison, "prepare_source", fake_prepare)
     indexes = []
-    real_index = osk.extrema._native_time_index
+    real_index = om.extrema._native_time_index
 
     def spy_index(source):
         indexes.append((bool(_sources._TRUNCATE), real_index(source)))
         return indexes[-1][1]
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", spy_index)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", spy_index)
 
     path = _write_suite(tmp_path, _smoke_suite(tmp_path))
     result = run_suite(path, refresh=False, smoke=2)
@@ -332,7 +332,7 @@ class _FakeSet(list):
 
 @pytest.fixture
 def fake_compare(monkeypatch):
-    """Route ``osk.compare`` to ``_FakeComparison``; ``calls`` records every call."""
+    """Route ``om.compare`` to ``_FakeComparison``; ``calls`` records every call."""
     state = SimpleNamespace(calls=[], offset=0.0, nan=None)
 
     def compare(*, test, reference, **kwargs):
@@ -354,8 +354,8 @@ def fake_compare(monkeypatch):
                 )
         return _FakeSet(members)
 
-    monkeypatch.setattr(osk, "compare", compare)
-    monkeypatch.setattr(osk, "ComparisonSet", _FakeSet)
+    monkeypatch.setattr(om, "compare", compare)
+    monkeypatch.setattr(om, "ComparisonSet", _FakeSet)
     return state
 
 
@@ -705,7 +705,7 @@ def test_strict_warning_text_matches_the_real_renderer_message():
     """The pattern must keep matching what ``_warn_if_cramped`` actually says."""
     import re
 
-    from ocean_skill.plot import matplotlib_renderer as mr
+    from ocean_metrics.plot import matplotlib_renderer as mr
 
     fig = plt.figure(figsize=(10.0, 4.0))
     ax = fig.add_axes([0.1, 0.1, 0.1, 0.8])  # one inch wide on a three-inch cell
@@ -1025,7 +1025,7 @@ def test_a_smoke_run_prunes_old_caches_but_not_the_current_one(tmp_path, smoke_c
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 def test_code_identity_tracks_commits_and_uncommitted_edits(tmp_path, monkeypatch):
-    import ocean_skill
+    import ocean_metrics
 
     pkg = tmp_path / "pkg"
     pkg.mkdir()
@@ -1038,7 +1038,7 @@ def test_code_identity_tracks_commits_and_uncommitted_edits(tmp_path, monkeypatc
             capture_output=True,
         )
 
-    monkeypatch.setattr(ocean_skill, "__file__", str(pkg / "__init__.py"))
+    monkeypatch.setattr(ocean_metrics, "__file__", str(pkg / "__init__.py"))
     assert _run._code_identity() is None  # not a git checkout: always cold
     git("init")
     git("add", ".")
@@ -1112,7 +1112,7 @@ def test_an_anchor_that_cannot_be_compared_warns_and_keeps_both_ends(
     )
     with _sources.truncate_time(["test", "noleap"], 2, anchor="test"):
         with pytest.warns(UserWarning, match="could not bound 'noleap'"):
-            got = osk.read("noleap")
+            got = om.read("noleap")
     assert got.sizes["time"] == 4
 
 
@@ -1274,7 +1274,7 @@ def long_sources(monkeypatch):
 
 def _days(name, steps=1, **kwargs):
     with _sources.truncate_time([name], steps, **kwargs):
-        t = osk.read(name).time
+        t = om.read(name).time
     return list((t - np.datetime64("2020-01-01")).dt.days.values)
 
 
@@ -1303,9 +1303,9 @@ def test_an_instant_far_from_every_step_keeps_nothing_extra(monkeypatch):
     monkeypatch.setattr(_sources, "_read_uncached", lambda *a, **k: sparse)
     # 2020-02-01 is 31 and 29 days from the nearest steps; 2020-02-29 is 1 day from one
     with _sources.truncate_time(["m"], 1, pins=_pins("2020-02-01")):
-        assert osk.read("m").sizes["time"] == 2
+        assert om.read("m").sizes["time"] == 2
     with _sources.truncate_time(["m"], 1, pins=_pins("2020-02-29")):
-        assert osk.read("m").sizes["time"] == 3
+        assert om.read("m").sizes["time"] == 3
 
 
 def test_truncation_keeps_the_ends_of_a_pinned_window(long_sources):
@@ -1357,7 +1357,7 @@ def test_pins_on_a_calendar_that_does_not_compare_warn_and_keep_the_ends(monkeyp
         _sources.truncate_time(["m"], 1, pins=_pins("2020-01-03")),
         pytest.warns(UserWarning, match="could not keep the steps the pages pin"),
     ):
-        assert osk.read("m").sizes["time"] == 2
+        assert om.read("m").sizes["time"] == 2
 
 
 def test_smoke_keeps_the_pinned_steps_and_logs_them(
@@ -1367,7 +1367,7 @@ def test_smoke_keeps_the_pinned_steps_and_logs_them(
     seen = {}
 
     def fake_prepare(source, variable, select, aggregate, **kwargs):
-        seen["days"] = _days_of(osk.read("m").time)
+        seen["days"] = _days_of(om.read("m").time)
         da = xr.DataArray(
             np.full((2, 2), 5.0),
             dims=("lat", "lon"),
@@ -1425,7 +1425,7 @@ def test_a_changed_pin_gets_a_new_smoke_cache(tmp_path, smoke_code):
 
 
 def _refresh_block(tmp_path: Path, **forcing_kw):
-    from ocean_skill.config import RefreshConfig
+    from ocean_metrics.config import RefreshConfig
 
     ref = tmp_path / "run.json"
     ref.write_text("{}")
@@ -1440,11 +1440,15 @@ def _refresh_block(tmp_path: Path, **forcing_kw):
     }
     (tmp_path / "forcing").mkdir()
     (tmp_path / "forcing" / "a.nc").write_bytes(b"x")
-    return RefreshConfig(
-        catalog=str(cat),
-        sources=[{"name": "run", "files": "unused*.nc", "ref": str(ref)}],
-        forcing=[forcing],
-    ), ref, cat
+    return (
+        RefreshConfig(
+            catalog=str(cat),
+            sources=[{"name": "run", "files": "unused*.nc", "ref": str(ref)}],
+            forcing=[forcing],
+        ),
+        ref,
+        cat,
+    )
 
 
 def _bump(path: Path, *, size: bool = False) -> None:

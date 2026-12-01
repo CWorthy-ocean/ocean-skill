@@ -1,4 +1,4 @@
-"""``ocean_skill.units.display``: every spelling of a unit reads one way on a label.
+"""``ocean_metrics.units.display``: every spelling of a unit reads one way on a label.
 
 Colorbars and axes in a report print units straight from files, which spell the same
 quantity several ways (``degrees_celsius``, ``degree_Celsius``, ``degC``, ``°C``;
@@ -15,8 +15,8 @@ import re
 
 import pytest
 
-from ocean_skill import units as u
-from ocean_skill.plot._statistic import units_text
+from ocean_metrics import units as u
+from ocean_metrics.plot._statistic import units_text
 
 TEMPERATURE = [
     "degC",
@@ -363,7 +363,7 @@ def test_ppt_is_not_turned_into_psu_but_psu_spellings_are():
 
 
 def test_a_dimensionless_one_prints_no_label():
-    from ocean_skill.plot._statistic import units_text
+    from ocean_metrics.plot._statistic import units_text
 
     assert units_text("1") == ""
     assert units_text("1e-3") == "1e-3"  # a scale factor is still shown

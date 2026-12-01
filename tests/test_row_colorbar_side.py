@@ -14,9 +14,9 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
-from ocean_skill.plot.typography import colorbar_is_horizontal
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
+from ocean_metrics.plot.typography import colorbar_is_horizontal
 from tests.test_colorbar_holoviews import _row_item
 from tests.test_section_contours_static import _row_item as _section_row_item
 

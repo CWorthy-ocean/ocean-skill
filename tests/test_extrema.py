@@ -1,4 +1,4 @@
-"""Tests for :mod:`ocean_skill.extrema`: locating a field's min/max, then following
+"""Tests for :mod:`ocean_metrics.extrema`: locating a field's min/max, then following
 it through time.
 
 Mirrors ``tests/test_field_series.py``'s stub pattern (``comparison.prepare_source``
@@ -145,16 +145,18 @@ def _point_series(n: int = 12):
 @pytest.fixture
 def stub(monkeypatch):
     """Return a setter that swaps ``comparison.prepare_source`` for one field."""
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def use(field_da):
-        monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (field_da, None))
+        monkeypatch.setattr(
+            comparison, "prepare_source", lambda *a, **k: (field_da, None)
+        )
 
     return use
 
 
 def _make(**kwargs):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     return make_field("stub", NITRATE, **kwargs)
 
@@ -256,7 +258,7 @@ def test_default_window_survives_a_non_ns_native_index(stub, monkeypatch):
     stub(_ns_resolution(_rectilinear_map(nt=5)))
     ext = _make().extremum("max")  # planted max at time index 1
     index = pd.date_range("2012-01-01", periods=5, freq="D").as_unit("s")
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda src: index)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda src: index)
     fs = ext.series(pad=1)
     assert fs[0].select["time"] == {"min": str(index[0]), "max": str(index[2])}
 
@@ -301,7 +303,7 @@ def test_repr_reports_value_position_and_indices(stub):
 
 
 def test_window_select_interior_snapshot():
-    from ocean_skill.extrema import _window_select
+    from ocean_metrics.extrema import _window_select
 
     index = pd.date_range("2012-01-01", periods=100, freq="D")
     win = _window_select(index, index[50], pad=10)
@@ -309,7 +311,7 @@ def test_window_select_interior_snapshot():
 
 
 def test_window_select_clamps_at_record_start():
-    from ocean_skill.extrema import _window_select
+    from ocean_metrics.extrema import _window_select
 
     index = pd.date_range("2012-01-01", periods=100, freq="D")
     win = _window_select(index, index[2], pad=10)
@@ -317,7 +319,7 @@ def test_window_select_clamps_at_record_start():
 
 
 def test_window_select_clamps_at_record_end():
-    from ocean_skill.extrema import _window_select
+    from ocean_metrics.extrema import _window_select
 
     index = pd.date_range("2012-01-01", periods=100, freq="D")
     win = _window_select(index, index[97], pad=10)
@@ -325,7 +327,7 @@ def test_window_select_clamps_at_record_end():
 
 
 def test_window_select_pad_is_honored():
-    from ocean_skill.extrema import _window_select
+    from ocean_metrics.extrema import _window_select
 
     index = pd.date_range("2012-01-01", periods=100, freq="D")
     win = _window_select(index, index[50], pad=3)
@@ -336,7 +338,7 @@ def test_window_select_pad_is_honored():
 
 
 def test_series_returns_a_fieldset(stub):
-    from ocean_skill.field import FieldSet
+    from ocean_metrics.field import FieldSet
 
     stub(_rectilinear_map())
     fs = _make().extremum("max").series(time="2012-01")
@@ -356,8 +358,10 @@ def test_series_time_override_is_used_verbatim(stub, monkeypatch):
     stub(_rectilinear_map(nt=5))
     ext = _make().extremum("max")
     monkeypatch.setattr(
-        "ocean_skill.extrema._native_time_index",
-        lambda src: (_ for _ in ()).throw(AssertionError("should not reopen the source")),
+        "ocean_metrics.extrema._native_time_index",
+        lambda src: (_ for _ in ()).throw(
+            AssertionError("should not reopen the source")
+        ),
     )
     fs = ext.series(time=slice("2012-01-01", "2012-01-03"))
     assert fs[0].select["time"] == slice("2012-01-01", "2012-01-03")
@@ -367,7 +371,7 @@ def test_series_default_window_is_padded_around_the_snapshot(stub, monkeypatch):
     stub(_rectilinear_map(nt=5))
     ext = _make().extremum("max")  # planted max at time index 1
     index = pd.date_range("2012-01-01", periods=5, freq="D")
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda src: index)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda src: index)
     fs = ext.series(pad=1)
     assert fs[0].select["time"] == {"min": str(index[0]), "max": str(index[2])}
 
@@ -497,7 +501,9 @@ def test_series_refuses_when_the_field_has_no_position(stub):
 def test_series_plot_draws_one_line_in_both_renderers(stub):
     stub(_rectilinear_map())
     ext = _make(select={"time": "2012-01"}).extremum("max")
-    stub(_point_series())  # the follow-on point select reduces to a series, as it would live
+    stub(
+        _point_series()
+    )  # the follow-on point select reduces to a series, as it would live
     fig = ext.series().plot()
     assert len(fig.axes) == 1
     assert len(fig.axes[0].lines) == 1
@@ -554,7 +560,7 @@ def test_series_title_adds_the_snapshot_date_when_the_extremum_has_one(stub):
 def test_date_label_reads_every_time_type_an_extremum_carries():
     import cftime
 
-    from ocean_skill.extrema import _date_label
+    from ocean_metrics.extrema import _date_label
 
     assert _date_label(pd.Timestamp("2010-10-31 06:00")) == "2010-10-31"
     assert _date_label(np.datetime64("2010-10-31T06:00:00")) == "2010-10-31"
@@ -641,8 +647,8 @@ def test_extremum_plot_shortcut_carries_the_default_title(stub):
 
 
 def test_fieldset_title_survives_sel_and_the_usable_reentry(stub, monkeypatch):
-    from ocean_skill import comparison
-    from ocean_skill.field import FieldSet
+    from ocean_metrics import comparison
+    from ocean_metrics.field import FieldSet
 
     stub(_rectilinear_map())
     ext = _make(select={"time": "2012-01"}).extremum("max")
@@ -720,7 +726,7 @@ def _positions(hits):
 
 
 def test_n_one_still_returns_a_single_extremum(stub):
-    from ocean_skill.extrema import Extrema, Extremum
+    from ocean_metrics.extrema import Extrema, Extremum
 
     stub(_speckled_map())
     assert type(_make().extremum("min")) is Extremum
@@ -794,7 +800,7 @@ def test_local_max_finds_positive_departures_only_by_sign(stub):
 
 
 def test_a_straight_step_front_is_not_a_local_anomaly(stub):
-    from ocean_skill.extrema import _horizontal_dims, _neighbor_departure
+    from ocean_metrics.extrema import _horizontal_dims, _neighbor_departure
 
     da = _speckled_map()
     departure = _neighbor_departure(da, _horizontal_dims(da), 3)[0]
@@ -875,7 +881,7 @@ def test_interior_that_drops_every_cell_raises(stub):
 def test_neighbor_median_matches_a_brute_force_loop():
     # The sort-and-index median must agree with a plain per-cell nanmedian at every
     # wet-neighbor count (even and odd), around masked cells and at the edges.
-    from ocean_skill.extrema import MIN_WET_NEIGHBORS, _slice_departure
+    from ocean_metrics.extrema import MIN_WET_NEIGHBORS, _slice_departure
 
     rng = np.random.default_rng(0)
     for window in (3, 5):
@@ -963,7 +969,7 @@ def test_lone_wet_cells_are_never_scored(stub):
 
 
 def test_extrema_behaves_like_a_tuple_of_extremum(stub):
-    from ocean_skill.extrema import Extremum
+    from ocean_metrics.extrema import Extremum
 
     stub(_speckled_map())
     hits = _make().extremum("min", local=True, n=3)
@@ -1007,8 +1013,10 @@ def test_extrema_repr_is_a_header_and_a_table(stub):
     assert "no land within 5 cells" in repr(
         _make().extremum("min", local=True, n=2, interior=5, separation=1)
     )
-    assert repr(_make().extremum("min", n=2, separation=1)).splitlines()[0].startswith(
-        "2 min nitrate"
+    assert (
+        repr(_make().extremum("min", n=2, separation=1))
+        .splitlines()[0]
+        .startswith("2 min nitrate")
     )
 
 
@@ -1025,7 +1033,7 @@ def test_a_local_hit_follows_through_time_like_any_extremum(stub, monkeypatch):
     stub(_speckled_map(nt=5))
     hits = _make().extremum("min", local=True, n=2)
     index = pd.date_range("2012-01-01", periods=5, freq="D")
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda src: index)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda src: index)
     fs = hits[0].series(pad=1)
     assert fs[0].select["lon"] == hits[0].lon
     assert fs[0].select["lat"] == hits[0].lat
@@ -1033,9 +1041,9 @@ def test_a_local_hit_follows_through_time_like_any_extremum(stub, monkeypatch):
 
 
 def test_extrema_is_exported():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    assert osk.Extrema is not None and "Extrema" in osk.__all__
+    assert om.Extrema is not None and "Extrema" in om.__all__
 
 
 # -- z-score ranking, and interior= as a distance from land -----------------
@@ -1070,9 +1078,7 @@ def test_a_plume_outranks_a_speck_by_departure_even_with_interior_true(stub):
     # river plume a few cells further out still departs from its neighbors by more
     # than any speck does.
     stub(_plume_map())
-    hits = _make().extremum(
-        "min", local=True, n=2, interior=True, score="departure"
-    )
+    hits = _make().extremum("min", local=True, n=2, interior=True, score="departure")
     plume, speck = hits
     assert (plume.indices["lat"], plume.indices["lon"]) == (14, 8)
     assert 1 < plume.land_distance <= 5  # passes interior=True: not touching land
@@ -1146,7 +1152,7 @@ def test_interior_zero_and_false_exclude_nothing(stub):
 
 
 def test_near_land_matches_a_brute_force_loop():
-    from ocean_skill.extrema import _near_land
+    from ocean_metrics.extrema import _near_land
 
     rng = np.random.default_rng(3)
     for reach in (1, 2, 3):
@@ -1200,7 +1206,7 @@ def test_z_stays_finite_on_a_constant_field_with_a_lone_speck(stub):
 
 
 def test_the_spread_floor_stops_a_smooth_patch_inflating_z():
-    from ocean_skill.extrema import _horizontal_dims, _neighbor_departure, _z_floor
+    from ocean_metrics.extrema import _horizontal_dims, _neighbor_departure, _z_floor
 
     rng = np.random.default_rng(1)
     values = 2300.0 + rng.normal(0.0, 2.0, size=(30, 30))

@@ -1,16 +1,16 @@
-"""Tests for ROMS' true geographic east/north velocity (:mod:`ocean_skill.roms`).
+"""Tests for ROMS' true geographic east/north velocity (:mod:`ocean_metrics.roms`).
 
-Regression coverage for the bug where ``osk.compare(test="his", variables=
+Regression coverage for the bug where ``om.compare(test="his", variables=
 ["eastward_sea_water_velocity"], ...)`` skipped every pair with `"No variable named
 'sea_water_x_velocity'"`: ROMS' own ``u``/``v`` are grid-relative and staggered, and
 ``roms.to_depth`` deliberately drops any variable not already on rho points (see that
 function's own comment). ``roms.standardize`` can derive true eastward/northward
 velocity by averaging ``u``/``v`` onto rho points and rotating by the grid ``angle``
-(:func:`ocean_skill.roms._add_geographic_velocity`), which reaches rho points and so
+(:func:`ocean_metrics.roms._add_geographic_velocity`), which reaches rho points and so
 survives ``to_depth`` -- see the end-to-end section below for the direct regression
 check. That derivation is off by default now (``derive_velocity=False``): a real
 caller derives on demand instead, only once a request actually names velocity -- see
-``ocean_skill.comparison.prepare_source``'s and ``_variable_available``'s own sections
+``ocean_metrics.comparison.prepare_source``'s and ``_variable_available``'s own sections
 further down.
 
 
@@ -26,7 +26,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
+from ocean_metrics import roms
 
 N = 8  # s_rho
 
@@ -179,9 +179,7 @@ def test_rotation_arbitrary_angle_matches_hand_computation():
     v_rho = roms._average_to_rho(ds["sea_water_y_velocity"], "eta_v", "eta_rho").data
     expected_east = u_rho * np.cos(theta) - v_rho * np.sin(theta)
     expected_north = u_rho * np.sin(theta) + v_rho * np.cos(theta)
-    np.testing.assert_allclose(
-        out["eastward_sea_water_velocity"].values, expected_east
-    )
+    np.testing.assert_allclose(out["eastward_sea_water_velocity"].values, expected_east)
     np.testing.assert_allclose(
         out["northward_sea_water_velocity"].values, expected_north
     )
@@ -238,7 +236,7 @@ def test_derived_velocity_stays_lazy():
 def _rotated_grid(ny=8, nx=9, land_at=None) -> tuple[xr.Dataset, dict]:
     """A ROMS-like Dataset with a spatially-varying ``angle`` and ``lon``/``lat``
     coords -- the post-``standardize``-coord-assignment, pre-``_add_geographic_
-    velocity`` state :func:`ocean_skill.align._point_window` and
+    velocity`` state :func:`ocean_metrics.align._point_window` and
     :func:`roms.add_geographic_velocity_windowed` both operate on. A uniform angle
     (the rest of this file's fixture) would not distinguish a correct per-window
     rotation from one that accidentally used a neighboring cell's angle.
@@ -273,12 +271,14 @@ def _rotated_grid(ny=8, nx=9, land_at=None) -> tuple[xr.Dataset, dict]:
     return ds, meta
 
 
-@pytest.mark.parametrize("iy,ix,cells", [(4, 4, 1), (0, 4, 1), (7, 4, 1), (4, 0, 1), (4, 8, 1), (4, 4, 3)])
+@pytest.mark.parametrize(
+    "iy,ix,cells", [(4, 4, 1), (0, 4, 1), (7, 4, 1), (4, 0, 1), (4, 8, 1), (4, 4, 3)]
+)
 def test_windowed_derive_matches_full_domain_derive_then_crop(iy, ix, cells):
     """Every window position -- interior, and each of the four edges -- agrees
     exactly with cropping a full-domain derive's own output to the same rho window.
     """
-    from ocean_skill.align import _point_window
+    from ocean_metrics.align import _point_window
 
     ds, meta = _rotated_grid(land_at=(2, 3))
 
@@ -314,12 +314,14 @@ def test_windowed_derive_matches_full_domain_derive_then_crop(iy, ix, cells):
 
 
 def test_windowed_derive_whole_domain_matches_full_derive():
-    """cells large enough to cover the whole grid: no halo left to trim at all."""
-    from ocean_skill.align import _point_window
+    """Cells large enough to cover the whole grid: no halo left to trim at all."""
+    from ocean_metrics.align import _point_window
 
     ds, meta = _rotated_grid(ny=5, nx=6)
     full = roms._add_geographic_velocity(ds)
-    cropped = _point_window(ds, "lon", "lat", float(ds["lon"][2, 2]), float(ds["lat"][2, 2]), cells=10)
+    cropped = _point_window(
+        ds, "lon", "lat", float(ds["lon"][2, 2]), float(ds["lat"][2, 2]), cells=10
+    )
     windowed = roms.add_geographic_velocity_windowed(cropped, meta)
     np.testing.assert_allclose(
         windowed["eastward_sea_water_velocity"].values,
@@ -340,10 +342,10 @@ def test_windowed_derive_only_ever_averages_the_halo_window():
     separately: a multi-minute full-domain compute vs sub-second on the window),
     but at a synthetic unit-test scale dask's own per-task overhead dominates and
     swamps the signal either way -- this instead checks the mechanism directly and
-    deterministically: is the array _average_to_rho actually receives ever as
-    large as the un-cropped domain?
+    deterministically, by asking whether the array _average_to_rho actually
+    receives is ever as large as the un-cropped domain.
     """
-    from ocean_skill.align import _point_window
+    from ocean_metrics.align import _point_window
 
     ny, nx = 40, 41
     ds, meta = _rotated_grid(ny=ny, nx=nx)
@@ -454,7 +456,7 @@ def test_to_depth_includes_derived_velocity_but_still_skips_staggered_components
 
 
 def test_prepare_draws_a_grid_constant_standardize_promoted_to_a_coordinate():
-    """``osk.field(src, "h").plot()`` used to raise ``ValueError: cannot create a
+    """``om.field(src, "h").plot()`` used to raise ``ValueError: cannot create a
     Dataset from a DataArray with the same name as one of its coordinates``.
 
     ``roms.standardize`` deliberately promotes ``h`` (and ``Cs_r``/``sigma_r``/
@@ -466,7 +468,7 @@ def test_prepare_draws_a_grid_constant_standardize_promoted_to_a_coordinate():
     to hand that self-referential DataArray straight to ``.to_dataset(name=...)``,
     which xarray refuses outright for exactly this shape.
     """
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     ds, meta = _roms_like(raw_names=True)
     meta = {**meta, "model": "roms"}
@@ -483,7 +485,7 @@ def test_prepare_still_reduces_an_ordinary_field_on_the_same_dataset():
     """The unaffected case still works after the fix -- a real field with an
     actual ``s_rho`` level to drop, on the same standardized Dataset.
     """
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     ds, meta = _roms_like(raw_names=True)
     meta = {**meta, "model": "roms"}
@@ -500,7 +502,7 @@ def test_prepare_still_reduces_an_ordinary_field_on_the_same_dataset():
 
 def _standardized_rotated_grid(ny=12, nx=13):
     """A Dataset in the post-``standardize`` state (pre-derived east/north
-    included, dask-backed) -- what :func:`ocean_skill.sources.read` hands
+    included, dask-backed) -- what :func:`ocean_metrics.sources.read` hands
     ``prepare_source`` for a real ROMS source. Built directly from
     :func:`_rotated_grid` (already in the ``lon``/``lat``/``angle`` coord-attached,
     post-rename shape ``standardize`` produces) rather than by calling
@@ -529,7 +531,7 @@ def _standardized_rotated_grid(ny=12, nx=13):
         da = standardized[var]
         if {"eta_rho", "xi_rho"} <= set(da.dims):
             standardized[var] = da.where(mask)
-    standardized.attrs["ocean_skill_model"] = "roms"
+    standardized.attrs["ocean_metrics_model"] = "roms"
     return standardized, meta
 
 
@@ -541,16 +543,16 @@ def test_prepare_source_takes_the_windowed_path_for_a_roms_velocity_point(monkey
     """
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.comparison import prepare_source
 
     standardized, meta = _standardized_rotated_grid()
     iy, ix = 6, 6
     lon = float(standardized["lon"].values[iy, ix])
     lat = float(standardized["lat"].values[iy, ix])
 
-    monkeypatch.setattr(osk, "read", lambda name, **kw: standardized)
+    monkeypatch.setattr(om, "read", lambda name, **kw: standardized)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=meta))
 
     calls = []
@@ -579,9 +581,11 @@ def test_prepare_source_takes_the_windowed_path_for_a_roms_velocity_point(monkey
     # Correctness: matches the full-domain pair's own value over the same window
     # (the default POINT_WINDOW_CELLS crop, at the surface -- roms.surface's own
     # topmost-s_rho-level rule, same as _prepare applies to `da` above).
-    from ocean_skill.align import POINT_WINDOW_CELLS, _point_window
+    from ocean_metrics.align import POINT_WINDOW_CELLS, _point_window
 
-    expected = _point_window(standardized, "lon", "lat", lon, lat, cells=POINT_WINDOW_CELLS)
+    expected = _point_window(
+        standardized, "lon", "lat", lon, lat, cells=POINT_WINDOW_CELLS
+    )
     expected = expected["eastward_sea_water_velocity"].isel(s_rho=-1)
     xr.testing.assert_allclose(da.squeeze(drop=True), expected.squeeze(drop=True))
 
@@ -592,9 +596,9 @@ def test_prepare_source_temperature_point_does_not_take_the_velocity_path(monkey
     """
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.comparison import prepare_source
 
     standardized, meta = _standardized_rotated_grid()
     standardized = standardized.assign(
@@ -608,7 +612,7 @@ def test_prepare_source_temperature_point_does_not_take_the_velocity_path(monkey
     lon = float(standardized["lon"].values[iy, ix])
     lat = float(standardized["lat"].values[iy, ix])
 
-    monkeypatch.setattr(osk, "read", lambda name, **kw: standardized)
+    monkeypatch.setattr(om, "read", lambda name, **kw: standardized)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=meta))
     calls = []
     monkeypatch.setattr(
@@ -635,19 +639,19 @@ def test_prepare_source_derives_velocity_full_domain_for_a_gridded_request(monke
     windowed -- the raw components `_rotated_grid` builds have no pre-existing
     east/north pair to drop (unlike `_standardized_rotated_grid`, which already
     ran ``_add_geographic_velocity``): this is exactly the shape a real
-    ``osk.read`` of a ROMS source now hands back, since ``standardize()`` no
+    ``om.read`` of a ROMS source now hands back, since ``standardize()`` no
     longer derives it eagerly (see its own ``derive_velocity=``).
     """
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.comparison import prepare_source
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.comparison import prepare_source
 
     ds, meta = _rotated_grid()
     meta = {**meta, "model": "roms", "standard_names": {}}
 
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=meta))
 
     calls = []
@@ -661,7 +665,9 @@ def test_prepare_source_derives_velocity_full_domain_for_a_gridded_request(monke
     monkeypatch.setattr(
         roms,
         "add_geographic_velocity_windowed",
-        lambda ds_, meta_: pytest.fail("the windowed path engaged for a gridded request"),
+        lambda ds_, meta_: pytest.fail(
+            "the windowed path engaged for a gridded request"
+        ),
     )
 
     da, _ = prepare_source(
@@ -692,18 +698,20 @@ def test_variable_available_reports_roms_velocity_without_deriving_it(monkeypatc
     """
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
-    from ocean_skill.comparison import _variable_available, clear_availability_memo
+    import ocean_metrics as om
+    from ocean_metrics import catalog
+    from ocean_metrics.comparison import _variable_available, clear_availability_memo
 
     clear_availability_memo()
     ds, meta = _rotated_grid()
     meta = {**meta, "model": "roms", "standard_names": {}}
 
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=meta))
     monkeypatch.setattr(
-        roms, "_add_geographic_velocity", lambda ds_: pytest.fail("derived instead of checked")
+        roms,
+        "_add_geographic_velocity",
+        lambda ds_: pytest.fail("derived instead of checked"),
     )
 
     assert _variable_available("his", "eastward_sea_water_velocity") is True
@@ -731,7 +739,7 @@ def test_prepare_leaves_a_grid_constant_untouched_with_no_depth_key_at_all():
     ``Cs_w`` a 2-D field never had) after already failing earlier at the same
     self-referencing-coordinate ``to_dataset`` collision the surface hoist has.
     """
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     ds, meta = _roms_like(raw_names=True)
     meta = {**meta, "model": "roms"}
@@ -756,7 +764,7 @@ def test_as_named_dataset_survives_a_self_colliding_vertical_coordinate():
     band-average, so driving them through that unrelated machinery would test
     a scenario no caller actually reaches.
     """
-    from ocean_skill.comparison import _as_named_dataset
+    from ocean_metrics.comparison import _as_named_dataset
 
     ds, meta = _roms_like(raw_names=True)
     meta = {**meta, "model": "roms"}
@@ -781,16 +789,19 @@ def test_fieldset_of_two_grid_constants_plots_in_both_renderers():
     from types import SimpleNamespace
     from unittest import mock
 
-    import ocean_skill as osk
-    from ocean_skill.field import field as make_field
+    import ocean_metrics as om
+    from ocean_metrics.field import field as make_field
 
     ds, meta = _roms_like(raw_names=True)
     meta = {**meta, "model": "roms", "featureType": "grid"}
     standardized = roms.standardize(ds, meta)
 
-    with mock.patch.object(osk, "read", lambda name, **kw: standardized), mock.patch(
-        "ocean_skill.catalog.resolve",
-        lambda name: SimpleNamespace(metadata=meta, name=name, path="x"),
+    with (
+        mock.patch.object(om, "read", lambda name, **kw: standardized),
+        mock.patch(
+            "ocean_metrics.catalog.resolve",
+            lambda name: SimpleNamespace(metadata=meta, name=name, path="x"),
+        ),
     ):
         fs = make_field("stub", ["h", "mask_rho"])
         fig = fs.plot()
@@ -826,11 +837,11 @@ def test_derived_geographic_velocities_needs_both_not_either(present):
     assert roms.derived_geographic_velocities(present) == []
 
 
-# -- catalog-time advertisement: ocean_skill.build._probe --------------------------
+# -- catalog-time advertisement: ocean_metrics.build._probe --------------------------
 
 
 def _roms_probe_dataset(with_v=True):
-    """Build a minimal raw ROMS Dataset shaped for ocean_skill.build._probe.
+    """Build a minimal raw ROMS Dataset shaped for ocean_metrics.build._probe.
 
     Not run through :func:`roms.standardize` -- ``Cs_r``/``sigma_r`` are what
     ``_roms_metadata`` keys off to set ``model: "roms"``; ``u``/``v`` are the
@@ -854,7 +865,7 @@ def _roms_probe_dataset(with_v=True):
 
 
 def test_probe_advertises_geographic_velocity_for_a_roms_source_with_both_components():
-    from ocean_skill.build import ROMS_STANDARD_NAMES, _probe
+    from ocean_metrics.build import ROMS_STANDARD_NAMES, _probe
 
     md = _probe(_roms_probe_dataset(with_v=True), ROMS_STANDARD_NAMES)
     assert md.get("model") == "roms"
@@ -867,7 +878,7 @@ def test_probe_advertises_geographic_velocity_for_a_roms_source_with_both_compon
 
 
 def test_probe_does_not_advertise_geographic_velocity_without_both_components():
-    from ocean_skill.build import ROMS_STANDARD_NAMES, _probe
+    from ocean_metrics.build import ROMS_STANDARD_NAMES, _probe
 
     md = _probe(_roms_probe_dataset(with_v=False), ROMS_STANDARD_NAMES)
     assert md.get("model") == "roms"
@@ -882,7 +893,7 @@ def test_probe_does_not_advertise_geographic_velocity_for_a_non_roms_source():
     Guards the ROMS-only gate: without ``Cs_r``/``sigma_r`` (ROMS' own tell),
     ``_roms_metadata`` sets no ``model`` key, so the advertisement must not fire.
     """
-    from ocean_skill.build import ROMS_STANDARD_NAMES, _probe
+    from ocean_metrics.build import ROMS_STANDARD_NAMES, _probe
 
     ds = xr.Dataset(
         {

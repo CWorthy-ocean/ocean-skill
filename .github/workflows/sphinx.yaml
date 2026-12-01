@@ -1,0 +1,22 @@
+name: Build Documentation
+
+on:
+  pull_request:
+    branches:
+      - "*"
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # setuptools_scm reads the version from git tags.
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the package with the docs tools
+        run: python -m pip install -e ".[docs]"
+      - name: Build the docs (warnings are errors)
+        run: make -C docs fresh html SPHINXOPTS="-W --keep-going"

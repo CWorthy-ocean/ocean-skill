@@ -7,13 +7,13 @@ own: ``build._roms_metadata`` spots the file, ``roms.standardize`` reshapes it,
 
 These tests run the pieces *together*, through the public path a user takes, because
 the failure that matters here is the silent one: a classic file that is catalogued but
-never routed through :mod:`ocean_skill.roms` still opens and plots, just with no land
+never routed through :mod:`ocean_metrics.roms` still opens and plots, just with no land
 mask, no depth coordinate, and a sigma axis mistaken for metres.
 
 Two kinds of ground truth:
 
 * a synthetic file with a *known* stratification, written to disk, catalogued with
-  :func:`ocean_skill.build.build_catalog`, read back with :func:`ocean_skill.read` and
+  :func:`ocean_metrics.build.build_catalog`, read back with :func:`ocean_metrics.read` and
   pushed through the MLD calculator -- the expected depths come from the profile the
   file was built with, not from the code under test;
 * the real xroms example file, whose depths ``xroms`` computes independently (skipped
@@ -27,9 +27,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import build, roms
-from ocean_skill.operators import resolve_variable
+import ocean_metrics as om
+from ocean_metrics import build, roms
+from ocean_metrics.operators import resolve_variable
 
 NS, NY, NX, NT = 60, 3, 4, 2
 HC, THETA_S, THETA_B = 5.0, 5.0, 0.4
@@ -158,7 +158,7 @@ def classic_catalog(tmp_path, isolated_catalogs):
 
     Returns ``(raw, catalog_path)``. The catalog lands in the discovery directory
     ``isolated_catalogs`` points at, under the name ``classic_roms``, so
-    ``osk.read("classic_roms:classic")`` resolves it like any other source.
+    ``om.read("classic_roms:classic")`` resolves it like any other source.
     """
     raw = _classic_roms()
     data = tmp_path / "data"
@@ -183,7 +183,7 @@ def test_a_classic_file_is_catalogued_as_roms_with_its_vertical_grid(classic_cat
     md = intake.from_yaml_file(str(out))["classic"].metadata
 
     assert md["model"] == "roms"
-    assert md["loader"] == "ocean_skill.roms"
+    assert md["loader"] == "ocean_metrics.roms"
     assert md["vertical"] == {
         "s_dim": "s_rho",
         "hc": HC,
@@ -220,9 +220,9 @@ def test_reading_a_classic_entry_gives_a_time_dim_a_bare_s_rho_and_a_depth_coord
     classic_catalog,
 ):
     """Reading reshapes classic layout: ``time`` dim, bare ``s_rho``, ``z_rho``."""
-    ds = osk.read(ENTRY)
+    ds = om.read(ENTRY)
 
-    assert ds.attrs["ocean_skill_model"] == "roms"
+    assert ds.attrs["ocean_metrics_model"] == "roms"
     assert "time" in ds.dims
     assert "ocean_time" not in ds.dims
     np.testing.assert_array_equal(
@@ -243,7 +243,7 @@ def test_the_depth_coordinate_follows_the_vtransform_1_formula_and_masks_land(
 ):
     """``z_rho`` equals the Vtransform 1 depths written out from the raw arrays."""
     raw, _ = classic_catalog
-    ds = osk.read(ENTRY)
+    ds = om.read(ENTRY)
     ocean = _ocean(raw)
 
     z = ds["z_rho"].values
@@ -265,7 +265,7 @@ def test_temperature_threshold_mld_recovers_the_constructed_mixed_layer(
     depth and free-surface height -- and nowhere on land.
     """
     raw, _ = classic_catalog
-    ds = osk.read(ENTRY)
+    ds = om.read(ENTRY)
     ocean = _ocean(raw)
 
     out = resolve_variable(ds, {"calculate": "mld", "method": "temperature_threshold"})
@@ -288,10 +288,10 @@ def test_density_threshold_mld_matches_gsw_on_the_constructed_columns(classic_ca
     needing less than a 0.2 degC one, here) above the temperature criterion's 38 m.
     """
     gsw = pytest.importorskip("gsw")
-    from ocean_skill import mld
+    from ocean_metrics import mld
 
     raw, _ = classic_catalog
-    ds = osk.read(ENTRY)
+    ds = om.read(ENTRY)
     ocean = _ocean(raw)
     z = _depths(raw)
     lon, lat = raw["lon_rho"].values, raw["lat_rho"].values
@@ -344,7 +344,14 @@ def test_classic_depths_match_xroms_on_the_xroms_example_file():
     std = roms.add_interface_coord(std, meta)
     # xroms only adds z_rho/z_w with its default ``include_3D_metrics=True``; it also
     # returns ``(dataset, xgcm_grid)`` and renames eta_u/xi_v, hence comparing values
-    xds, _ = xroms.roms_dataset(xr.open_dataset(path, chunks={}))
+    try:
+        xds, _ = xroms.roms_dataset(xr.open_dataset(path, chunks={}))
+    except ValueError as err:
+        # xroms (<= 0.6.1) builds its own xgcm.Grid, which xgcm >= 0.10 refuses on this
+        # file; the failure is inside xroms, not in the code under test
+        if "c_grid_axis_shift" not in str(err):
+            raise
+        pytest.skip(f"this xroms cannot build its grid with the installed xgcm: {err}")
 
     for name, sdim in (("z_rho", "s_rho"), ("z_w", "s_w")):
         ours = std[name].transpose("time", sdim, "eta_rho", "xi_rho").values

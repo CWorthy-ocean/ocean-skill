@@ -3,15 +3,15 @@
 Mixed layer depth has one *broad* name -- ``"mld"``, the generic
 ``ocean_mixed_layer_thickness`` -- and four *specific* definitions filed under it
 (by sigma_theta, by sigma_t, by temperature, by a model's own mixing scheme; each
-names the generic entry as its ``broader`` in :mod:`ocean_skill.vocabulary`). The
-relation is one-directional (:func:`ocean_skill.vocabulary.covers`): a broad request
+names the generic entry as its ``broader`` in :mod:`ocean_metrics.vocabulary`). The
+relation is one-directional (:func:`ocean_metrics.vocabulary.covers`): a broad request
 is satisfied by a source carrying any one definition, a specific request only by a
 source carrying that definition -- never by the generic name, which has not said which
 one it is, and never by a sibling.
 
 This file covers what that does to the comparison layer:
 
-- which sources :func:`~ocean_skill.comparison.compare` pairs for a broad request and
+- which sources :func:`~ocean_metrics.comparison.compare` pairs for a broad request and
   for a specific one, and a dataset carrying two definitions reading as "not
   available" (with a warning) rather than aborting a batch;
 - the warning when a plain broad request lands on two *different* definitions -- ROMS'
@@ -36,8 +36,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import comparison
-from ocean_skill.comparison import (
+from ocean_metrics import comparison
+from ocean_metrics.comparison import (
     Comparison,
     ComparisonSet,
     _aligned_standard_name,
@@ -89,7 +89,7 @@ def _paired(declared, *, reference, test, variables, **kwargs):
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -217,7 +217,7 @@ def test_prepare_treats_an_ambiguous_dataset_as_not_carrying_the_variable():
     a combination falls back to its own standard_name) with no special case -- and the
     lookup's warning names both candidates, so the skip is not a mystery.
     """
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     with pytest.warns(UserWarning, match="matches more than one variable"):
         da, depth = _prepare(_two_definitions(), {}, MLD, {})
@@ -225,7 +225,7 @@ def test_prepare_treats_an_ambiguous_dataset_as_not_carrying_the_variable():
 
 
 def test_an_ambiguous_dataset_still_answers_a_request_for_one_definition():
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
@@ -450,7 +450,7 @@ def _cached_pair(*, test_attrs=None, reference_attrs=None, **pair_attrs):
 def _align_from_cache(c, hit):
     """Align ``c`` with the cache answering ``hit``; return every warning raised."""
     with (
-        mock.patch("ocean_skill.cache.load", return_value=hit),
+        mock.patch("ocean_metrics.cache.load", return_value=hit),
         warnings.catch_warnings(record=True) as record,
     ):
         warnings.simplefilter("always")
@@ -743,7 +743,7 @@ def test_comparisonset_sel_accepts_a_list_mixing_broad_and_specific_names():
 
 def test_fieldset_sel_speaks_the_same_rule():
     """``FieldSet.sel`` shares :func:`_variable_matches`, so it cannot drift."""
-    from ocean_skill.field import Field, FieldSet
+    from ocean_metrics.field import Field, FieldSet
 
     fields = FieldSet(
         [Field("source", name) for name in (BY_SIGMA_THETA, BY_TEMPERATURE, MLD)]
@@ -773,7 +773,7 @@ def test_standard_name_falls_back_to_the_resolved_test_lane_once_aligned():
     ``density_threshold`` -- knowable only after it ran -- and without this fallback
     both renderers drew the pair in the anonymous default colormap.
     """
-    from ocean_skill.colormaps import cmaps_for
+    from ocean_metrics.colormaps import cmaps_for
 
     c = Comparison(reference="r", test="t", variable=PAIR)
     c._aligned = _cached_pair(test_standard_name=BY_SIGMA_THETA)

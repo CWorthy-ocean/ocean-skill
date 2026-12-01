@@ -1,9 +1,9 @@
-"""Tests for :mod:`ocean_skill.qc` — provider QC flag recognition and application.
+"""Tests for :mod:`ocean_metrics.qc` — provider QC flag recognition and application.
 
 Covers detection/pairing, the named scheme registry and the consensus-adoption
 rule, ``apply``'s masking, the probe-time contract resolution in
-:mod:`ocean_skill.build`, a read-time end-to-end round trip, and the cache-key
-folding in :mod:`ocean_skill.comparison`.
+:mod:`ocean_metrics.build`, a read-time end-to-end round trip, and the cache-key
+folding in :mod:`ocean_metrics.comparison`.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ocean_skill import qc
+from ocean_metrics import qc
 
 # -- detect_flag_columns ----------------------------------------------------------
 
@@ -358,7 +358,7 @@ def test_apply_records_the_effective_policy_on_attrs():
     assert out.attrs["qc_applied"]["keep"] == ["GOOD"]
 
 
-# -- probe (ocean_skill.build) --------------------------------------------------------
+# -- probe (ocean_metrics.build) --------------------------------------------------------
 
 
 def _profile_frame():
@@ -374,7 +374,7 @@ def _profile_frame():
 
 
 def test_probe_records_the_resolved_pairing_and_excludes_flags_from_variables():
-    from ocean_skill import build
+    from ocean_metrics import build
 
     md = build._probe_dataframe(
         _profile_frame(), qc={"scheme": "woce_bottle", "scheme_source": "test"}
@@ -385,7 +385,7 @@ def test_probe_records_the_resolved_pairing_and_excludes_flags_from_variables():
 
 
 def test_a_flag_column_whose_name_looks_like_an_axis_is_never_claimed_as_one():
-    from ocean_skill import build
+    from ocean_metrics import build
 
     df = pd.DataFrame(
         {
@@ -404,7 +404,7 @@ def test_a_flag_column_whose_name_looks_like_an_axis_is_never_claimed_as_one():
 
 
 def test_probe_masks_fill_values_before_computing_extents():
-    from ocean_skill import build
+    from ocean_metrics import build
 
     df = pd.DataFrame(
         {
@@ -421,7 +421,7 @@ def test_probe_masks_fill_values_before_computing_extents():
 
 
 def test_a_dataframe_with_no_flag_like_columns_gets_no_qc_key_at_all():
-    from ocean_skill import build
+    from ocean_metrics import build
 
     df = pd.DataFrame(
         {
@@ -433,7 +433,7 @@ def test_a_dataframe_with_no_flag_like_columns_gets_no_qc_key_at_all():
     assert "qc" not in md
 
 
-# -- read time (ocean_skill.sources.read / ocean_skill.build) ------------------------
+# -- read time (ocean_metrics.sources.read / ocean_metrics.build) ------------------------
 
 
 @pytest.fixture
@@ -442,8 +442,8 @@ def flagged_source(tmp_path):
     import intake
     from intake.readers import datatypes, readers
 
-    from ocean_skill.build import _attach
-    from ocean_skill.catalog import SourceRef
+    from ocean_metrics.build import _attach
+    from ocean_metrics.catalog import SourceRef
 
     csv = tmp_path / "profile.csv"
     csv.write_text(
@@ -476,38 +476,38 @@ def flagged_source(tmp_path):
 
 
 def test_read_applies_the_contract_by_default(flagged_source):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    df = osk.read(flagged_source)
+    df = om.read(flagged_source)
     masked = df["Temperature"].isna().tolist()
     assert masked == [False, True, True, True, False]
 
 
 def test_read_with_qc_off_matches_the_raw_csv_exactly(flagged_source):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    df = osk.read(flagged_source, qc="off")
+    df = om.read(flagged_source, qc="off")
     assert df["Temperature"].tolist() == [10.0, 10.5, 11.0, 11.5, 12.0]
 
 
 def test_default_and_off_differ_at_exactly_the_rejected_flag_rows(flagged_source):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    default = osk.read(flagged_source)["Temperature"]
-    off = osk.read(flagged_source, qc="off")["Temperature"]
+    default = om.read(flagged_source)["Temperature"]
+    off = om.read(flagged_source, qc="off")["Temperature"]
     differ = default.isna() & off.notna()
     assert differ.tolist() == [False, True, True, True, False]
 
 
-# -- cache (ocean_skill.comparison.prepare_source) ------------------------------------
+# -- cache (ocean_metrics.comparison.prepare_source) ------------------------------------
 
 
 def _discoverable(monkeypatch, ref):
     """Make ``ref`` resolvable by its plain name, the way ``prepare_source``
-    (unlike ``osk.read``) requires -- it always calls ``catalog.resolve(source)``,
+    (unlike ``om.read``) requires -- it always calls ``catalog.resolve(source)``,
     which needs a string, never a ``SourceRef`` handed to it directly.
     """
-    from ocean_skill import catalog
+    from ocean_metrics import catalog
 
     monkeypatch.setattr(catalog, "discover", lambda *a, **k: {ref.name: ref})
     return ref.name
@@ -516,7 +516,7 @@ def _discoverable(monkeypatch, ref):
 def test_different_qc_policies_are_different_prepared_cache_keys(
     monkeypatch, flagged_source
 ):
-    from ocean_skill import cache as _cache
+    from ocean_metrics import cache as _cache
 
     name = _discoverable(monkeypatch, flagged_source)
 
@@ -529,7 +529,7 @@ def test_different_qc_policies_are_different_prepared_cache_keys(
 
     monkeypatch.setattr(_cache, "key_for_prepared", spy)
 
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     prepare_source(name, "Temperature", None, None, use_cache=False, qc=None)
     prepare_source(
@@ -549,9 +549,9 @@ def test_a_source_with_no_qc_contract_keys_exactly_as_before(monkeypatch, tmp_pa
     import intake
     from intake.readers import datatypes, readers
 
-    from ocean_skill import cache as _cache
-    from ocean_skill.build import _attach
-    from ocean_skill.catalog import SourceRef
+    from ocean_metrics import cache as _cache
+    from ocean_metrics.build import _attach
+    from ocean_metrics.catalog import SourceRef
 
     csv = tmp_path / "plain.csv"
     csv.write_text("Time[UTC],Temperature[degC]\n2024-01-01T00:00:00Z,10.0\n")
@@ -575,7 +575,7 @@ def test_a_source_with_no_qc_contract_keys_exactly_as_before(monkeypatch, tmp_pa
 
     monkeypatch.setattr(_cache, "key_for_prepared", spy)
 
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     prepare_source(name, "Temperature", None, None, use_cache=False)
     assert "_qc" not in seen[0]
@@ -585,7 +585,7 @@ def test_a_source_with_no_qc_contract_keys_exactly_as_before(monkeypatch, tmp_pa
 
 
 def test_to_dataset_carries_flag_attrs_and_encodes_letter_codes():
-    from ocean_skill import tabular
+    from ocean_metrics import tabular
 
     df = pd.DataFrame(
         {
@@ -706,7 +706,7 @@ def _add_papa_temp(
     """
     import intake
 
-    from ocean_skill.build import add_erddap_source
+    from ocean_metrics.build import add_erddap_source
 
     assert (variable_attrs is None) != (get_metadata is None)
     if get_metadata is None:
@@ -733,8 +733,7 @@ def _add_papa_temp(
 
 def _no_warning_mentions(records, *needles) -> bool:
     return not any(
-        all(n.casefold() in str(r.message).casefold() for n in needles)
-        for r in records
+        all(n.casefold() in str(r.message).casefold() for n in needles) for r in records
     )
 
 

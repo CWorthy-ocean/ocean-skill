@@ -15,9 +15,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import cache as _cache
-from ocean_skill import comparison
-from ocean_skill.comparison import (
+from ocean_metrics import cache as _cache
+from ocean_metrics import comparison
+from ocean_metrics.comparison import (
     NO_VERTICAL_AXIS,
     Comparison,
     _canonical,
@@ -30,7 +30,7 @@ from ocean_skill.comparison import (
     is_pair_spec,
     variable_for,
 )
-from ocean_skill.operators import register_calculator, register_derived
+from ocean_metrics.operators import register_calculator, register_derived
 
 CHL = "mass_concentration_of_chlorophyll_a_in_sea_water"
 MLD = "ocean_mixed_layer_thickness"
@@ -89,9 +89,7 @@ def test_prepare_resolves_each_side_independently():
     )
     pair = {"test": "a", "reference": "b"}
     test_da, _ = _prepare(test_ds, {}, variable_for(pair, "test"), {})
-    reference_da, _ = _prepare(
-        reference_ds, {}, variable_for(pair, "reference"), {}
-    )
+    reference_da, _ = _prepare(reference_ds, {}, variable_for(pair, "reference"), {})
     assert float(test_da.mean()) == 1.0
     assert float(reference_da.mean()) == 2.0
 
@@ -99,7 +97,9 @@ def test_prepare_resolves_each_side_independently():
 def test_comparison_resolves_a_string_on_each_side():
     """A plain-name side gets the same vocabulary treatment a lone variable= does."""
     c = Comparison(
-        reference="r", test="t", variable={"test": "temperature", "reference": "temperature"}
+        reference="r",
+        test="t",
+        variable={"test": "temperature", "reference": "temperature"},
     )
     assert c.variable["test"] == "sea_water_potential_temperature"
     assert c.variable["reference"] == "sea_water_potential_temperature"
@@ -183,7 +183,7 @@ def test_a_non_pair_spec_never_warns():
 # "ocean_mixed_layer_thickness" on the other, say. That mattered little while a
 # calculated depth and a reference could hardly disagree about what to call it, but
 # mixed layer depth now has definition-specific names, and the calculator names its
-# output by method. The check asks ocean_skill.vocabulary.same_quantity instead, the
+# output by method. The check asks ocean_metrics.vocabulary.same_quantity instead, the
 # vocabulary's own answer to "one variable or two": spellings, aliases, patterns and
 # capitalizations of one quantity stay silent, while two different definitions
 # (separate standard_names now) still warn.
@@ -257,7 +257,9 @@ def test_mismatch_warning_is_silent_for_two_spellings_of_one_quantity(
 
 
 def test_identity_distinguishes_pairs_by_either_side():
-    base = Comparison(reference="r", test="t", variable={"test": "a", "reference": "b1"})
+    base = Comparison(
+        reference="r", test="t", variable={"test": "a", "reference": "b1"}
+    )
     other_ref = Comparison(
         reference="r", test="t", variable={"test": "a", "reference": "b2"}
     )
@@ -297,8 +299,7 @@ def test_variable_label_uses_the_calculator_name_not_its_letters():
 
 def test_variable_label_on_a_pair_prefers_the_explicit_standard_name():
     assert (
-        _variable_label({**PAIR, "standard_name": MLD})
-        == f"{MLD} (density_threshold)"
+        _variable_label({**PAIR, "standard_name": MLD}) == f"{MLD} (density_threshold)"
     )
 
 
@@ -330,8 +331,7 @@ def test_short_variable_label_folds_the_method_into_a_bracketed_short_name():
         "standard_name": MLD_TEMPERATURE,
     }
     assert (
-        _short_variable_label(temperature)
-        == "MLD (temperature, temperature_threshold)"
+        _short_variable_label(temperature) == "MLD (temperature, temperature_threshold)"
     )
 
 
@@ -403,7 +403,7 @@ def test_a_calculate_spec_with_no_method_gets_no_suffix():
 
 
 def test_field_refuses_a_pair_spec():
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     with pytest.raises(TypeError, match="pair-spec"):
         Field("some_source", PAIR)
@@ -442,7 +442,7 @@ def test_compare_fan_out_filters_each_side_of_a_pair_spec_independently():
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -475,7 +475,7 @@ def test_offers_reaches_a_source_advertising_a_pattern_spelling():
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -503,7 +503,7 @@ def test_offers_still_errs_open_for_a_raw_model_component():
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -532,7 +532,7 @@ def test_compare_never_injects_a_depth_key_for_a_calculated_variable():
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -561,7 +561,7 @@ def test_compare_resolves_string_sides_of_a_pair_before_filtering():
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -608,14 +608,16 @@ def test_offers_does_not_fall_closed_for_a_calculator_with_no_registered_inputs(
     formed = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison, "align", lambda self, refresh=False: formed.append(1)
         ),
     ):
         comparison.compare(
-            reference=["obs"], test=["model"], variables=[{"calculate": "eke_test_offers"}]
+            reference=["obs"],
+            test=["model"],
+            variables=[{"calculate": "eke_test_offers"}],
         )
     assert formed == [1]
 
@@ -632,13 +634,14 @@ def test_compare_warns_rather_than_silently_dropping_an_explicit_depth():
     seen = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
             "align",
             lambda self, refresh=False: seen.append(self.select),
-        ),pytest.warns(UserWarning, match="calculated diagnostic")
+        ),
+        pytest.warns(UserWarning, match="calculated diagnostic"),
     ):
         comparison.compare(
             reference=["holte_talley"],
@@ -660,9 +663,11 @@ def test_compare_stays_silent_for_the_bare_surface_default():
     pair = {**PAIR, "standard_name": MLD}
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
-        mock.patch.object(comparison.Comparison, "align", lambda self, refresh=False: None),
+        mock.patch.object(
+            comparison.Comparison, "align", lambda self, refresh=False: None
+        ),
         warnings.catch_warnings(),
     ):
         warnings.simplefilter("error")
@@ -689,7 +694,7 @@ def test_mismatch_warning_fires_on_a_cache_hit():
             "difference": xr.DataArray(0.0),
         }
     )
-    with mock.patch("ocean_skill.cache.load", return_value=hit):
+    with mock.patch("ocean_metrics.cache.load", return_value=hit):
         with pytest.warns(UserWarning, match="test side resolves"):
             c.align()
 
@@ -711,7 +716,7 @@ def test_mismatch_warning_does_not_trust_the_aligned_datasets_own_names():
             "difference": xr.DataArray(0.0),
         }
     )
-    with mock.patch("ocean_skill.cache.load", return_value=hit):
+    with mock.patch("ocean_metrics.cache.load", return_value=hit):
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             c.align()  # must not warn: "test" != "reference" is not a real mismatch
@@ -725,9 +730,12 @@ def test_a_one_sided_pair_in_a_variables_list_is_caught_before_any_fan_out_runs(
     from unittest import mock
 
     ran = []
-    with mock.patch.object(
-        comparison.Comparison, "align", lambda self, refresh=False: ran.append(1)
-    ), pytest.raises(ValueError, match="reference"):
+    with (
+        mock.patch.object(
+            comparison.Comparison, "align", lambda self, refresh=False: ran.append(1)
+        ),
+        pytest.raises(ValueError, match="reference"),
+    ):
         comparison.compare(
             reference=["r"],
             test=["t"],
@@ -737,7 +745,7 @@ def test_a_one_sided_pair_in_a_variables_list_is_caught_before_any_fan_out_runs(
 
 
 def test_field_names_a_one_sided_pair_spec_the_same_way_comparison_does():
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     with pytest.raises(ValueError, match="reference"):
         Field("some_source", {"test": "temperature"})
@@ -747,7 +755,9 @@ def test_a_derived_name_wrapping_a_calculate_spec_is_still_calculated():
     """register_derived("x", {"calculate": ...}) makes "x" a calculate-spec in every
     way that matters, even spelled as a plain string.
     """
-    register_derived("mld_via_derived", {"calculate": "mld", "method": "temperature_threshold"})
+    register_derived(
+        "mld_via_derived", {"calculate": "mld", "method": "temperature_threshold"}
+    )
     assert _is_calculated("mld_via_derived")
     assert _is_calculated({"test": "mld_via_derived", "reference": "mld_dt_mean"})
 
@@ -817,7 +827,9 @@ def test_comparison_metrics_report_no_vertical_axis_for_a_calculated_variable():
     from unittest import mock
 
     c = Comparison(
-        reference="r", test="t", variable={"calculate": "mld", "method": "density_threshold"}
+        reference="r",
+        test="t",
+        variable={"calculate": "mld", "method": "density_threshold"},
     )
     aligned = xr.Dataset(
         {

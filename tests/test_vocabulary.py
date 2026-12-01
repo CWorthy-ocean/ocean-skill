@@ -22,8 +22,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import vocabulary
-from ocean_skill.units import find_variable
+from ocean_metrics import vocabulary
+from ocean_metrics.units import find_variable
 
 CHL = "mass_concentration_of_chlorophyll_a_in_sea_water"
 OXYGEN = "mole_concentration_of_dissolved_molecular_oxygen_in_sea_water"
@@ -151,7 +151,7 @@ def test_equivalent_names_spans_the_whole_concept():
 def test_one_short_key_finds_every_registered_spelling(stored_as):
     """Datasets disagree on chlorophyll's CF name; "chlorophyll" must find them all.
 
-    The MODIS spelling here is a real mismatch found in ``ocean_skill/catalogs/modis_aqua.yaml``
+    The MODIS spelling here is a real mismatch found in ``ocean_metrics/catalogs/modis_aqua.yaml``
     (it drops the ``_a_``), not a hypothetical — before it was registered,
     ``find_variable(modis_ds, "chlorophyll")`` returned ``None``.
     """
@@ -192,8 +192,8 @@ def test_missing_variable_returns_none():
 def _standard_name_and_aliases(key: str) -> set[str]:
     """Every literal spelling the shipped vocabulary itself recognizes for ``key``.
 
-    ``key`` plus everything :func:`~ocean_skill.vocabulary.equivalent_names` reports
-    for it -- the same literal set :func:`ocean_skill.comparison.compare`'s catalog
+    ``key`` plus everything :func:`~ocean_metrics.vocabulary.equivalent_names` reports
+    for it -- the same literal set :func:`ocean_metrics.comparison.compare`'s catalog
     pre-filter (``_offers``) accepts as "the same variable" a declared column
     resolves to, so this is the set the next test uses to check that anything
     accepted there is also something ``find_variable`` can actually find.
@@ -205,7 +205,7 @@ def test_raw_ctd_column_named_like_the_key_is_found():
     """Regression for the real failure: a raw tabular column named just "Temperature".
 
     A tabular source's ``standard_name`` attribute is the raw column name itself
-    (see :func:`ocean_skill.tabular.to_dataset`), so an attribute-based lookup
+    (see :func:`ocean_metrics.tabular.to_dataset`), so an attribute-based lookup
     can't rescue this either -- the fix has to be name-based. Before it,
     ``describe()`` reported this column matched (``temperature <- Temperature``)
     while ``find_variable`` returned ``None``.
@@ -293,7 +293,17 @@ def test_short_symbol_alias_resolves_whole_name_any_case(spelling):
 # long CF name. Kept in sync with build.ROMS_STANDARD_NAMES below; the ones left out
 # (zeta/u/v/hbls/FG_CO2) reach the same concept through their friendly keys instead.
 _TYPEABLE_TRACERS = [
-    "temp", "salt", "w", "NO3", "PO4", "SiO3", "NH4", "Fe", "O2", "DIC", "ALK",
+    "temp",
+    "salt",
+    "w",
+    "NO3",
+    "PO4",
+    "SiO3",
+    "NH4",
+    "Fe",
+    "O2",
+    "DIC",
+    "ALK",
 ]
 
 
@@ -305,7 +315,7 @@ def test_model_tracer_name_resolves_as_a_typed_nickname(tracer):
     silently passed through: a build-time rename is not enough, resolve_name (used
     everywhere a caller supplies a name) must reach it too.
     """
-    from ocean_skill.build import ROMS_STANDARD_NAMES
+    from ocean_metrics.build import ROMS_STANDARD_NAMES
 
     assert vocabulary.resolve_name(tracer) == ROMS_STANDARD_NAMES[tracer]
 
@@ -384,12 +394,12 @@ def test_real_variable_wins_over_its_qc_companion():
     assert find_variable(both, "nitrate").name == nitrate
 
 
-def test_warning_blames_the_callers_own_code_not_ocean_skill_internals():
+def test_warning_blames_the_callers_own_code_not_ocean_metrics_internals():
     """A fixed stacklevel named an internal line, useless for locating the call.
 
     The depth from ``find_variable`` out to the user varies (``compare`` reaches it
     four frames down; a direct call, one), so the frame is counted rather than
-    hard-coded — see :mod:`ocean_skill._stacklevel`.
+    hard-coded — see :mod:`ocean_metrics._stacklevel`.
     """
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -400,8 +410,8 @@ def test_warning_blames_the_callers_own_code_not_ocean_skill_internals():
 
 
 def test_warning_survives_extra_internal_frames():
-    """Reaching find_variable through more ocean-skill frames must not shift blame."""
-    from ocean_skill.comparison import _prepare
+    """Reaching find_variable through more ocean-metrics frames must not shift blame."""
+    from ocean_metrics.comparison import _prepare
 
     ds = _tiny("moles_of_oxygen_per_unit_mass_in_sea_water")
     with warnings.catch_warnings(record=True) as caught:
@@ -596,9 +606,7 @@ def test_match_report_on_no_variables_is_empty():
 
 def test_match_report_collisions_flags_a_nickname_claimed_twice():
     report = vocabulary.match_report(["Temperature", "Temperature_CTD", "PSAL"])
-    assert report.collisions == {
-        "temperature": ["Temperature", "Temperature_CTD"]
-    }
+    assert report.collisions == {"temperature": ["Temperature", "Temperature_CTD"]}
     assert "salinity" not in report.collisions
 
 
@@ -1332,7 +1340,7 @@ def test_matches_axis_direct_only_excludes_pressure_spellings():
 
 
 def test_coord_vocabulary_fallbacks_never_collide_with_their_own_exclude_list():
-    """Regression guard backing the claim in :func:`ocean_skill.cf.find_coord`.
+    """Regression guard backing the claim in :func:`ocean_metrics.cf.find_coord`.
 
     If a fallback name were ever added that an exclude token would also refuse,
     the name-fallback path in ``find_coord`` would need its own exclusion check --

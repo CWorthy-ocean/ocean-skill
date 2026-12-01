@@ -1,9 +1,9 @@
 """Tests for the neutral vertical default: a bare select leaves depth alone.
 
-``osk.field(source, variable)`` with no ``select`` must not default to any
+``om.field(source, variable)`` with no ``select`` must not default to any
 particular time, depth, lon, or lat -- time/lon/lat already had no default,
 but an absent vertical key used to mean "the model's own top level" (see
-``ocean_skill.comparison._prepare``'s old ``surface = is_surface_request(depth)``).
+``ocean_metrics.comparison._prepare``'s old ``surface = is_surface_request(depth)``).
 It no longer does: only the *compare* lane still defaults to the surface, by
 writing it in explicitly (``Comparison._prepare_lane``) before ``_prepare`` ever
 sees the select. A bare ``Field`` keeps every native level standing instead --
@@ -23,7 +23,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.comparison import COLUMN, _prepare
+from ocean_metrics.comparison import COLUMN, _prepare
 
 NITRATE = "nitrate"
 
@@ -39,7 +39,7 @@ def _stretch(s, theta_s=5.0, theta_b=2.0):
 @pytest.fixture
 def roms_grid():
     """Build a standardize()-shaped grid, matching test_column_request.py's own."""
-    from ocean_skill import roms
+    from ocean_metrics import roms
 
     n = 12
     h = np.array([[50.0, 500.0]])
@@ -123,7 +123,7 @@ def stub(monkeypatch):
 
     Like tests/test_field_series.py's own fixture of the same name.
     """
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def use(field_da, actual_depth=None):
         monkeypatch.setattr(
@@ -134,7 +134,7 @@ def stub(monkeypatch):
 
 
 def _make(**kwargs):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     return make_field("stub", NITRATE, **kwargs)
 
@@ -213,7 +213,7 @@ def test_a_labeled_obs_depth_axis_is_not_labelless():
 
     Facet-ing over it is untouched by the new guard, whatever the facet size.
     """
-    from ocean_skill.field import _labelless_vertical
+    from ocean_metrics.field import _labelless_vertical
 
     da = xr.DataArray(
         np.zeros((3, 2, 2)),

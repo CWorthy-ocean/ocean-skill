@@ -19,9 +19,9 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-import ocean_skill as osk
-from ocean_skill import catalog, comparison
-from ocean_skill.comparison import compare
+import ocean_metrics as om
+from ocean_metrics import catalog, comparison
+from ocean_metrics.comparison import compare
 from tests._tidal_roms import tidal_roms
 
 POINT = (200.01, 50.01)  # the middle cell of the fixture's 3 x 3 grid
@@ -77,8 +77,8 @@ def _setup(monkeypatch, references, bad=(), exc=OSError):
             raise exc(f"cannot open {name}")
         return sources[name][0]
 
-    monkeypatch.setattr(osk, "read", read)
-    monkeypatch.setattr("ocean_skill.sources.read", read)
+    monkeypatch.setattr(om, "read", read)
+    monkeypatch.setattr("ocean_metrics.sources.read", read)
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )

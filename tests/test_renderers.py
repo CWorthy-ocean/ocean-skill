@@ -16,8 +16,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 # Every test here draws a real figure through one or both renderers -- by far the
 # heaviest file in the suite (~120s). Skipped by default (`pytest.ini`'s
@@ -220,7 +220,7 @@ def test_grid_suptitle_composes_only_what_every_row_shares():
     """The variable/depth/time common to all rows makes the top title; whatever the fan
     varied is already the row label, so it is left out — no duplication, no stray part.
     """
-    from ocean_skill.plot.matplotlib_renderer import grid_suptitle
+    from ocean_metrics.plot.matplotlib_renderer import grid_suptitle
 
     n = "mole_concentration_of_nitrate_in_sea_water"
     p = "mole_concentration_of_phosphate_in_sea_water"
@@ -232,23 +232,28 @@ def test_grid_suptitle_composes_only_what_every_row_shares():
     # variable fan-out: vars differ (they are the row labels), depth+time shared
     assert (
         grid_suptitle(
-            [_grid_item(n, "surface", "2010-01", "woa_n"),
-             _grid_item(p, "surface", "2010-01", "woa_p")]
+            [
+                _grid_item(n, "surface", "2010-01", "woa_n"),
+                _grid_item(p, "surface", "2010-01", "woa_p"),
+            ]
         )
         == "surface · 2010-01"
     )
     # depth fan-out: one variable, depths differ (the row labels), time shared
     assert (
         grid_suptitle(
-            [_grid_item(n, "surface", "2010-01", "woa"),
-             _grid_item(n, "50 m", "2010-01", "woa")]
+            [
+                _grid_item(n, "surface", "2010-01", "woa"),
+                _grid_item(n, "50 m", "2010-01", "woa"),
+            ]
         )
         == "nitrate · 2010-01"
     )
     # nothing in common → no title at all
-    assert grid_suptitle(
-        [_grid_item(n, None, None, "a"), _grid_item(p, None, None, "b")]
-    ) == ""
+    assert (
+        grid_suptitle([_grid_item(n, None, None, "a"), _grid_item(p, None, None, "b")])
+        == ""
+    )
     # a shared region joins depth+time, exactly like them
     region = "45–55°N, 165°E–155°W"
     rows = [
@@ -265,14 +270,17 @@ def test_a_stacked_grid_draws_the_shared_title_in_both_renderers():
 
     n = "mole_concentration_of_nitrate_in_sea_water"
     p = "mole_concentration_of_phosphate_in_sea_water"
-    items = [_grid_item(n, "surface", "2010-01", "woa_n"),
-             _grid_item(p, "surface", "2010-01", "woa_p")]
+    items = [
+        _grid_item(n, "surface", "2010-01", "woa_n"),
+        _grid_item(p, "surface", "2010-01", "woa_p"),
+    ]
 
     fig = render(PlotSpec(family="field_grid", items=items, options={}))
     assert fig._suptitle.get_text() == "surface · 2010-01"
 
-    out = render(PlotSpec(family="field_grid", items=items, options={}),
-                 renderer="holoviews")
+    out = render(
+        PlotSpec(family="field_grid", items=items, options={}), renderer="holoviews"
+    )
     divs = list(hv.render(out, backend="bokeh").select({"type": Div}))
     assert any("surface · 2010-01" in (d.text or "") for d in divs)
 
@@ -291,7 +299,7 @@ def test_a_one_comparison_set_plots_as_a_single_row_not_a_grid(monkeypatch):
     one-row grid whose only identity is a rotated left-edge label; two or more still
     stack as a grid.
     """
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     class _C:
         family = "field_row"
@@ -327,7 +335,7 @@ def test_a_one_comparison_set_plots_as_a_single_row_not_a_grid(monkeypatch):
         captured["family"] = spec.family
         return spec
 
-    monkeypatch.setattr("ocean_skill.plot.registry.render", fake_render, raising=True)
+    monkeypatch.setattr("ocean_metrics.plot.registry.render", fake_render, raising=True)
 
     ComparisonSet([_C("chl_gapfree", "chlorophyll a")]).plot(domain=None)
     assert captured["family"] == "field_row"
@@ -360,7 +368,7 @@ class _StackedC:
 
 
 def _stacked_set():
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     return ComparisonSet(
         [
@@ -443,7 +451,7 @@ def _row_label_gap(fig) -> float:
     renderer = fig.canvas.get_renderer()
     gaps = []
     for ax in fig.axes:
-        label = getattr(ax, "_osk_row_label", None)
+        label = getattr(ax, "_om_row_label", None)
         if label is None:
             continue
         lefts = [
@@ -475,7 +483,7 @@ def test_row_labels_never_overlap_the_latitude_labels(two_rows, width):
 
 def _leftmost_label_x(fig) -> float:
     """Display x of the leftmost thing drawn beside the maps; < 0 means clipped."""
-    from ocean_skill.plot.matplotlib_renderer import _left_label_artists
+    from ocean_metrics.plot.matplotlib_renderer import _left_label_artists
 
     renderer = fig.canvas.get_renderer()
     return min(
@@ -499,7 +507,7 @@ def test_left_margin_is_refitted_when_the_layout_reserves_none(two_rows):
     down when it is done (see ``_align_colorbars``), and staging this needs an engine
     whose ``rect`` can still be pushed around.
     """
-    from ocean_skill.plot.matplotlib_renderer import _fit_left_margin
+    from ocean_metrics.plot.matplotlib_renderer import _fit_left_margin
 
     fig = render(
         PlotSpec(
@@ -522,7 +530,7 @@ def _colorbar_axes(fig):
     return [
         (ax, parents)
         for ax in fig.axes
-        if (parents := getattr(ax, "_osk_cbar_parents", None))
+        if (parents := getattr(ax, "_om_cbar_parents", None))
     ]
 
 
@@ -656,7 +664,9 @@ def test_field_grid_titles_overrides_by_row_major_flat_list(two_rows):
     """A grid of ``n`` rows takes ``3 * n`` entries, row 0's three then row 1's."""
     override = [None, "My Nitrate Ref", None, None, "My Phosphate Ref", None]
     static = _matplotlib_panel_titles(
-        render(PlotSpec(family="field_grid", items=two_rows, options={"titles": override}))
+        render(
+            PlotSpec(family="field_grid", items=two_rows, options={"titles": override})
+        )
     )
     interactive = _holoviews_panel_titles(
         render(
@@ -665,8 +675,12 @@ def test_field_grid_titles_overrides_by_row_major_flat_list(two_rows):
         )
     )
     assert static == [
-        "GOM_bgc", "My Nitrate Ref", "difference",
-        "GOM_bgc", "My Phosphate Ref", "difference",
+        "GOM_bgc",
+        "My Nitrate Ref",
+        "difference",
+        "GOM_bgc",
+        "My Phosphate Ref",
+        "difference",
     ]
     assert any(t == "My Nitrate Ref" for t in interactive)
     assert any(t == "My Phosphate Ref" for t in interactive)
@@ -697,7 +711,9 @@ def test_a_grid_does_not_borrow_the_single_rows_auto_title(two_rows):
         PlotSpec(family="field_grid", items=two_rows, options=dict(_TOP_LEVEL)),
         renderer="holoviews",
     )
-    texts = [d.text or "" for d in hv.render(out, backend="bokeh").select({"type": Div})]
+    texts = [
+        d.text or "" for d in hv.render(out, backend="bokeh").select({"type": Div})
+    ]
     assert sum("GOM vs WOA" in t for t in texts) == 1
     assert not any("·" in t for t in texts), "no row grew its own variable·depth title"
 
@@ -733,9 +749,9 @@ def test_colorbar_alignment_can_be_turned_off(two_rows):
 def test_row_labels_are_not_bold(two_rows):
     fig = render(PlotSpec(family="field_grid", items=two_rows, options={}))
     labels = [
-        ax._osk_row_label
+        ax._om_row_label
         for ax in fig.axes
-        if getattr(ax, "_osk_row_label", None) is not None
+        if getattr(ax, "_om_row_label", None) is not None
     ]
     assert labels
     assert all(lbl.get_weight() == "normal" for lbl in labels)
@@ -750,9 +766,9 @@ def test_row_label_styling_is_still_overridable(two_rows):
         )
     )
     label = next(
-        ax._osk_row_label
+        ax._om_row_label
         for ax in fig.axes
-        if getattr(ax, "_osk_row_label", None) is not None
+        if getattr(ax, "_om_row_label", None) is not None
     )
     assert label.get_weight() == "bold"
     assert label.get_fontsize() == 11
@@ -883,9 +899,7 @@ def test_skill_map_names_the_variable_in_its_suptitle_in_both_renderers(skill_it
     assert render(spec)._suptitle.get_text() == "nitrate"
     assert _holoviews_suptitle(render(spec, renderer="holoviews")) == "nitrate"
 
-    stacked = _skill_spec(
-        [_skill_item("surface"), _skill_item("200 m", offset=0.4)]
-    )
+    stacked = _skill_spec([_skill_item("surface"), _skill_item("200 m", offset=0.4)])
     assert render(stacked)._suptitle.get_text() == "nitrate"
     assert _holoviews_suptitle(render(stacked, renderer="holoviews")) == "nitrate"
 
@@ -916,9 +930,9 @@ def test_the_overall_value_reaches_the_static_corner_box(skill_item):
     """The map and the single number are one statistic at two resolutions."""
     fig = render(_skill_spec(skill_item))
     boxes = {
-        ax.get_title(): ax._osk_metrics_text.get_text()
+        ax.get_title(): ax._om_metrics_text.get_text()
         for ax in fig.axes
-        if getattr(ax, "_osk_metrics_text", None) is not None
+        if getattr(ax, "_om_metrics_text", None) is not None
     }
     assert boxes["bias"] == "bias=0.125"
     assert boxes["corr"] == "corr=0.98"
@@ -967,7 +981,7 @@ def test_no_two_metric_panels_share_a_colour_scale(skill_item):
     # Each scale follows its own metric's rule, checked below. Two can still coincide
     # in value now that automatic limits read round -- this bias spans about ±0.98,
     # which reads ±1, correlation's own fixed scale -- without sharing anything.
-    from ocean_skill.plot._colorbar import round_limits
+    from ocean_metrics.plot._colorbar import round_limits
 
     bias = np.asarray(_skill_dataset()["bias"])
     spread = float(np.percentile(np.abs(bias), 98))
@@ -1025,9 +1039,9 @@ def test_several_comparisons_become_rows_of_metrics(skill_item):
     titles = _matplotlib_panel_titles(fig)
     assert titles == list(_SKILL_METRICS), "titled once, on the top row"
     labels = [
-        ax._osk_row_label.get_text()
+        ax._om_row_label.get_text()
         for ax in fig.axes
-        if getattr(ax, "_osk_row_label", None) is not None
+        if getattr(ax, "_om_row_label", None) is not None
     ]
     assert labels == ["nitrate", "phosphate"]
     assert len(_colorbar_axes(fig)) == 2 * len(_SKILL_METRICS)
@@ -1083,9 +1097,9 @@ def test_layout_columns_transposes_comparisons_and_metrics_static():
         "label in the default 'rows' layout"
     )
     row_labels = [
-        ax._osk_row_label.get_text()
+        ax._om_row_label.get_text()
         for ax in fig.axes
-        if getattr(ax, "_osk_row_label", None) is not None
+        if getattr(ax, "_om_row_label", None) is not None
     ]
     assert row_labels == ["bias", "corr"], "metrics now label the left edge"
 
@@ -1102,7 +1116,7 @@ def test_layout_columns_transposes_comparisons_and_metrics_interactive():
     """
     import holoviews as hv
 
-    from ocean_skill.plot.holoviews_renderer import _skill_map
+    from ocean_metrics.plot.holoviews_renderer import _skill_map
 
     items = [_skill_item("nitrate"), _skill_item("phosphate", offset=0.4)]
     result = _skill_map(items, metric_names=("bias", "corr"), layout="columns")
@@ -1111,9 +1125,11 @@ def test_layout_columns_transposes_comparisons_and_metrics_interactive():
         el = result[k]
         # geo=True (the default) always wraps the mesh in a coastline Overlay, even
         # with no domain outline of its own -- unwrap to the mesh for its title.
-        mesh = next(v for v in el if isinstance(v, hv.QuadMesh)) if isinstance(
-            el, hv.Overlay
-        ) else el
+        mesh = (
+            next(v for v in el if isinstance(v, hv.QuadMesh))
+            if isinstance(el, hv.Overlay)
+            else el
+        )
         titles.append(mesh.opts.get(group="plot").kwargs["title"])
     # comparisons vary fastest: nitrate-bias, phosphate-bias, nitrate-corr, phosphate-corr
     assert [t.split(" (")[0] for t in titles] == [
@@ -1143,10 +1159,14 @@ def test_skill_map_panels_are_not_squeezed(skill_item):
     every cell needs ``PANEL_W_FRACTION`` (0.72), and every other assertion in this file
     passes either way — the maps are simply smaller.
     """
-    from ocean_skill.plot.typography import PANEL_W_FRACTION
+    from ocean_metrics.plot.typography import PANEL_W_FRACTION
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")  # _warn_if_cramped must not fire
+        # ...but a library's own deprecation is not what this checks: cmocean 3.0.3,
+        # imported lazily on this first draw, trips matplotlib 3.11's ListedColormap(N=)
+        # deprecation.
+        warnings.simplefilter("ignore", DeprecationWarning)
         fig = render(_skill_spec(skill_item))
     fig.canvas.draw()
     fig_w = fig.get_size_inches()[0]
@@ -1273,14 +1293,18 @@ def _section_row_item() -> dict:
 
     Reuses :func:`_section_field`'s fixed-depth (z, along) shape for all three
     lanes -- a comparison section is always fixed-z (see
-    :func:`ocean_skill.plot.section.prepare_section_row`), the same shape the
+    :func:`ocean_metrics.plot.section.prepare_section_row`), the same shape the
     model-only ``section`` family's own item carries under ``"field"`` instead of
     a test/reference/difference trio under ``"aligned"``.
     """
     test = _section_field()
     reference = test + 0.5
     return {
-        "aligned": {"test": test, "reference": reference, "difference": test - reference},
+        "aligned": {
+            "test": test,
+            "reference": reference,
+            "difference": test - reference,
+        },
         "units": "mmol m-3",
         "standard_name": None,
         "depth": None,
@@ -1290,7 +1314,9 @@ def _section_row_item() -> dict:
     }
 
 
-def _time_depth_row_item(reference: str = "woa23", row_label: str | None = None) -> dict:
+def _time_depth_row_item(
+    reference: str = "woa23", row_label: str | None = None
+) -> dict:
     """One time_depth_row spec item: what a pooled ``timeSeriesProfile``
     comparison's own ``as_item()`` builds (see
     ``Comparison.is_time_depth``/``Comparison.plot``).
@@ -1298,7 +1324,7 @@ def _time_depth_row_item(reference: str = "woa23", row_label: str | None = None)
     Reuses :func:`_time_depth_field`'s dense (time, depth) point shape for all
     three lanes -- a real comparison's own pair keeps whatever raggedness the
     station has, but a small dense fixture here is enough to draw all three
-    panels (and :func:`~ocean_skill.plot.time_depth.default_mark`'s own
+    panels (and :func:`~ocean_metrics.plot.time_depth.default_mark`'s own
     "pcolormesh" choice) without also exercising the scatter branch, which the
     dedicated ``tests/test_tsp_end_to_end.py`` plotting tests already check
     against a genuinely ragged station.
@@ -1393,7 +1419,7 @@ def test_matplotlib_stacked_section_row_labels_each_row_from_its_own_source():
     assert "woa_a" in titles
     assert "woa_b" in titles
     row_labels = {
-        ax._osk_row_label.get_text() for ax in fig.axes if hasattr(ax, "_osk_row_label")
+        ax._om_row_label.get_text() for ax in fig.axes if hasattr(ax, "_om_row_label")
     }
     assert row_labels == {"A", "B"}
 
@@ -1573,7 +1599,7 @@ def test_a_named_canvas_reaches_the_interactive_frame_too(family):
 #
 # ``domain`` has always taken a ``(lon_min, lat_min, lon_max, lat_max)`` bbox; it now
 # also takes an (N, 2) vertex ring — a curvilinear source's true, possibly rotated,
-# perimeter (see ``ocean_skill.align.perimeter_of``) — and the interactive renderer
+# perimeter (see ``ocean_metrics.align.perimeter_of``) — and the interactive renderer
 # used to drop the option outright (it sat in holoviews_renderer.render's ``drops``).
 
 _DOMAIN_RING = [[261.0, 19.0], [269.0, 20.0], [268.0, 25.0], [262.0, 24.0]]
@@ -1638,7 +1664,9 @@ def test_domain_reaches_every_interactive_family(family):
     """
     items = _INTERACTIVE_FAMILIES[family]()
     out = render(
-        PlotSpec(family=_family_of(family), items=items, options={"domain": _DOMAIN_RING}),
+        PlotSpec(
+            family=_family_of(family), items=items, options={"domain": _DOMAIN_RING}
+        ),
         renderer="holoviews",
     )
     assert _hv_paths(out), f"{family}: domain= was accepted and dropped"
@@ -1669,9 +1697,7 @@ def _matplotlib_dashed_lines(fig):
 
 def test_matplotlib_draws_the_domain_ring_on_every_panel(two_rows):
     fig = render(
-        PlotSpec(
-            family="field_grid", items=two_rows, options={"domain": _DOMAIN_RING}
-        ),
+        PlotSpec(family="field_grid", items=two_rows, options={"domain": _DOMAIN_RING}),
         renderer="matplotlib",
     )
     dashed = _matplotlib_dashed_lines(fig)
@@ -1684,9 +1710,7 @@ def test_matplotlib_draws_the_domain_ring_on_every_panel(two_rows):
 
 def test_matplotlib_domain_bbox_still_draws_a_rectangle(two_rows):
     fig = render(
-        PlotSpec(
-            family="field_grid", items=two_rows, options={"domain": _DOMAIN_BBOX}
-        ),
+        PlotSpec(family="field_grid", items=two_rows, options={"domain": _DOMAIN_BBOX}),
         renderer="matplotlib",
     )
     dashed = _matplotlib_dashed_lines(fig)
@@ -1701,7 +1725,7 @@ def test_matplotlib_axes_frame_the_field_not_a_much_larger_domain_ring():
     """A field_row's axes must stay framed on the (small) field, not autoscale out
     to a much larger domain outline drawn only for context -- the ring is drawn
     via ax.add_artist rather than ax.plot for exactly this reason (see the
-    add_artist fix in ocean_skill.plot.matplotlib_renderer._draw_map).
+    add_artist fix in ocean_metrics.plot.matplotlib_renderer._draw_map).
     """
     item = _row_item()  # a field spanning lon 260-270, lat 18-26
     huge_domain = (0.0, -80.0, 360.0, 80.0)  # a near-global ring for contrast
@@ -1713,8 +1737,12 @@ def test_matplotlib_axes_frame_the_field_not_a_much_larger_domain_ring():
     assert geo_axes, "expected at least one GeoAxes panel"
     for ax in geo_axes:
         xlim, ylim = ax.get_xlim(), ax.get_ylim()
-        assert xlim[1] - xlim[0] < 50, f"lon span {xlim} framed on the domain, not the field"
-        assert ylim[1] - ylim[0] < 50, f"lat span {ylim} framed on the domain, not the field"
+        assert xlim[1] - xlim[0] < 50, (
+            f"lon span {xlim} framed on the domain, not the field"
+        )
+        assert ylim[1] - ylim[0] < 50, (
+            f"lat span {ylim} framed on the domain, not the field"
+        )
 
 
 def test_matplotlib_domain_none_draws_nothing(two_rows):
@@ -1739,9 +1767,7 @@ def _big_row_item(shape=(400, 550), **over) -> dict:
     ny, nx = shape
     rng = np.random.default_rng(0)
     coords = {"lat": np.linspace(18, 31, ny), "lon": np.linspace(260, 280, nx)}
-    test = xr.DataArray(
-        rng.normal(5.0, 1.0, shape), dims=("lat", "lon"), coords=coords
-    )
+    test = xr.DataArray(rng.normal(5.0, 1.0, shape), dims=("lat", "lon"), coords=coords)
     ref = xr.DataArray(rng.normal(5.0, 1.0, shape), dims=("lat", "lon"), coords=coords)
     return {
         "aligned": {"test": test, "reference": ref, "difference": test - ref},
@@ -1763,7 +1789,7 @@ def _element_kinds(obj) -> list[str]:
 
 
 def test_a_big_field_row_mesh_is_rasterized_and_a_small_one_is_not():
-    from ocean_skill.plot.holoviews_renderer import RASTERIZE_ABOVE_CELLS
+    from ocean_metrics.plot.holoviews_renderer import RASTERIZE_ABOVE_CELLS
 
     small, big = (8, 10), (400, 550)
     assert small[0] * small[1] < RASTERIZE_ABOVE_CELLS < big[0] * big[1]
@@ -1820,7 +1846,7 @@ def test_static_field_row_accepts_rasterize_and_hover_with_a_warning():
 
 
 # ---------------------------------------------------------------------------
-# coastline_resolution: see ocean_skill.plot.coastline. "auto" (the default)
+# coastline_resolution: see ocean_metrics.plot.coastline. "auto" (the default)
 # scales Natural Earth to the panel's own extent -- the small domain _field_row()
 # items use (8 x 10 degrees) is well under both AdaptiveScaler thresholds, so it
 # resolves to "10m" in both renderers. That holds only under the
@@ -1960,7 +1986,7 @@ def test_coastline_resolution_gshhs_falls_back_to_natural_earth_interactively(
 
 # ---------------------------------------------------------------------------
 # land: the grey fill _basemap paints over the field, which can hide data hugging
-# or crossing the coastline (see ocean_skill.plot.matplotlib_renderer._basemap).
+# or crossing the coastline (see ocean_metrics.plot.matplotlib_renderer._basemap).
 # True (default) is today's opaque fill, a float in [0, 1] fades it while keeping
 # the coastline outline, and False draws neither -- a completely bare map.
 # ---------------------------------------------------------------------------
@@ -2001,7 +2027,9 @@ def test_land_opacity_sets_fill_alpha():
         for a in ax.get_children()
         if isinstance(a, FeatureArtist) and a._feature.name == "land"
     ]
-    assert artists and all(a._kwargs.get("alpha") == pytest.approx(0.4) for a in artists)
+    assert artists and all(
+        a._kwargs.get("alpha") == pytest.approx(0.4) for a in artists
+    )
 
 
 @pytest.mark.parametrize("bad", [-0.1, 1.5, "half"])
@@ -2126,9 +2154,7 @@ def test_static_field_row_tiles_false_is_the_default_and_silent():
 
 def test_field_grid_gets_a_basemap_on_every_row_by_default_interactively():
     two_rows = [_row_item(), _row_item()]
-    grid = render(
-        PlotSpec(family="field_grid", items=two_rows), renderer="holoviews"
-    )
+    grid = render(PlotSpec(family="field_grid", items=two_rows), renderer="holoviews")
     kinds = [type(n).__name__ for n in grid.traverse()]
     assert kinds.count("WMTS") == 6, kinds  # 2 rows x 3 panels
 
@@ -2183,7 +2209,7 @@ def _static_bar_labels(fig) -> set[tuple[str, ...]]:
     fig.canvas.draw()
     bars = set()
     for cax, _ in _colorbar_axes(fig):
-        axis = cax.xaxis if getattr(cax, "_osk_cbar_horizontal", False) else cax.yaxis
+        axis = cax.xaxis if getattr(cax, "_om_cbar_horizontal", False) else cax.yaxis
         bars.add(tuple(t.get_text() for t in axis.get_ticklabels() if t.get_text()))
     return bars
 
@@ -2285,7 +2311,8 @@ def test_vmin_vmax_pin_a_declared_log_range_the_same_way_in_both_renderers(key):
     if movie:
         # one HoloMap per panel; lay their first frames side by side
         maps = [
-            el for el in getattr(obj, "object", obj).traverse()
+            el
+            for el in getattr(obj, "object", obj).traverse()
             if isinstance(el, hv.HoloMap)
         ]
         drawn = hv.Layout([m[m.kdims[0].values[0]] for m in maps])
@@ -2313,13 +2340,13 @@ def test_the_interactive_renderer_loads_bokeh_even_after_a_bare_hvplot_import():
     import sys
     from pathlib import Path
 
-    # this checkout's ocean_skill, not whichever one is installed
+    # this checkout's ocean_metrics, not whichever one is installed
     root = str(Path(__file__).resolve().parents[1])
     env = {**os.environ, "PYTHONPATH": root}
     code = (
         "import hvplot, holoviews as hv\n"
         "assert hv.Store.renderers.get('bokeh') and not hasattr(hv.opts, 'Curve')\n"
-        "from ocean_skill.plot.holoviews_renderer import _extension\n"
+        "from ocean_metrics.plot.holoviews_renderer import _extension\n"
         "_extension()\n"
         "assert hasattr(hv.opts, 'Curve')\n"
     )

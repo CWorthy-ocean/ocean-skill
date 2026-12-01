@@ -13,12 +13,12 @@ Run:  python examples/gom_woa_nutrients.py
 
 from pathlib import Path
 
-import ocean_skill as osk
-from ocean_skill import align as osk_align
-from ocean_skill import metrics as osk_metrics
-from ocean_skill import roms
-from ocean_skill.catalog import resolve
-from ocean_skill.plot.matplotlib_renderer import field_grid
+import ocean_metrics as om
+from ocean_metrics import align as om_align
+from ocean_metrics import metrics as om_metrics
+from ocean_metrics import roms
+from ocean_metrics.catalog import resolve
+from ocean_metrics.plot.matplotlib_renderer import field_grid
 
 OUT = Path("output/gom_woa")
 METHOD = "conservative_normed"
@@ -52,7 +52,7 @@ VARIABLES = [
     ),
 ]
 
-model = osk.read("GOM_bgc")
+model = om.read("GOM_bgc")
 meta = resolve("GOM_bgc").metadata
 surface = roms.surface(model, meta)
 
@@ -61,14 +61,14 @@ for std_name, woa_entry, woa_var, short in VARIABLES:
     m = surface[std_name].mean("time", keep_attrs=True)
     m.attrs.setdefault("units", "mmol/m^3")
 
-    o = osk.read(woa_entry)[woa_var].isel(time=0).isel(depth=0)
+    o = om.read(woa_entry)[woa_var].isel(time=0).isel(depth=0)
     o = o * (RHO_SEAWATER / 1000.0)  # umol/kg -> mmol/m3
     o.attrs["units"] = "mmol/m^3"
 
-    aligned = osk_align.align(
+    aligned = om_align.align(
         m, o, method=METHOD, test_name="model", reference_name="obs"
     )
-    rec = osk_metrics.compute(
+    rec = om_metrics.compute(
         aligned,
         test_name="model",
         reference_name="obs",
@@ -95,7 +95,7 @@ for std_name, woa_entry, woa_var, short in VARIABLES:
         f"corr={rec['corr']:+.3f} sigma_ratio={rec['sigma_ratio']:.3f} n={rec['n']}"
     )
 
-csv = osk_metrics.write(records, OUT, stem="gom_woa_surface_nutrients")
+csv = om_metrics.write(records, OUT, stem="gom_woa_surface_nutrients")
 print("wrote:", csv)
 
 fig = field_grid(

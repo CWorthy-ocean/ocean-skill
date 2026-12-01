@@ -3,7 +3,7 @@
 Left to itself bokeh picks a colour bar's ticks and formats them, which is how an
 interactive bar came to read ``0.466, 0.911`` where the static one reads ``0.5, 1.0``.
 Every bar the holoviews renderer builds is now a ``FixedTicker`` at the values
-:func:`ocean_skill.plot._colorbar.colorbar_ticks` picks for its range, with a
+:func:`ocean_metrics.plot._colorbar.colorbar_ticks` picks for its range, with a
 ``major_label_overrides`` entry for *every* tick spelling it as that function does (a
 Unicode minus, a shared number of decimals, plain decimals on a log bar). An end with
 data beyond it keeps its ``≥``/``≤`` label, spelled the same way (``≥ 3.0``).
@@ -21,9 +21,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot._colorbar import colorbar_ticks, difference_limit
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot._colorbar import colorbar_ticks, difference_limit
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 MINUS = "\N{MINUS SIGN}"
 NITRATE = "mole_concentration_of_nitrate_in_sea_water"
@@ -173,7 +173,7 @@ def _assert_fixed(bar) -> None:
 
 
 def test_an_unclipped_bar_ticks_at_the_shared_round_values_each_labelled():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts((0.0, 3.0), (0.0, 3.0))
     ticks = colorbar_ticks(0.0, 3.0, log=False)
@@ -182,12 +182,18 @@ def test_an_unclipped_bar_ticks_at_the_shared_round_values_each_labelled():
     assert opts["major_label_overrides"] == dict(zip(ticks.values, ticks.labels))
     # what the reader sees: shared decimals, nothing like 0.466 / 0.911
     assert list(opts["major_label_overrides"].values()) == [
-        "0.0", "0.5", "1.0", "1.5", "2.0", "2.5", "3.0"
+        "0.0",
+        "0.5",
+        "1.0",
+        "1.5",
+        "2.0",
+        "2.5",
+        "3.0",
     ]
 
 
 def test_a_bar_always_has_its_ticks_even_when_its_data_range_is_unknown():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts((0.0, 3.0), None)
     assert opts is not None
@@ -198,14 +204,14 @@ def test_a_bar_always_has_its_ticks_even_when_its_data_range_is_unknown():
     "clim", [(5.0, 5.0), (3.0, 1.0), (float("nan"), 1.0), (0.0, float("inf"))]
 )
 def test_a_range_with_nothing_to_tick_and_no_clipped_end_leaves_bokeh_alone(clim):
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     assert _clip_colorbar_opts(clim, None) is None
     assert _clip_colorbar_opts((5.0, 5.0), (5.0, 5.0)) is None  # nothing past an end
 
 
 def test_a_clipped_end_is_labelled_in_the_bars_own_round_text():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     top = _clip_colorbar_opts((0.0, 3.0), (0.0, 3.4))["major_label_overrides"]
     assert top[3.0] == "≥ 3.0"
@@ -217,7 +223,7 @@ def test_a_clipped_end_is_labelled_in_the_bars_own_round_text():
 
 
 def test_a_pinned_limit_is_spelled_exactly_not_rounded_into_a_number_it_is_not():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts((0.37, 2.71), (0.0, 3.5))["major_label_overrides"]
     assert (opts[0.37], opts[2.71]) == ("≤ 0.37", "≥ 2.71")
@@ -226,7 +232,7 @@ def test_a_pinned_limit_is_spelled_exactly_not_rounded_into_a_number_it_is_not()
 
 
 def test_a_tick_within_a_tenth_of_a_forced_end_is_dropped_not_printed_over_it():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     lo, hi = 0.3, 2.7
     opts = _clip_colorbar_opts((lo, hi), (0.0, 3.0))
@@ -239,7 +245,7 @@ def test_a_tick_within_a_tenth_of_a_forced_end_is_dropped_not_printed_over_it():
 
 
 def test_a_clipped_end_can_carry_the_true_extreme():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts((0.0, 3.0), (-0.4, 3.4), label_clipped=True)
     labels = opts["major_label_overrides"]
@@ -249,7 +255,7 @@ def test_a_clipped_end_can_carry_the_true_extreme():
 
 
 def test_negative_labels_use_a_true_minus_sign():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     labels = _clip_colorbar_opts((-1.8, 1.8), (-2.5, 2.5))["major_label_overrides"]
     assert labels[-1.8] == f"≤ {MINUS}1.8"
@@ -259,7 +265,7 @@ def test_negative_labels_use_a_true_minus_sign():
 
 
 def test_a_log_bar_is_plain_decimals_and_a_clipped_end_reads_like_them():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     whole = _clip_colorbar_opts((0.01, 10.0), (0.01, 10.0), log=True)
     assert list(whole["major_label_overrides"].values()) == ["0.01", "0.1", "1", "10"]
@@ -529,7 +535,7 @@ def test_every_family_draws_its_bars_on_the_shared_round_ticks(build):
 
 
 def test_a_skill_map_bar_gets_the_shared_ticks():
-    from ocean_skill.plot.map_metrics import build_items
+    from ocean_metrics.plot.map_metrics import build_items
     from tests.test_map_metrics import _records
 
     items = build_items(_records(n=24), metrics=("bias",), grid="regular")
@@ -583,7 +589,7 @@ def _xy(**options):
 
 
 def test_an_xy_depth_bar_ticks_at_the_shared_round_values():
-    from ocean_skill.plot import xy as xy_plot
+    from ocean_metrics.plot import xy as xy_plot
     from tests.test_xy_holoviews import _ts_items
 
     scale = xy_plot.compose(_ts_items(), color_by="depth").colorbar
@@ -640,8 +646,8 @@ def test_holoviews_clim_matches_the_static_norm_for_centred_and_spread(
     standard_name, statistic, field, expected
 ):
     """One policy, two renderers: a signed anomaly is centred on 0, a spread from 0."""
-    from ocean_skill.colormaps import norm_for
-    from ocean_skill.plot.matplotlib_renderer import _limits
+    from ocean_metrics.colormaps import norm_for
+    from ocean_metrics.plot.matplotlib_renderer import _limits
 
     if statistic is not None:
         field = field.assign_attrs(statistic=statistic)

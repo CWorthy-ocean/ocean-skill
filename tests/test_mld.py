@@ -1,22 +1,22 @@
-"""Tests for mixed layer depth (threshold methods): ocean_skill/mld.py.
+"""Tests for mixed layer depth (threshold methods): ocean_metrics/mld.py.
 
 Three layers, tested separately: the pure per-column crossing scan
-(:func:`ocean_skill.mld._mld_threshold_1d`, hand-worked so the exact interpolated
+(:func:`ocean_metrics.mld._mld_threshold_1d`, hand-worked so the exact interpolated
 answer is checkable by arithmetic), the vectorized xarray wrapper and calculators on
-a synthetic water column, and the wiring into :func:`ocean_skill.operators.resolve_variable`
-and :func:`ocean_skill.comparison._prepare`.
+a synthetic water column, and the wiring into :func:`ocean_metrics.operators.resolve_variable`
+and :func:`ocean_metrics.comparison._prepare`.
 
 The density path is checked against gsw itself rather than a hand-derived number:
 TEOS-10 potential density has no simpler formula to work out by hand, so the test
 computes sigma0 independently with gsw and feeds it through the same crossing scan,
-then asserts :func:`ocean_skill.mld.mld_density_threshold` reproduces that number.
+then asserts :func:`ocean_metrics.mld.mld_density_threshold` reproduces that number.
 That still catches real bugs -- a flipped pressure sign, the wrong SA/CT chaining
 order, a broadcasting mistake -- without re-deriving TEOS-10.
 
 Each method's output is also checked for the CF name it carries: the criterion
 variable and nothing else (CF's ``ocean_mixed_layer_thickness_defined_by_<criterion>``
 family has no slot for the threshold or the reference depth, which ride on attrs), plus
-the short labels :func:`ocean_skill.vars.short_name` gives those names.
+the short labels :func:`ocean_metrics.vars.short_name` gives those names.
 """
 
 from __future__ import annotations
@@ -25,10 +25,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import mld
-from ocean_skill.comparison import _prepare
-from ocean_skill.operators import resolve_variable, spec_names
-from ocean_skill.vars import lookup, short_name
+from ocean_metrics import mld
+from ocean_metrics.comparison import _prepare
+from ocean_metrics.operators import resolve_variable, spec_names
+from ocean_metrics.vars import lookup, short_name
 
 #: The CF name each method's output must carry -- one per criterion variable. Spelled
 #: out in full here rather than imported from ``mld._STANDARD_NAMES``, so the tests pin
@@ -343,15 +343,17 @@ def test_prepare_accepts_a_plain_surface_selection_alongside_calculate():
 def _mock_grid_source(monkeypatch, ds, meta):
     from unittest import mock
 
-    monkeypatch.setattr("ocean_skill.catalog.resolve", lambda name: mock.Mock(metadata=meta))
-    monkeypatch.setattr("ocean_skill.read", lambda name, **kw: ds)
+    monkeypatch.setattr(
+        "ocean_metrics.catalog.resolve", lambda name: mock.Mock(metadata=meta)
+    )
+    monkeypatch.setattr("ocean_metrics.read", lambda name, **kw: ds)
 
 
 def test_prepare_source_accepts_the_comparison_lane_surface_default(monkeypatch):
     """Comparison._prepare_lane's own injected select, reproduced directly against
     prepare_source -- the function both it and Field.prepare() call.
     """
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     ds = _water_column(DEPTH, TEMP)
     spec = {"calculate": "mld", "method": "temperature_threshold"}
@@ -368,7 +370,7 @@ def test_field_surfaced_default_accepts_a_calculate_spec(monkeypatch):
     """Field._surfaced() (the grid surface default a bare plot()/prepare() falls
     through to) must not turn a calculated variable's own no-op depth into an error.
     """
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     ds = _water_column(DEPTH, TEMP)
     spec = {"calculate": "mld", "method": "temperature_threshold"}
@@ -391,8 +393,8 @@ def test_field_surfaced_default_accepts_a_calculate_spec(monkeypatch):
 
 
 def test_a_calculated_field_names_itself_from_the_computed_field(monkeypatch):
-    from ocean_skill.colormaps import cmaps_for
-    from ocean_skill.field import Field
+    from ocean_metrics.colormaps import cmaps_for
+    from ocean_metrics.field import Field
 
     ds = _water_column(DEPTH, TEMP)
     spec = {"calculate": "mld", "method": "temperature_threshold"}
@@ -407,7 +409,7 @@ def test_a_calculated_field_names_itself_from_the_computed_field(monkeypatch):
 
 
 def test_an_explicit_standard_name_on_the_spec_still_wins(monkeypatch):
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     ds = _water_column(DEPTH, TEMP)
     spec = {

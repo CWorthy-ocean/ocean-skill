@@ -21,9 +21,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import cache as _cache
-from ocean_skill import comparison
-from ocean_skill.comparison import (
+from ocean_metrics import cache as _cache
+from ocean_metrics import comparison
+from ocean_metrics.comparison import (
     Comparison,
     _display_depth,
     _identity,
@@ -146,13 +146,13 @@ def test_prepare_lane_resolves_each_sides_own_select_and_aggregate():
         calls[kwargs.get("require_reduced") or "test"] = (select, aggregate)
         return None, None
 
-    with mock.patch("ocean_skill.comparison.prepare_source", fake_prepare_source):
+    with mock.patch("ocean_metrics.comparison.prepare_source", fake_prepare_source):
         c._prepare_lane("model", True, False, role="test")
         c._prepare_lane("woa23_nitrate_month01", True, False, role="reference")
 
     # "depth": "surface" on both sides is the compare lane's own default, injected
     # by _prepare_lane now that an absent depth key no longer means that on its own
-    # (see ocean_skill.comparison._prepare's `surface` flag).
+    # (see ocean_metrics.comparison._prepare's `surface` flag).
     assert calls["test"] == (
         {"month": 1, "depth": "surface"},
         {"time": {"groupby": "month", "reduce": "mean"}},
@@ -221,7 +221,8 @@ def test_a_season_select_key_the_aggregate_creates_is_applied_after_it(monthly):
     """The season analogue of the month test above -- and the mechanism the WOA
     per-lane recipe in this module's own docstring needs for a seasonal test
     lane: {"season": "JJA"} matches nothing before the groupby runs and exactly
-    one field after."""
+    one field after.
+    """
     da, _ = _prepare(
         monthly,
         {},
@@ -321,7 +322,8 @@ def test_seasonal_test_lane_against_a_time_meaned_reference():
     model spanning several years needs a season picked out of its own
     climatology, while a reference already reduced to one field just needs its
     lone time step meaned away -- both through the same per-lane aggregate/select
-    pair-spec machinery, unchanged."""
+    pair-spec machinery, unchanged.
+    """
     c = Comparison(
         reference="woa23_nitrate_month01",
         test="model",
@@ -338,13 +340,13 @@ def test_seasonal_test_lane_against_a_time_meaned_reference():
         calls[kwargs.get("require_reduced") or "test"] = (select, aggregate)
         return None, None
 
-    with mock.patch("ocean_skill.comparison.prepare_source", fake_prepare_source):
+    with mock.patch("ocean_metrics.comparison.prepare_source", fake_prepare_source):
         c._prepare_lane("model", True, False, role="test")
         c._prepare_lane("woa23_nitrate_month01", True, False, role="reference")
 
     # "depth": "surface" on both sides is the compare lane's own default, injected
     # by _prepare_lane now that an absent depth key no longer means that on its own
-    # (see ocean_skill.comparison._prepare's `surface` flag).
+    # (see ocean_metrics.comparison._prepare's `surface` flag).
     assert calls["test"] == (
         {"season": "JJA", "depth": "surface"},
         {"time": {"groupby": "season", "reduce": "mean"}},
@@ -354,9 +356,7 @@ def test_seasonal_test_lane_against_a_time_meaned_reference():
 
 def test_a_key_matching_neither_pass_warns_but_does_not_raise(monthly):
     with pytest.warns(UserWarning, match="matched no axis"):
-        da, _ = _prepare(
-            monthly, {}, "a", {"nonexistent_axis": 1}, {"time": "mean"}
-        )
+        da, _ = _prepare(monthly, {}, "a", {"nonexistent_axis": 1}, {"time": "mean"})
     assert "time" not in da.dims  # the aggregate still ran; only the bad key warned
 
 
@@ -381,7 +381,7 @@ def test_compare_fans_depth_into_both_sides_of_a_pair_select():
     declared = {"model": {"variables": []}, "obs": {"variables": []}}
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -402,7 +402,7 @@ def test_compare_fans_depth_into_both_sides_of_a_pair_select():
 def test_compare_refuses_a_pair_select_that_disagrees_on_depth():
     declared = {"model": {"variables": []}, "obs": {"variables": []}}
     with mock.patch(
-        "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+        "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
     ):
         with pytest.raises(ValueError, match="disagrees"):
             comparison.compare(
@@ -422,7 +422,7 @@ def test_compare_derives_depths_default_from_an_agreeing_pair_select():
     declared = {"model": {"variables": []}, "obs": {"variables": []}}
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=declared[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -474,14 +474,14 @@ def test_identity_is_insensitive_to_pair_select_key_order():
 
 
 def test_field_refuses_a_pair_select():
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     with pytest.raises(TypeError, match="pair-spec select"):
         Field("model", "temperature", select={"test": {"month": 1}, "reference": {}})
 
 
 def test_field_refuses_a_pair_aggregate():
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     with pytest.raises(TypeError, match="pair-spec aggregate"):
         Field(
@@ -492,7 +492,7 @@ def test_field_refuses_a_pair_aggregate():
 
 
 def test_field_refuses_a_one_sided_select_the_same_way_comparison_does():
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     with pytest.raises(ValueError, match="reference"):
         Field("model", "temperature", select={"test": {"month": 1}})

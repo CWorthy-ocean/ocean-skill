@@ -5,12 +5,12 @@ expensive part is pairing the model with the observations at the observations' o
 and levels. Everything a caller then varies -- a time slice, depth levels or bands, a
 monthly mean, detiding -- is arithmetic on those pairs, so the *basic* comparison is
 built once (:meth:`Comparison._pairs_base`: its own aligned pair) and every variant
-derived from it (:mod:`ocean_skill.pairs`) without reading the model again. ("Surface"
+derived from it (:mod:`ocean_metrics.pairs`) without reading the model again. ("Surface"
 is not one of the variants: a cast or a deep mooring has no surface measurement, see
 ``tests/test_surface_and_layers.py``.)
 
 These run the real ``Comparison.align`` pipeline against a small synthetic ROMS grid
-(``tests/_tidal_roms.py``) with only ``osk.read``/``catalog.resolve`` stubbed, and prove
+(``tests/_tidal_roms.py``) with only ``om.read``/``catalog.resolve`` stubbed, and prove
 "the model is not read" by making the stubbed read raise for the model once the base
 exists.
 """
@@ -25,9 +25,9 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import cache, catalog, comparison
-from ocean_skill.comparison import Comparison, _DerivationPlan, compare
+import ocean_metrics as om
+from ocean_metrics import cache, catalog, comparison
+from ocean_metrics.comparison import Comparison, _DerivationPlan, compare
 from tests._tidal_roms import tidal_roms
 
 POINT = (200.01, 50.01)  # the middle cell of the fixture's 3 x 3 grid
@@ -140,8 +140,8 @@ class World:
         }
         self.model_reads = 0
         self.model_blocked = False
-        monkeypatch.setattr(osk, "read", self._read)
-        monkeypatch.setattr("ocean_skill.sources.read", self._read)
+        monkeypatch.setattr(om, "read", self._read)
+        monkeypatch.setattr("ocean_metrics.sources.read", self._read)
         monkeypatch.setattr(
             catalog,
             "resolve",
@@ -579,7 +579,7 @@ def test_a_season_mask_fan_pools_stations_as_samples(world):
     # times={"seasons": [...]} keeps each season's samples (not one seasonal mean), and
     # pool() scores every station's pairs together: n is the sum of the stations'
     # valid pairs, and the metrics are those of the concatenated pile
-    from ocean_skill import metrics
+    from ocean_metrics import metrics
 
     _align("visits")
     _align("moor")
@@ -1145,7 +1145,7 @@ def test_a_kept_levels_band_of_a_gridded_reference_is_refused(world):
 
 
 def test_a_kept_levels_band_of_a_bare_field_or_lane_is_refused(world):
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     with pytest.raises(ValueError, match="only answerable for station data"):
         _prepare(world.model, world.model_meta, TEMPERATURE, {"depth": KEEP_6})

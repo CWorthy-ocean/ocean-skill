@@ -18,7 +18,7 @@ import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot.summary import (
+from ocean_metrics.plot.summary import (
     _group_styles,
     _signed_medabs,
     _summary_point_specs,
@@ -186,7 +186,10 @@ def test_alpha_reaches_the_points_but_not_the_star(diagram, comparisons):
 
 def test_alpha_dict_styles_one_group_leaves_the_rest_opaque(comparisons):
     fig = target(
-        comparisons, color_by="variable", alpha={"sea_water_salinity": 0.2}, legend_style=None
+        comparisons,
+        color_by="variable",
+        alpha={"sea_water_salinity": 0.2},
+        legend_style=None,
     )
     ax = fig.axes[0]
     alphas = [c.get_alpha() for c in ax.collections]
@@ -257,10 +260,10 @@ def test_colors_dict_partial_override_falls_back_to_the_cycle(comparisons):
     """Naming one level doesn't force the caller to name every level.
 
     The levels it leaves alone keep the colour their variable always has
-    (:func:`~ocean_skill.plot.style.variable_colors`), not whichever one their position
+    (:func:`~ocean_metrics.plot.style.variable_colors`), not whichever one their position
     would have drawn.
     """
-    from ocean_skill.plot.style import COLOR_CYCLE, variable_colors
+    from ocean_metrics.plot.style import COLOR_CYCLE, variable_colors
 
     auto = variable_colors(["sea_water_temperature", "sea_water_salinity", "nitrate"])
 
@@ -296,14 +299,16 @@ def test_marker_by_only_swatches_match_the_points_they_key(comparisons):
         ("sea_water_temperature", "sea_water_salinity", "nitrate"),
         strict=True,
     ):
-        from ocean_skill.plot.summary import pretty_level
+        from ocean_metrics.plot.summary import pretty_level
 
         assert swatch_colors[pretty_level("variable", level)] == pt_color
 
 
 def test_grid_swatches_honor_explicit_colors_and_marker_scale(comparisons):
     """``legend_style="grid"``'s cells key on the same ``colors``/``marker_scale`` dicts."""
-    for c, method in zip(comparisons, ("depth_interp", "mld_interp", "esper"), strict=True):
+    for c, method in zip(
+        comparisons, ("depth_interp", "mld_interp", "esper"), strict=True
+    ):
         c._metrics["method"] = method
 
     fig = target(
@@ -335,7 +340,7 @@ def items(comparisons):
 
 
 def _interactive_target(items, **kwargs):
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     return _target(items, **kwargs)
 
@@ -476,7 +481,9 @@ def test_interactive_colors_dict_rejects_an_unknown_level(items):
 def test_taylor_summary_points_draws_one_centroid_per_group_matching_its_colour_and_shape(
     comparisons,
 ):
-    fig = taylor(comparisons, color_by="variable", summary_points=True, legend_style=None)
+    fig = taylor(
+        comparisons, color_by="variable", summary_points=True, legend_style=None
+    )
     lines = _taylor_lines(fig)
     # base sample points draw at Line2D's default zorder (2); every overlay/centroid
     # is 10 -- see test_taylor_summary_split_markers_matches_colour_and_marker_shape
@@ -487,8 +494,12 @@ def test_taylor_summary_points_draws_one_centroid_per_group_matching_its_colour_
     centroids = [ln for ln in lines if ln.get_zorder() == 10]
     assert len(centroids) == 3, "one centroid per group (3 variables)"
     for c in centroids:
-        assert c.get_marker() == "o", "centroid keeps the individual marker, never a hexagon"
-        assert c.get_markeredgecolor() == "k", "centroid stays black-edged, its own emphasis"
+        assert c.get_marker() == "o", (
+            "centroid keeps the individual marker, never a hexagon"
+        )
+        assert c.get_markeredgecolor() == "k", (
+            "centroid stays black-edged, its own emphasis"
+        )
     assert {c.get_markerfacecolor() for c in centroids} <= sample_colors, (
         "every centroid's colour must be one already used by the base cloud"
     )
@@ -576,7 +587,9 @@ def test_overlay_and_summary_points_do_not_add_legend_entries(comparisons):
 
 
 def test_overlay_marker_scale_and_alpha_default_to_emphasized(comparisons):
-    fig = target(comparisons, color_by="variable", overlay=[comparisons[0]], legend_style=None)
+    fig = target(
+        comparisons, color_by="variable", overlay=[comparisons[0]], legend_style=None
+    )
     ax = fig.axes[0]
     overlay_collection = next(c for c in ax.collections if c.get_zorder() == 10)
     assert overlay_collection.get_sizes()[0] == pytest.approx(70 * 1.8**2)
@@ -627,7 +640,9 @@ def test_target_signed_medabs_keeps_magnitude_where_median_would_cancel():
         _FakeComparison("a", 0.9, 1.2, 0.10, 0.20, "sea_water_temperature"),  # x=+0.20
         _FakeComparison("b", 0.8, 0.8, -0.30, 0.40, "sea_water_temperature"),  # x=-0.40
     ]
-    fig = target(pair, color_by="variable", summary_points="signed_medabs", legend_style=None)
+    fig = target(
+        pair, color_by="variable", summary_points="signed_medabs", legend_style=None
+    )
     cx, cy = _star(fig)
     # magnitude = median(|+0.20|, |-0.40|) = 0.30; sign = sign(median(+0.20, -0.40)) = -1
     assert cx == pytest.approx(-0.30)
@@ -669,12 +684,19 @@ def test_target_summary_weights_missing_on_some_records_warns_and_defaults_to_on
 ):
     comparisons[0]._metrics["n_eff"] = 5.0  # the other two comparisons carry none
     with pytest.warns(UserWarning, match="n_eff"):
-        target(comparisons, summary_points=True, summary_weights="n_eff", legend_style=None)
+        target(
+            comparisons, summary_points=True, summary_weights="n_eff", legend_style=None
+        )
 
 
 def test_target_summary_weights_missing_on_every_record_raises(comparisons):
     with pytest.raises(ValueError, match="no record carries"):
-        target(comparisons, summary_points=True, summary_weights="bogus_field", legend_style=None)
+        target(
+            comparisons,
+            summary_points=True,
+            summary_weights="bogus_field",
+            legend_style=None,
+        )
 
 
 def test_target_summary_weights_rejects_nonpositive_weights(comparisons):
@@ -682,14 +704,16 @@ def test_target_summary_weights_rejects_nonpositive_weights(comparisons):
     comparisons[1]._metrics["n_eff"] = 1.0
     comparisons[2]._metrics["n_eff"] = 1.0
     with pytest.raises(ValueError, match="finite"):
-        target(comparisons, summary_points=True, summary_weights="n_eff", legend_style=None)
+        target(
+            comparisons, summary_points=True, summary_weights="n_eff", legend_style=None
+        )
 
 
 def test_interactive_target_summary_weights_matches_static_star_position():
     """Both renderers must place the weighted centroid at the same coordinates."""
     import holoviews as hv
 
-    from ocean_skill.plot.holoviews_renderer import _target as interactive_target
+    from ocean_metrics.plot.holoviews_renderer import _target as interactive_target
 
     pair = [
         _FakeComparison(
@@ -702,7 +726,10 @@ def test_interactive_target_summary_weights_matches_static_star_position():
     items = [{"label": c.label, "metrics": c.metrics()} for c in pair]
 
     static_fig = target(
-        pair, color_by="variable", summary_points=True, summary_weights="n_eff",
+        pair,
+        color_by="variable",
+        summary_points=True,
+        summary_weights="n_eff",
         legend_style=None,
     )
     static_xy = _star(static_fig)
@@ -766,7 +793,12 @@ def test_summary_point_specs_splits_by_colour_and_marker_when_asked():
         "a split centroid defers to its group's own marker too"
     )
     groups = {(rec["variable"], rec["signal"]) for _, _, rec, _ in split}
-    assert groups == {("temp", "raw"), ("temp", "subtidal"), ("salt", "raw"), ("salt", "subtidal")}
+    assert groups == {
+        ("temp", "raw"),
+        ("temp", "subtidal"),
+        ("salt", "raw"),
+        ("salt", "subtidal"),
+    }
 
 
 def test_summary_point_specs_marker_field_same_as_style_field_is_a_no_op():
@@ -842,11 +874,17 @@ def test_target_summary_split_markers_matches_colour_and_marker_shape():
 def test_summary_split_markers_ignored_without_marker_by(comparisons):
     """Docstring contract: no marker_by means the usual one-centroid-per-group."""
     with_flag = target(
-        comparisons, color_by="variable", summary_points=True,
-        summary_split_markers=True, legend_style=None,
+        comparisons,
+        color_by="variable",
+        summary_points=True,
+        summary_split_markers=True,
+        legend_style=None,
     )
     without_flag = target(
-        comparisons, color_by="variable", summary_points=True, legend_style=None,
+        comparisons,
+        color_by="variable",
+        summary_points=True,
+        legend_style=None,
     )
     n_with = sum(1 for c in with_flag.axes[0].collections if c.get_zorder() == 10)
     n_without = sum(1 for c in without_flag.axes[0].collections if c.get_zorder() == 10)
@@ -861,8 +899,11 @@ def test_interactive_target_summary_split_markers_matches_static_colours():
     items = [{"label": c.label, "metrics": c.metrics()} for c in recs]
 
     static_fig = target(
-        recs, color_by="variable", marker_by="signal",
-        summary_points=True, summary_split_markers=True,
+        recs,
+        color_by="variable",
+        marker_by="signal",
+        summary_points=True,
+        summary_split_markers=True,
     )
     static_colors = {
         mcolors.to_hex(c.get_facecolor()[0])
@@ -871,8 +912,11 @@ def test_interactive_target_summary_split_markers_matches_static_colours():
     }
 
     obj = _interactive_target(
-        items, color_by="variable", marker_by="signal",
-        summary_points=True, summary_split_markers=True,
+        items,
+        color_by="variable",
+        marker_by="signal",
+        summary_points=True,
+        summary_split_markers=True,
     )
     # every overlay/centroid layer draws as hv.Scatter (the base cloud is hv.Points),
     # so isinstance + excluding the black reference dot already isolates exactly the
@@ -938,7 +982,10 @@ def test_taylor_marker_by_band_depth_with_summary_points_does_not_crash():
 
 def test_target_marker_by_band_depth_with_summary_points_does_not_crash():
     fig = target(
-        _band_comparisons(), color_by="variable", marker_by="depth", summary_points="median"
+        _band_comparisons(),
+        color_by="variable",
+        marker_by="depth",
+        summary_points="median",
     )
     ax = fig.axes[0]
     assert len([c for c in ax.collections if c.get_zorder() == 10]) == 2

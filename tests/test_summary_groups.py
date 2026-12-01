@@ -12,7 +12,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot.summary import paired, target, taylor
+from ocean_metrics.plot.summary import paired, target, taylor
 
 
 class _FakeComparison:
@@ -106,7 +106,7 @@ def test_paired_shares_one_group_legend(comparisons):
 
 
 def _interactive_target(items, **kwargs):
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     return _target(items, **kwargs)
 
@@ -129,6 +129,8 @@ def test_interactive_target_groups_defaults_color_by_to_group(items):
 
 
 def test_interactive_target_explicit_color_by_is_not_overridden(items):
-    obj = _interactive_target(items, groups=GROUPS, color_by="label", legend_style="legend")
+    obj = _interactive_target(
+        items, groups=GROUPS, color_by="label", legend_style="legend"
+    )
 
     assert {e.label for e in _points(obj)} == {"station A", "station B", "station C"}
