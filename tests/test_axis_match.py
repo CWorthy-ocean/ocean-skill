@@ -22,7 +22,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
+from ocean_metrics import align as A
 
 LAT = np.linspace(18, 26, 6)
 LON = np.linspace(-98, -90, 5)

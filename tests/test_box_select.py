@@ -6,7 +6,7 @@ no seam handling of its own and silently did nothing on a curvilinear (ROMS) gri
 where ``lon``/``lat`` are 2-D and neither names a dimension a per-axis ``.sel`` can
 use. This mirrors ``tests/test_operators.py``'s point-select tests in structure: a
 lon+lat *range* pair is a box exactly the way a lon+lat *scalar* pair is a point, and
-is routed the same way — through :func:`ocean_skill.align.subset_to_box` rather than
+is routed the same way — through :func:`ocean_metrics.align.subset_to_box` rather than
 two independent per-axis slices.
 """
 
@@ -18,8 +18,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
-from ocean_skill.operators import _box_selectable, box_in_spec, select
+from ocean_metrics import align as A
+from ocean_metrics.operators import _box_selectable, box_in_spec, select
 
 
 def _gridded(lat, lon=(-98.0, -96.0, -94.0, -92.0)):

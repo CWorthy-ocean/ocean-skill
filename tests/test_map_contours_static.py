@@ -2,7 +2,7 @@
 
 One test, on the stress case: a dateline-straddling comparison row stored in +-180, so
 the seam falls inside the array and a line joined across it would span the globe. The
-geometry itself (:mod:`ocean_skill.plot.map_contours`) and the pairing
+geometry itself (:mod:`ocean_metrics.plot.map_contours`) and the pairing
 (``tests/test_contour_pairing.py``) are tested elsewhere; this checks the static
 renderer acts on them. The item is built directly and handed to ``render(PlotSpec())``,
 with the land off -- the slow part of a map, and not what is checked here.
@@ -15,8 +15,8 @@ import xarray as xr
 from cartopy.mpl.geoaxes import GeoAxes
 from matplotlib.contour import ContourSet
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 
 def _straddling_180(*, scale: float = 1.0, shift: float = 0.0) -> xr.DataArray:

@@ -1,9 +1,9 @@
-"""Tests for :mod:`ocean_skill.suites.pages`: expanding a suite into pages.
+"""Tests for :mod:`ocean_metrics.suites.pages`: expanding a suite into pages.
 
 Pure and fast -- no catalog, no real data. ``extrema._native_time_index`` is
 monkeypatched to a small, fixed index (Jan-Mar 2010), the same stub pattern
 ``tests/test_extrema.py`` uses, since resolving ``latest``/``month: run`` and the
-injected time windows is the one place :func:`~ocean_skill.suites.pages.expand`
+injected time windows is the one place :func:`~ocean_metrics.suites.pages.expand`
 reads anything at all -- and even that read is coordinate-only.
 """
 
@@ -14,15 +14,15 @@ import json
 import pandas as pd
 import pytest
 
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import pages as P
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import pages as P
 
 INDEX = pd.date_range("2010-01-05", periods=10, freq="7D")  # Jan 5 .. Mar 9, 2010
 
 
 @pytest.fixture(autouse=True)
 def _time_index(monkeypatch):
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: INDEX)
 
 
 def _suite(pages, **top):
@@ -1023,8 +1023,8 @@ def test_expand_with_then_steps_is_json_serializable_and_deterministic():
 
 def test_summary_pages_own_kwargs_are_pinned_too():
     # a summary page's sizing kwargs live directly on `summary:`, not `plot:` -- see
-    # ocean_skill.suites.pages.build, which forwards page.kwargs (not page.plot)
-    # to osk.summary().
+    # ocean_metrics.suites.pages.build, which forwards page.kwargs (not page.plot)
+    # to om.summary().
     suite = _suite(
         [
             {
@@ -1247,7 +1247,7 @@ def test_build_refuses_a_section_page():
 # ``expand`` resolves each into a kwargs dict. Only the member that reads
 # ``defaults.test`` is pinned to the run (and cached by the field-page rule); every
 # other member is passed through as written, unless it says ``window: run``.
-# ``regions:`` is validated by ``ocean_skill.xy.normalize_regions`` (worker C's
+# ``regions:`` is validated by ``ocean_metrics.xy.normalize_regions`` (worker C's
 # module) -- tests that only need *some* regions use ``lenient_regions``, which swaps
 # that for a recorder, so they do not depend on its validation rules; the two that
 # exercise those rules for real say so.
@@ -1261,7 +1261,7 @@ def lenient_regions(monkeypatch):
     """Replace ``normalize_regions`` with a recorder that accepts anything."""
     calls = []
     monkeypatch.setattr(
-        "ocean_skill.xy.normalize_regions",
+        "ocean_metrics.xy.normalize_regions",
         lambda regions: calls.append(regions) or {},
         raising=False,
     )
@@ -1537,7 +1537,7 @@ def test_a_regions_error_is_reported_against_the_page(monkeypatch):
     def refuse(regions):
         raise ValueError("region 'a': no good")
 
-    monkeypatch.setattr("ocean_skill.xy.normalize_regions", refuse, raising=False)
+    monkeypatch.setattr("ocean_metrics.xy.normalize_regions", refuse, raising=False)
     with pytest.raises(
         ValueError, match=r"page 'xy': TS: regions: region 'a': no good"
     ):
@@ -1548,20 +1548,20 @@ def test_no_regions_leaves_the_key_none_and_never_calls_normalize(monkeypatch):
     def boom(regions):
         raise AssertionError("normalize_regions called without regions")
 
-    monkeypatch.setattr("ocean_skill.xy.normalize_regions", boom, raising=False)
+    monkeypatch.setattr("ocean_metrics.xy.normalize_regions", boom, raising=False)
     (page,) = P.expand(_xy_suite())
     assert page.kwargs["regions"] is None and page.kwargs["at_center"] == []
 
 
 def test_valid_regions_pass_the_real_normalize_regions():
-    # needs worker C's ocean_skill.xy.normalize_regions (no stub)
+    # needs worker C's ocean_metrics.xy.normalize_regions (no stub)
     regions = {"North West Pacific": _NWP, "Subpolar Gyre": _SG}
     (page,) = P.expand(_xy_suite(page={"regions": regions}))
     assert list(page.kwargs["regions"]) == list(regions)
 
 
 def test_a_bad_region_is_refused_at_expand_by_the_real_normalize_regions():
-    # needs worker C's ocean_skill.xy.normalize_regions (no stub): a region may only
+    # needs worker C's ocean_metrics.xy.normalize_regions (no stub): a region may only
     # constrain lon/lat, so a depth range is not a region
     bad = {"deep": {"depth": {"min": 0, "max": 100}}}
     with pytest.raises(ValueError, match=r"page 'xy': TS: regions:"):
@@ -1714,7 +1714,7 @@ def test_expand_of_an_xy_page_is_json_serializable_and_deterministic(lenient_reg
 
 
 def test_build_makes_one_field_per_member_then_hands_them_to_ts(monkeypatch):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     made, drawn = [], {}
 
@@ -1730,12 +1730,12 @@ def test_build_makes_one_field_per_member_then_hands_them_to_ts(monkeypatch):
             drawn["plot"] = opts
             return "figure"
 
-    monkeypatch.setattr(osk, "field", fake_field)
-    monkeypatch.setattr(osk, "TS", FakeTS, raising=False)
+    monkeypatch.setattr(om, "field", fake_field)
+    monkeypatch.setattr(om, "TS", FakeTS, raising=False)
     suite = _xy_suite(
         page={"regions": {"a": _NWP}, "at_center": ["WOA23"]}, plot={"ncols": 3}
     )
-    monkeypatch.setattr("ocean_skill.xy.normalize_regions", lambda r: {}, raising=False)
+    monkeypatch.setattr("ocean_metrics.xy.normalize_regions", lambda r: {}, raising=False)
     (page,) = P.expand(suite)
 
     assert P.build(page) == [("", "figure")]
@@ -1754,7 +1754,7 @@ def test_build_makes_one_field_per_member_then_hands_them_to_ts(monkeypatch):
 
 
 def test_build_passes_x_and_y_to_xy(monkeypatch):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     drawn = {}
 
@@ -1765,8 +1765,8 @@ def test_build_passes_x_and_y_to_xy(monkeypatch):
         def plot(self, **opts):
             return "figure"
 
-    monkeypatch.setattr(osk, "field", lambda source, variable, **kw: object())
-    monkeypatch.setattr(osk, "XY", FakeXY, raising=False)
+    monkeypatch.setattr(om, "field", lambda source, variable, **kw: object())
+    monkeypatch.setattr(om, "XY", FakeXY, raising=False)
     suite = _xy_suite("XY", page={"x": "phosphate", "y": "nitrate"})
     (page,) = P.expand(suite)
     P.build(page)
@@ -1890,9 +1890,9 @@ class _FakeComparison:
         return {"tag": self.tag}
 
 
-def _fake_osk(monkeypatch, *, test_families, contour_families=()):
-    """Stub osk.compare/ComparisonSet; returns the list of recorded calls."""
-    import ocean_skill as osk
+def _fake_om(monkeypatch, *, test_families, contour_families=()):
+    """Stub om.compare/ComparisonSet; returns the list of recorded calls."""
+    import ocean_metrics as om
 
     calls = {"compare": [], "plot": []}
 
@@ -1907,13 +1907,13 @@ def _fake_osk(monkeypatch, *, test_families, contour_families=()):
         tag = "test" if len(calls["compare"]) == 1 else "contour"
         return FakeSet(_FakeComparison(f, tag) for f in fams)
 
-    monkeypatch.setattr(osk, "compare", fake_compare)
-    monkeypatch.setattr(osk, "ComparisonSet", FakeSet)
+    monkeypatch.setattr(om, "compare", fake_compare)
+    monkeypatch.setattr(om, "ComparisonSet", FakeSet)
     return calls
 
 
 def test_build_compare_contours_true_passes_each_bucket_to_itself(monkeypatch):
-    calls = _fake_osk(monkeypatch, test_families=["section", "map"])
+    calls = _fake_om(monkeypatch, test_families=["section", "map"])
     page = _contour_page(True, plot={"contour_levels": [0]})
     (p,) = P.expand(_suite([page], defaults={"test": "stub"}))
     figs = P.build(p)
@@ -1927,7 +1927,7 @@ def test_build_compare_contours_true_passes_each_bucket_to_itself(monkeypatch):
 def test_build_compare_contours_mapping_builds_a_second_set_and_pairs_by_family(
     monkeypatch,
 ):
-    calls = _fake_osk(
+    calls = _fake_om(
         monkeypatch,
         test_families=["section", "map"],
         contour_families=["map", "section"],
@@ -1955,7 +1955,7 @@ def test_build_compare_contours_mapping_builds_a_second_set_and_pairs_by_family(
 
 
 def test_build_compare_contours_with_a_missing_family_is_refused(monkeypatch):
-    _fake_osk(monkeypatch, test_families=["section"], contour_families=["map"])
+    _fake_om(monkeypatch, test_families=["section"], contour_families=["map"])
     page = _contour_page({"variables": ["temperature"]})
     (p,) = P.expand(_suite([page], defaults={"test": "stub"}))
     with pytest.raises(ValueError, match=r"page 'x': contours: built no 'section'"):
@@ -1963,7 +1963,7 @@ def test_build_compare_contours_with_a_missing_family_is_refused(monkeypatch):
 
 
 def test_build_compare_contours_with_a_count_mismatch_is_refused(monkeypatch):
-    _fake_osk(monkeypatch, test_families=["map"], contour_families=["map", "map"])
+    _fake_om(monkeypatch, test_families=["map"], contour_families=["map", "map"])
     page = _contour_page({"variables": ["temperature"]})
     (p,) = P.expand(_suite([page], defaults={"test": "stub"}))
     with pytest.raises(ValueError, match=r"built 2 'map' comparison\(s\) for 1"):
@@ -1971,7 +1971,7 @@ def test_build_compare_contours_with_a_count_mismatch_is_refused(monkeypatch):
 
 
 def test_build_refuses_plot_contours_beside_the_page_key(monkeypatch):
-    _fake_osk(monkeypatch, test_families=["map"])
+    _fake_om(monkeypatch, test_families=["map"])
     page = _contour_page(True, plot={"contours": "x"})
     (p,) = P.expand(_suite([page], defaults={"test": "stub"}))
     with pytest.raises(ValueError, match=r"plot: contours: clashes"):
@@ -1979,7 +1979,7 @@ def test_build_refuses_plot_contours_beside_the_page_key(monkeypatch):
 
 
 def _fake_field(monkeypatch):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     calls = []
 
@@ -1996,7 +1996,7 @@ def _fake_field(monkeypatch):
         calls.append(obj)
         return obj
 
-    monkeypatch.setattr(osk, "field", fake_field)
+    monkeypatch.setattr(om, "field", fake_field)
     return calls
 
 
@@ -2036,7 +2036,7 @@ def _notes_page(notes):
 
 
 def test_compare_page_notes_pass_through_to_compare(monkeypatch):
-    calls = _fake_osk(monkeypatch, test_families=["map"])
+    calls = _fake_om(monkeypatch, test_families=["map"])
     (p,) = P.expand(
         _suite([_notes_page("ice-free months only")], defaults={"test": "stub"})
     )
@@ -2063,7 +2063,7 @@ def two_axes(monkeypatch):
         reads.append(source)
         return {"stub": INDEX, "other": _LATE}[source]
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", fake)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", fake)
     return reads
 
 
@@ -2263,9 +2263,9 @@ def test_a_draw_page_still_pins_the_figure_to_the_page_canvas():
     assert p.plot == {"arrows": True, "size": "page"}
 
 
-def _fake_draw_osk(monkeypatch, *, families=("map", "section")):
-    """Stub osk.compare returning a set whose draw methods record their kwargs."""
-    import ocean_skill as osk
+def _fake_draw_om(monkeypatch, *, families=("map", "section")):
+    """Stub om.compare returning a set whose draw methods record their kwargs."""
+    import ocean_metrics as om
 
     calls = []
 
@@ -2287,11 +2287,11 @@ def _fake_draw_osk(monkeypatch, *, families=("map", "section")):
             return "series-figure"
 
     monkeypatch.setattr(
-        osk,
+        om,
         "compare",
         lambda **kw: FakeSet(_FakeComparison(f, "test") for f in families),
     )
-    monkeypatch.setattr(osk, "ComparisonSet", FakeSet)
+    monkeypatch.setattr(om, "ComparisonSet", FakeSet)
     return calls
 
 
@@ -2299,7 +2299,7 @@ def _fake_draw_osk(monkeypatch, *, families=("map", "section")):
 def test_build_draws_the_whole_set_with_the_named_method_and_one_figure(
     monkeypatch, draw
 ):
-    calls = _fake_draw_osk(monkeypatch)  # two families: .plot() would split in two
+    calls = _fake_draw_om(monkeypatch)  # two families: .plot() would split in two
     page = _draw_page(draw, plot={"color_by": "variable"})
     (p,) = P.expand(_suite([page], defaults={"test": "stub"}))
     pairs = P.build(p)
@@ -2310,14 +2310,14 @@ def test_build_draws_the_whole_set_with_the_named_method_and_one_figure(
 
 
 def test_build_without_draw_still_splits_by_family_and_calls_plot(monkeypatch):
-    calls = _fake_draw_osk(monkeypatch)
+    calls = _fake_draw_om(monkeypatch)
     (p,) = P.expand(_suite([_draw_page()], defaults={"test": "stub"}))
     assert [s for s, _ in P.build(p)] == ["_map", "_section"]
     assert [name for name, _ in calls] == ["plot", "plot"]
 
 
 def test_build_metrics_series_forwards_its_own_kwargs(monkeypatch):
-    calls = _fake_draw_osk(monkeypatch)
+    calls = _fake_draw_om(monkeypatch)
     page = _draw_page("metrics_series", plot={"metrics": ["rmse", "bias"]})
     (p,) = P.expand(_suite([page], pdf=False, defaults={"test": "stub"}))
     P.build(p)
@@ -2353,8 +2353,8 @@ def odd_sources(monkeypatch):
             return clim
         raise KeyError(source)
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", fake_index)
-    monkeypatch.setattr("ocean_skill.sources.read", fake_read)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", fake_index)
+    monkeypatch.setattr("ocean_metrics.sources.read", fake_read)
 
 
 def test_a_time_axis_without_values_is_unreadable_not_timeless(monkeypatch):
@@ -2365,8 +2365,8 @@ def test_a_time_axis_without_values_is_unreadable_not_timeless(monkeypatch):
     def fake_index(source):
         raise ValueError(f"{source!r}'s time axis carries no coordinate values")
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", fake_index)
-    monkeypatch.setattr("ocean_skill.sources.read", lambda source: undecoded)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", fake_index)
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda source: undecoded)
     page = {
         "title": "x",
         "compare": {"test": "run", "reference": "woa", "variables": ["temperature"]},
@@ -2563,12 +2563,12 @@ def test_final_report_oxygen_gradient_page_interpolates_to_300_m(monkeypatch):
     import yaml
 
     monkeypatch.setattr(
-        "ocean_skill.extrema._native_time_index",
+        "ocean_metrics.extrema._native_time_index",
         lambda source: pd.DatetimeIndex(["2010-07-31 23:45", "2010-08-31 23:45"]),
     )
     template = (
         Path(__file__).resolve().parents[1]
-        / "ocean_skill/suites/templates/final-report.yaml"
+        / "ocean_metrics/suites/templates/final-report.yaml"
     )
     suite = SuiteConfig.model_validate(yaml.safe_load(template.read_text()))
     titles = [p.title for p in P.expand(suite)]

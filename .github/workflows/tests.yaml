@@ -58,7 +58,7 @@ jobs:
 
       # --no-deps: conda already installed every dependency; letting pip resolve
       # them again could swap conda's compiled builds for PyPI wheels.
-      - name: Install ocean-skill
+      - name: Install ocean-metrics
         shell: micromamba-shell {0}
         run: |
           python -V
@@ -74,7 +74,7 @@ jobs:
       # restores; only the main job per OS saves (Ubuntu 3.13 and the one macOS job),
       # so a job that ran a subset cannot replace the cache with an incomplete
       # snapshot. (The tests point
-      # ocean-skill's own download cache at a temp directory, so there is no
+      # ocean-metrics's own download cache at a temp directory, so there is no
       # pooch cache worth keeping.)
       - name: Restore cartopy data cache
         uses: actions/cache/restore@v4
@@ -90,7 +90,7 @@ jobs:
         shell: micromamba-shell {0}
         run: |
           python -V
-          pytest tests --cov=ocean_skill --cov-config=coverage.toml --cov-branch --cov-report=xml --durations=25
+          pytest tests --cov=ocean_metrics --cov-config=coverage.toml --cov-branch --cov-report=xml --durations=25
 
       - name: Save cartopy data cache
         if: always() && (runner.os == 'macOS' || matrix.python-version == '3.13')
@@ -109,7 +109,7 @@ jobs:
           name: test-${{ matrix.os }}-py${{ matrix.python-version }}
           fail_ci_if_error: false
 
-  # What `pip install ocean-skill` gives: no conda, so no xesmf or pyfes, and none
+  # What `pip install ocean-metrics` gives: no conda, so no xesmf or pyfes, and none
   # of the interactive extras. Checks that the package imports there and that the
   # tests which need none of those still pass; it does not run the whole suite.
   test-pip-core:
@@ -125,7 +125,7 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install ocean-skill with its dev tools
+      - name: Install ocean-metrics with its dev tools
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"

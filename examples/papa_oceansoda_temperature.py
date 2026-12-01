@@ -22,10 +22,10 @@ buried here:
 * **The download.** ERDDAP hands back a table whole, so a read narrowed afterwards has
   already been paid for: the twelve-year record comes down to have two years kept. The
   ``select=`` below therefore travels *with* the request as a server-side constraint
-  rather than following it — ``osk.compare`` does that itself for an ERDDAP entry, and
+  rather than following it — ``om.compare`` does that itself for an ERDDAP entry, and
   the explicit ``constraints=`` on the direct read is the same thing said by hand. The
   catalog still advertises the mooring's full 2013-2025 span, which is what
-  ``osk.find(time=...)`` searches on; only the request is narrow.
+  ``om.find(time=...)`` searches on; only the request is narrow.
 
 Swapping in a ROMS run covering Papa is a one-line change: point ``TEST`` at it. The
 model lane is sampled at the station whether it is 1-degree and rectilinear or
@@ -36,7 +36,7 @@ Run:  python examples/papa_oceansoda_temperature.py
 
 from pathlib import Path
 
-import ocean_skill as osk
+import ocean_metrics as om
 
 OUT = Path("output/papa_oceansoda")
 
@@ -45,14 +45,14 @@ REFERENCE = "ooi-gp03flma-rim01-02-ctdmog040"
 TEST = "oceansoda_ethz"
 PERIOD = ("2015-01-01", "2017-01-01")
 
-# Server-side, so the read is two years rather than twelve. osk.read forwards these to
+# Server-side, so the read is two years rather than twelve. om.read forwards these to
 # the ERDDAP reader verbatim; the compare below reaches the same constraints from its
 # own select=, so this spelling is only needed when reading the station on its own.
 constraints = {"time>=": PERIOD[0], "time<=": PERIOD[1]}
-station = osk.read(REFERENCE, constraints=constraints)
+station = om.read(REFERENCE, constraints=constraints)
 print(f"{REFERENCE}: {len(station)} rows over {PERIOD[0]} to {PERIOD[1]}")
 
-comparison = osk.compare(
+comparison = om.compare(
     reference=REFERENCE,
     test=TEST,
     variables=["temperature"],

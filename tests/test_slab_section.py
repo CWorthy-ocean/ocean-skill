@@ -2,14 +2,14 @@
 
 ``aggregate={"lon": "mean"}`` over a lon range leaves latitude and depth standing: the
 same shape of figure a ``transect`` draws, so the slab is re-spelled as one
-(:func:`ocean_skill.comparison._slab_to_section`) and everything downstream that already
-knows a section (:func:`ocean_skill.align.path_of`, ``_align_along_path``, the section
+(:func:`ocean_metrics.comparison._slab_to_section`) and everything downstream that already
+knows a section (:func:`ocean_metrics.align.path_of`, ``_align_along_path``, the section
 plots) handles it with no special case of its own.
 
-Layers, the house convention: the spec-level decision (:func:`~ocean_skill.operators
+Layers, the house convention: the spec-level decision (:func:`~ocean_metrics.operators
 .slab_axis`, a truth table), the curvilinear binned mean (checked against hand-computed
-bin means), the real pipeline for a :class:`~ocean_skill.field.Field` and a
-:class:`~ocean_skill.comparison.Comparison` on rectilinear and curvilinear sources, and
+bin means), the real pipeline for a :class:`~ocean_metrics.field.Field` and a
+:class:`~ocean_metrics.comparison.Comparison` on rectilinear and curvilinear sources, and
 the section plot's x axis and depth-sign handling.
 """
 
@@ -21,10 +21,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.operators import aggregate, slab_axis, slab_in_spec
+import ocean_metrics as om
+from ocean_metrics import catalog
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.operators import aggregate, slab_axis, slab_in_spec
 from tests.test_section_comparison import (  # noqa: F401  (patched_sources is a fixture)
     HC,
     N_S,
@@ -67,12 +67,12 @@ def _woa_like(*, descending_lat: bool = False) -> xr.Dataset:
 
 @pytest.fixture
 def patched_woa(monkeypatch):
-    """Patch osk.read/catalog.resolve so a real pipeline runs against ``_woa_like``."""
+    """Patch om.read/catalog.resolve so a real pipeline runs against ``_woa_like``."""
 
     def _patch(ds=None, *, meta=None):
         ds = _woa_like() if ds is None else ds
         meta = {} if meta is None else meta
-        monkeypatch.setattr(osk, "read", lambda n, **kw: ds)
+        monkeypatch.setattr(om, "read", lambda n, **kw: ds)
         monkeypatch.setattr(
             catalog, "resolve", lambda n: SimpleNamespace(metadata=meta)
         )
@@ -231,7 +231,7 @@ def test_a_rectilinear_lone_mean_is_still_the_plain_dimension_mean():
 def _field(name, **kwargs):
     kwargs.setdefault("select", {**BOX, "depth": DEPTHS})
     kwargs.setdefault("aggregate", MEAN_LON)
-    return osk.field(name, VAR, cache=False, **kwargs)
+    return om.field(name, VAR, cache=False, **kwargs)
 
 
 def test_a_lon_mean_slab_field_is_a_section_over_latitude(patched_woa):
@@ -304,16 +304,16 @@ def test_a_slab_spec_skips_the_grid_surface_default(patched_woa):
     assert f._grid_metadata_if_eligible() is None
     assert f.family == "section"
     # ...whereas the same source with a plain time mean is still eligible
-    plain = osk.field("woa_x", VAR, select=BOX, aggregate={"time": "mean"}, cache=False)
+    plain = om.field("woa_x", VAR, select=BOX, aggregate={"time": "mean"}, cache=False)
     assert plain._grid_metadata_if_eligible() == meta
 
 
 def test_a_slab_with_a_surviving_extra_axis_is_refused_by_name(monkeypatch):
     ds = _woa_like()
     ds = xr.concat([ds, ds + 1.0], dim="time").assign_coords(time=[0, 1])
-    monkeypatch.setattr(osk, "read", lambda n, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda n, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda n: SimpleNamespace(metadata={}))
-    f = osk.field("woa_x", VAR, select={**BOX, "depth": DEPTHS}, aggregate=MEAN_LON, cache=False)
+    f = om.field("woa_x", VAR, select={**BOX, "depth": DEPTHS}, aggregate=MEAN_LON, cache=False)
     with pytest.raises(ValueError, match="time"):
         f.plot()
 
@@ -325,7 +325,7 @@ def test_a_slab_with_a_surviving_extra_axis_is_refused_by_name(monkeypatch):
 def patched_roms(monkeypatch):
     ds = _roms_run()
     meta = {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}}
-    monkeypatch.setattr(osk, "read", lambda n, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda n, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda n: SimpleNamespace(metadata=meta))
     return "roms_x"
 
@@ -334,7 +334,7 @@ ROMS_BOX = {"lon": {"min": -95.5, "max": -92.5}, "lat": {"min": 23.5, "max": 28.
 
 
 def test_a_roms_slab_is_averaged_at_fixed_depths_then_binned(patched_roms):
-    f = osk.field(
+    f = om.field(
         patched_roms,
         VAR,
         select={**ROMS_BOX, "depth": [-0.0 + 50.0, 200.0]},
@@ -357,7 +357,7 @@ def test_a_roms_slab_is_averaged_at_fixed_depths_then_binned(patched_roms):
 
 
 def test_a_roms_slab_needs_fixed_depths(patched_roms):
-    f = osk.field(
+    f = om.field(
         patched_roms, VAR, select=ROMS_BOX, aggregate=MEAN_LON, cache=False
     )
     with pytest.raises(ValueError, match="fixed depths"):
@@ -365,7 +365,7 @@ def test_a_roms_slab_needs_fixed_depths(patched_roms):
 
 
 def test_a_lone_range_on_a_curvilinear_grid_is_refused(patched_roms):
-    f = osk.field(
+    f = om.field(
         patched_roms,
         VAR,
         select={"lon": {"min": -95.5, "max": -92.5}, "depth": [50.0, 200.0]},
@@ -398,7 +398,7 @@ def _slab_comparison(patched_sources, **overrides):
         cache=False,
     )
     kwargs.update(overrides)
-    return osk.Comparison(**kwargs)
+    return om.Comparison(**kwargs)
 
 
 def test_a_slab_comparison_is_a_section_row_that_keeps_its_depths(patched_sources):
@@ -416,7 +416,7 @@ def test_a_slab_comparison_is_a_section_row_that_keeps_its_depths(patched_source
 
 
 def test_both_lanes_share_the_collapsed_constant(patched_sources):
-    from ocean_skill.align import SECTION_VERTICAL_DIMS
+    from ocean_metrics.align import SECTION_VERTICAL_DIMS
 
     c = _slab_comparison(patched_sources)
     t, _ = c._prepare_lane(
@@ -472,9 +472,9 @@ def test_compare_refuses_depths_and_a_missing_depth_list_for_a_slab(patched_sour
     )
     common = dict(test="roms_test", reference="woa_ref", variables=[VAR], cache=False)
     with pytest.raises(ValueError, match="explicit depth list"):
-        osk.compare(select=ROMS_BOX, aggregate=MEAN_LON, **common)
+        om.compare(select=ROMS_BOX, aggregate=MEAN_LON, **common)
     with pytest.raises(ValueError, match="depths="):
-        osk.compare(
+        om.compare(
             select={**ROMS_BOX, "depth": [50.0, 200.0]},
             aggregate=MEAN_LON,
             depths=[50.0, 200.0],
@@ -492,7 +492,7 @@ def test_compare_builds_a_slab_section_row(patched_sources):
             "woa_ref": (_climatology(), {}),
         }
     )
-    out = osk.compare(
+    out = om.compare(
         test="roms_test",
         reference="woa_ref",
         variables=[VAR],
@@ -511,9 +511,9 @@ def test_a_gridded_test_lane_aligns_against_a_gridded_reference(monkeypatch):
     ref_ds = _woa_like()
     ref_ds[VAR] = ref_ds[VAR] + 0.5
     sources = {"test_grid": test_ds, "ref_grid": ref_ds}
-    monkeypatch.setattr(osk, "read", lambda n, **kw: sources[n])
+    monkeypatch.setattr(om, "read", lambda n, **kw: sources[n])
     monkeypatch.setattr(catalog, "resolve", lambda n: SimpleNamespace(metadata={}))
-    c = osk.Comparison(
+    c = om.Comparison(
         test="test_grid",
         reference="ref_grid",
         variable=VAR,
@@ -532,7 +532,7 @@ def test_a_gridded_test_lane_aligns_against_a_gridded_reference(monkeypatch):
 
 
 def test_a_slab_section_is_drawn_against_latitude(patched_woa):
-    from ocean_skill.plot.section import prepare_section
+    from ocean_metrics.plot.section import prepare_section
 
     f = _field(patched_woa())
     field, geometry = prepare_section(f.data)
@@ -545,7 +545,7 @@ def test_a_slab_section_is_drawn_against_latitude(patched_woa):
 
 
 def test_a_lat_slab_is_labelled_by_longitude(patched_woa):
-    from ocean_skill.plot.section import prepare_section
+    from ocean_metrics.plot.section import prepare_section
 
     f = _field(
         patched_woa(),
@@ -559,9 +559,9 @@ def test_a_lat_slab_is_labelled_by_longitude(patched_woa):
 
 def test_an_equatorial_transect_section_reads_longitude(patched_woa):
     """A lat=0 transect runs east-west, so ``"auto"`` labels it by longitude."""
-    from ocean_skill.plot.section import prepare_section
+    from ocean_metrics.plot.section import prepare_section
 
-    f = osk.field(
+    f = om.field(
         patched_woa(),
         VAR,
         select={"transect": {"lat": 0, "lon": {"min": 160, "max": 220}}},
@@ -583,9 +583,9 @@ def test_an_equatorial_transect_section_reads_longitude(patched_woa):
 
 def test_an_observational_positive_down_depth_prepares_as_a_section(patched_woa):
     """WOA's own ``depth`` axis (positive-down) is used as given, not refused."""
-    from ocean_skill.plot.section import prepare_section
+    from ocean_metrics.plot.section import prepare_section
 
-    f = osk.field(
+    f = om.field(
         patched_woa(),
         VAR,
         select={"transect": {"lat": 0, "lon": {"min": 160, "max": 220}}},
@@ -600,7 +600,7 @@ def test_an_observational_positive_down_depth_prepares_as_a_section(patched_woa)
 
 
 def test_a_positive_down_z_is_still_refused():
-    from ocean_skill.plot.section import prepare_section
+    from ocean_metrics.plot.section import prepare_section
 
     da = xr.DataArray(
         np.ones((2, 3)),
@@ -617,7 +617,7 @@ def test_a_positive_down_z_is_still_refused():
 
 
 def test_a_negative_down_observational_axis_is_negated_to_positive_depth():
-    from ocean_skill.plot.section import prepare_section
+    from ocean_metrics.plot.section import prepare_section
 
     da = xr.DataArray(
         np.ones((2, 3)),
@@ -702,7 +702,7 @@ def _lonless_comparison(monkeypatch, reference, *, test=None, **overrides):
         "test_grid": _east_test_lane() if test is None else test,
         "ref_section": reference,
     }
-    monkeypatch.setattr(osk, "read", lambda n, **kw: sources[n])
+    monkeypatch.setattr(om, "read", lambda n, **kw: sources[n])
     monkeypatch.setattr(catalog, "resolve", lambda n: SimpleNamespace(metadata={}))
     kwargs = dict(
         test="test_grid",
@@ -713,7 +713,7 @@ def _lonless_comparison(monkeypatch, reference, *, test=None, **overrides):
         cache=False,
     )
     kwargs.update(overrides)
-    return osk.Comparison(**kwargs)
+    return om.Comparison(**kwargs)
 
 
 def test_a_lonless_single_longitude_reference_is_a_slab_comparison(monkeypatch):
@@ -748,7 +748,7 @@ def test_a_box_that_excludes_the_references_one_longitude_is_refused(monkeypatch
     The refusal names the lane that came up empty (the reference) and the box, rather
     than producing an empty or all-NaN section.
     """
-    from ocean_skill.align import EmptySelection
+    from ocean_metrics.align import EmptySelection
 
     c = _lonless_comparison(
         monkeypatch,
@@ -773,7 +773,7 @@ def test_a_catalogued_cm_per_s_reference_is_converted_against_an_m_per_s_test(
     (the test lane's m s-1 goes onto the reference's cm/s), so the aligned values and
     the difference are in cm/s.
     """
-    from ocean_skill.build import build_catalog
+    from ocean_metrics.build import build_catalog
     from tests.test_build_helpers import _build_cravatte
 
     _build_cravatte(isolated_catalogs, tmp_path)
@@ -785,7 +785,7 @@ def test_a_catalogued_cm_per_s_reference_is_converted_against_an_m_per_s_test(
         name_map=None,
         reader_kwargs={"engine": "scipy"},
     )
-    c = osk.Comparison(
+    c = om.Comparison(
         test="test_grid",
         reference="cravatte",
         variable=EAST,
@@ -847,11 +847,11 @@ def test_a_roms_east_velocity_slab_is_derived_on_demand_and_compared(monkeypatch
     )
     meta = {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}}
     sources = {"roms_test": (test, meta), "ref_section": (ref, {})}
-    monkeypatch.setattr(osk, "read", lambda n, **kw: sources[n][0])
+    monkeypatch.setattr(om, "read", lambda n, **kw: sources[n][0])
     monkeypatch.setattr(
         catalog, "resolve", lambda n: SimpleNamespace(metadata=sources[n][1])
     )
-    c = osk.Comparison(
+    c = om.Comparison(
         test="roms_test",
         reference="ref_section",
         variable=EAST,

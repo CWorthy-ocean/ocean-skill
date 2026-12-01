@@ -15,7 +15,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.comparison import (
+from ocean_metrics.comparison import (
     ComparisonSet,
     _flatten,
     _identity,

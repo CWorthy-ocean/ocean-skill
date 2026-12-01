@@ -1,8 +1,8 @@
-"""Tests for :mod:`ocean_skill.cf` -- cf-xarray-based axis detection.
+"""Tests for :mod:`ocean_metrics.cf` -- cf-xarray-based axis detection.
 
-``find_coord`` is the gridded counterpart of :func:`ocean_skill.tabular.coord_column`:
+``find_coord`` is the gridded counterpart of :func:`ocean_metrics.tabular.coord_column`:
 both must refuse a "bottom" name for the vertical axis the same way, sharing one
-definition (:data:`ocean_skill.vocabulary.COORD_VOCABULARY`) rather than drifting apart.
+definition (:data:`ocean_metrics.vocabulary.COORD_VOCABULARY`) rather than drifting apart.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 import xarray as xr
 
-from ocean_skill import cf
+from ocean_metrics import cf
 
 
 def test_find_coord_ignores_a_bottom_depth_coordinate():

@@ -1,6 +1,6 @@
 """Tests for drawing ``locations``-family items over a field map.
 
-``Field.plot(locations=...)`` puts what :func:`ocean_skill.map_locations` draws --
+``Field.plot(locations=...)`` puts what :func:`ocean_metrics.map_locations` draws --
 markers, transect lines, extent boxes -- on top of a field map, so a bathymetry (or any
 other) map can carry the stations and sections being analysed. Three claims carry it,
 and each is a way to draw a plausible figure of the wrong thing if it breaks:
@@ -22,9 +22,9 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.locations import HOVER_FIELDS, _seam_split, style_for
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.locations import HOVER_FIELDS, _seam_split, style_for
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 from tests._projection import central_longitude
 
 PLAIN_META = {
@@ -244,7 +244,7 @@ def test_static_facets_draw_on_every_panel_and_key_once():
 
 
 def _hv(field, items, **opts):
-    from ocean_skill.plot.holoviews_renderer import _field_facet
+    from ocean_metrics.plot.holoviews_renderer import _field_facet
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -331,7 +331,7 @@ def test_interactive_straddling_map_shifts_plain_geometry_but_not_geoviews_point
 
 
 def test_interactive_transform_follows_the_frame():
-    from ocean_skill.plot.holoviews_renderer import (
+    from ocean_metrics.plot.holoviews_renderer import (
         _identity_xform,
         _overlay_xform,
         _shift_to_180_frame,
@@ -355,7 +355,7 @@ def test_wrap_to_180_moves_only_longitudes_outside_the_frame():
     into ``-180``, moving an overlay that was already where the mesh is. ``y`` is never
     touched, and neither is the caller's array.
     """
-    from ocean_skill.plot.holoviews_renderer import _wrap_to_180
+    from ocean_metrics.plot.holoviews_renderer import _wrap_to_180
 
     xs = np.array([-100.0, 180.0, -180.0, 261.0, 540.0, -190.0])
     ys = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
@@ -370,7 +370,7 @@ def test_wrap_to_180_moves_only_longitudes_outside_the_frame():
 def test_interactive_facets_key_the_first_panel_only():
     time = pd.date_range("2012-01-01", periods=2, freq="MS")
     field = xr.concat([PLAIN, PLAIN + 1.0], dim="time").assign_coords(time=time)
-    from ocean_skill.plot.holoviews_renderer import _field_facet
+    from ocean_metrics.plot.holoviews_renderer import _field_facet
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -401,7 +401,7 @@ def _resolver(meta_by_name):
 @pytest.fixture
 def stub(monkeypatch):
     """Swap ``comparison.prepare_source`` for one prepared field, as test_facet does."""
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def use(field_da):
         monkeypatch.setattr(
@@ -419,7 +419,7 @@ def _quiet():
 
 
 def _transect_field():
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     return Field(
         "grid_src",
@@ -430,10 +430,10 @@ def _transect_field():
 
 def test_field_plot_draws_a_transect_field_on_the_map(stub):
     """The section you analyse and the line on the map are the same request."""
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(PLAIN)
-    with patch("ocean_skill.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
         fig = make_field("stub", "nitrate").plot(locations=[_transect_field()])
 
     ax = _map_axes(fig)
@@ -448,10 +448,10 @@ def test_field_plot_draws_a_transect_field_on_the_map(stub):
 
 
 def test_field_plot_locations_works_interactively_too(stub):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(PLAIN)
-    with patch("ocean_skill.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
         obj = make_field("stub", "nitrate").plot(
             renderer="holoviews", tiles=False, locations=[_transect_field()]
         )
@@ -461,10 +461,10 @@ def test_field_plot_locations_works_interactively_too(stub):
 def test_field_plot_colors_recolours_the_transect_line_and_its_key(stub):
     from matplotlib.colors import to_rgba
 
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(PLAIN)
-    with patch("ocean_skill.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
         fig = make_field("stub", "nitrate").plot(
             locations=[_transect_field()], colors="k"
         )
@@ -477,10 +477,10 @@ def test_field_plot_colors_recolours_the_transect_line_and_its_key(stub):
 
 
 def test_field_plot_colors_works_interactively_too(stub):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(PLAIN)
-    with patch("ocean_skill.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"grid_src": PLAIN_META})):
         obj = make_field("stub", "nitrate").plot(
             renderer="holoviews",
             tiles=False,
@@ -493,7 +493,7 @@ def test_field_plot_colors_works_interactively_too(stub):
 
 
 def test_field_plot_locations_is_refused_where_there_is_no_map(stub):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     time = pd.date_range("2015-01-01", periods=6, freq="MS")
     series = xr.DataArray(
@@ -507,7 +507,7 @@ def test_field_plot_locations_is_refused_where_there_is_no_map(stub):
 
 
 def test_location_items_names_its_caller_in_the_error():
-    from ocean_skill.plot.map_locations import location_items
+    from ocean_metrics.plot.map_locations import location_items
 
     with pytest.raises(TypeError, match=r"locations= cannot place 42"):
         location_items([42], who="locations=")

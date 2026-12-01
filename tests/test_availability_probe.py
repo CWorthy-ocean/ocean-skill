@@ -1,9 +1,9 @@
 """Tests for the reference-availability probe inside :meth:`Comparison.align`.
 
-Regression for a real ``osk.compare(reference=<CTD mooring>, test=<ROMS run>,
+Regression for a real ``om.compare(reference=<CTD mooring>, test=<ROMS run>,
 variables=["temperature"])`` that ran the ROMS test lane's vertical transform for
 ~30 minutes before discovering the *reference* never carried the variable at all.
-:func:`~ocean_skill.comparison._variable_available` answers that question first,
+:func:`~ocean_metrics.comparison._variable_available` answers that question first,
 with a read and a resolve -- no crop, no transform, no ``.load()`` -- so the same
 ``KeyError`` fires before the expensive lane is ever touched.
 """
@@ -18,8 +18,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import comparison
+import ocean_metrics as om
+from ocean_metrics import comparison
 
 # fresh_availability_memo (tests/conftest.py) clears comparison._AVAILABILITY_MEMO
 # around every test -- this file's tests reuse "obs"/"model"/"temperature" often
@@ -50,8 +50,8 @@ def test_align_raises_before_the_test_lane_is_touched():
             raise AssertionError("test lane must not be read")
         return _salinity_only()
 
-    with mock.patch.object(osk, "read", fake_read), mock.patch(
-        "ocean_skill.catalog.resolve",
+    with mock.patch.object(om, "read", fake_read), mock.patch(
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata=NO_ROUTE_META),
     ):
         c = comparison.Comparison(
@@ -84,8 +84,8 @@ def test_a_tabular_reference_is_converted_before_the_probe_resolves():
             raise AssertionError("test lane must not be read")
         return _ctd_frame()
 
-    with mock.patch.object(osk, "read", fake_read), mock.patch(
-        "ocean_skill.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
+    with mock.patch.object(om, "read", fake_read), mock.patch(
+        "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
     ):
         c = comparison.Comparison(
             reference="obs", test="model", variable="temperature", over="time"
@@ -106,8 +106,8 @@ def test_compare_skips_a_missing_reference_variable_without_preparing_the_test_l
             raise AssertionError("test lane must not be read")
         return _salinity_only()
 
-    with mock.patch.object(osk, "read", fake_read), mock.patch(
-        "ocean_skill.catalog.resolve",
+    with mock.patch.object(om, "read", fake_read), mock.patch(
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata=declared[n]),
     ):
         out = comparison.compare(
@@ -128,8 +128,8 @@ def test_compare_reraises_a_missing_reference_variable_with_skip_missing_false()
             raise AssertionError("test lane must not be read")
         return _salinity_only()
 
-    with mock.patch.object(osk, "read", fake_read), mock.patch(
-        "ocean_skill.catalog.resolve",
+    with mock.patch.object(om, "read", fake_read), mock.patch(
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata=declared[n]),
     ), pytest.raises(KeyError, match="not available in 'obs'"):
         comparison.compare(
@@ -150,8 +150,8 @@ def test_a_positive_probe_is_memoized_per_source_and_variable():
             coords={"lat": [10.0, 11.0], "lon": [200.0, 201.0]},
         )
 
-    with mock.patch.object(osk, "read", fake_read), mock.patch(
-        "ocean_skill.catalog.resolve",
+    with mock.patch.object(om, "read", fake_read), mock.patch(
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata=NO_ROUTE_META),
     ):
         assert comparison._variable_available("obs", "temperature") is True
@@ -169,8 +169,8 @@ def test_the_probe_fails_open_on_a_reader_error():
     def fake_read(name, **kwargs):
         raise RuntimeError("flaky reader")
 
-    with mock.patch.object(osk, "read", fake_read), mock.patch(
-        "ocean_skill.catalog.resolve",
+    with mock.patch.object(om, "read", fake_read), mock.patch(
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata=NO_ROUTE_META),
     ):
         assert comparison._variable_available("obs", "temperature") is True
@@ -180,7 +180,7 @@ def test_a_calculate_spec_is_not_probed():
     def fake_read(name, **kwargs):
         raise AssertionError("a calculate-spec must not be read at all")
 
-    with mock.patch.object(osk, "read", fake_read):
+    with mock.patch.object(om, "read", fake_read):
         assert comparison._variable_available("obs", {"calculate": "mld"}) is True
 
 
@@ -195,9 +195,9 @@ def test_roms_test_lane_offers_geographic_velocity_though_it_declares_grid_relat
     ``compare()``'s catalog pre-filter (``_offers``, which this exercises through
     the public entry point rather than reaching the private closure directly) would
     otherwise skip every pair with "no test offers ..." *before* the test lane --
-    where :func:`ocean_skill.roms.standardize` actually derives the geographic
+    where :func:`ocean_metrics.roms.standardize` actually derives the geographic
     velocity -- is ever read. Only ``_offers``'s ROMS-aware augmentation
-    (:func:`ocean_skill.roms.derived_geographic_velocities`) keeps this working
+    (:func:`ocean_metrics.roms.derived_geographic_velocities`) keeps this working
     without a catalog rebuild.
     """
     declared = {
@@ -219,8 +219,8 @@ def test_roms_test_lane_offers_geographic_velocity_though_it_declares_grid_relat
             coords={"lat": [10.0, 11.0], "lon": [200.0, 201.0]},
         )
 
-    with mock.patch.object(osk, "read", fake_read), mock.patch(
-        "ocean_skill.catalog.resolve",
+    with mock.patch.object(om, "read", fake_read), mock.patch(
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata=declared[n]),
     ):
         out = comparison.compare(
@@ -254,8 +254,8 @@ def test_the_augmentation_is_roms_only(capsys):
     def fake_read(name, **kwargs):
         raise AssertionError("neither lane should be read: the test lane never offers")
 
-    with mock.patch.object(osk, "read", fake_read), mock.patch(
-        "ocean_skill.catalog.resolve",
+    with mock.patch.object(om, "read", fake_read), mock.patch(
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(metadata=declared[n]),
     ):
         out = comparison.compare(

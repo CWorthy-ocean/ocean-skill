@@ -19,10 +19,10 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot.matplotlib_renderer import _limits
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot.matplotlib_renderer import _limits
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 NITRATE = "mole_concentration_of_nitrate_in_sea_water"
 
@@ -132,7 +132,7 @@ CHLOROPHYLL = "mass_concentration_of_chlorophyll_a_in_sea_water"
 
 
 def test_norm_for_defaults_to_a_variables_declared_range():
-    from ocean_skill.colormaps import norm_for
+    from ocean_metrics.colormaps import norm_for
 
     norm = norm_for(CHLOROPHYLL, 1.0, 2.0)
     assert norm.vmin == pytest.approx(0.01)
@@ -142,7 +142,7 @@ def test_norm_for_defaults_to_a_variables_declared_range():
 def test_norm_for_user_limits_override_the_declared_range_but_keep_the_log_scale():
     import matplotlib.colors as mcolors
 
-    from ocean_skill.colormaps import norm_for
+    from ocean_metrics.colormaps import norm_for
 
     norm = norm_for(CHLOROPHYLL, 1.0, 2.0, user_vmin=0.5, user_vmax=50.0)
     assert isinstance(norm, mcolors.LogNorm)

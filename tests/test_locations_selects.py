@@ -21,10 +21,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.locations import annotation_anchors, legend_groups
-from ocean_skill.plot.map_locations import location_items, map_locations
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.locations import annotation_anchors, legend_groups
+from ocean_metrics.plot.map_locations import location_items, map_locations
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 from tests._projection import central_longitude
 
 EQUATOR = {"lat": 0, "lon": {"min": 140, "max": 280}}
@@ -95,7 +95,7 @@ def test_a_list_mixes_mappings_with_names(monkeypatch):
         seen["names"] = names
         return [catalog_item], (0, 0, 1, 1)
 
-    monkeypatch.setattr("ocean_skill.plot.locations.build_items", fake_build)
+    monkeypatch.setattr("ocean_metrics.plot.locations.build_items", fake_build)
     items = location_items(["papa", {"Equator": EQUATOR}, {"Slab": SLAB}])
     assert seen["names"] == ["papa"]
     assert [i["name"] for i in items] == ["papa", "Equator", "Slab"]
@@ -203,7 +203,7 @@ def test_the_static_field_map_draws_the_lines_and_boxes_in_place():
 def test_the_interactive_field_map_renders_the_same_items():
     import holoviews as hv
 
-    from ocean_skill.plot.holoviews_renderer import _field_facet
+    from ocean_metrics.plot.holoviews_renderer import _field_facet
 
     items = location_items({"Equator": EQUATOR, "Slab": SLAB}, domain=None)
     with warnings.catch_warnings():

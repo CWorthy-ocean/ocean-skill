@@ -54,7 +54,7 @@ def _gridded_map(nt: int = 1):
 
 @pytest.fixture
 def stub(monkeypatch):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def use(field_da):
         monkeypatch.setattr(
@@ -65,7 +65,7 @@ def stub(monkeypatch):
 
 
 def _make(**kwargs):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     return make_field("stub", NITRATE, **kwargs)
 
@@ -124,9 +124,9 @@ def test_family_series_forces_lines_on_a_bare_time_depth_point(stub):
 
 
 def test_family_time_depth_on_a_fieldset_draws_one_panel_per_member(monkeypatch):
-    from ocean_skill import comparison
-    from ocean_skill.field import FieldSet
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import FieldSet
+    from ocean_metrics.field import field as make_field
 
     data = {f"src_{i}": _point_time_depth(seed=i) for i in range(3)}
     monkeypatch.setattr(
@@ -163,8 +163,8 @@ def test_family_time_depth_renders_in_holoviews(stub):
 def test_family_time_depth_on_a_fieldset_renders_in_holoviews(monkeypatch):
     import holoviews as hv
 
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     data = {f"src_{i}": _point_time_depth(seed=i) for i in range(2)}
     monkeypatch.setattr(
@@ -196,8 +196,8 @@ def test_family_time_depth_on_a_series_without_depth_is_refused(stub):
 
 
 def test_a_fieldset_with_one_map_member_is_refused(monkeypatch):
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     data = {"a": _point_time_depth(), "b": _gridded_map()}
     monkeypatch.setattr(
@@ -226,7 +226,7 @@ INDEX = pd.date_range("2010-01-05", periods=10, freq="7D")
 
 
 def _suite(pages, **top):
-    from ocean_skill.config import SuiteConfig
+    from ocean_metrics.config import SuiteConfig
 
     return SuiteConfig.model_validate({"name": "t", "pages": pages, **top})
 
@@ -240,10 +240,10 @@ def _page(**plot):
 
 
 def test_a_suite_field_page_passes_family_through_to_plot(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill.suites import pages as P
+    import ocean_metrics as om
+    from ocean_metrics.suites import pages as P
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda s: INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda s: INDEX)
     calls = []
 
     class FakeObj:
@@ -251,7 +251,7 @@ def test_a_suite_field_page_passes_family_through_to_plot(monkeypatch):
             calls.append(opts)
             return "figure"
 
-    monkeypatch.setattr(osk, "field", lambda *a, **k: FakeObj())
+    monkeypatch.setattr(om, "field", lambda *a, **k: FakeObj())
     (p,) = P.expand(_suite([_page(family="time_depth")], defaults={"test": "stub"}))
     assert p.plot["family"] == "time_depth"
     assert P.build(p) == [("", "figure")]
@@ -259,9 +259,9 @@ def test_a_suite_field_page_passes_family_through_to_plot(monkeypatch):
 
 
 def test_a_suite_field_page_draws_colour_end_to_end(monkeypatch, stub):
-    from ocean_skill.suites import pages as P
+    from ocean_metrics.suites import pages as P
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda s: INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda s: INDEX)
     stub(_point_time_depth())
     (p,) = P.expand(_suite([_page(family="time_depth")], defaults={"test": "stub"}))
     ((_, fig),) = P.build(p)

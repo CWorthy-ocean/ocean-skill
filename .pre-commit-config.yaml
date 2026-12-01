@@ -3,7 +3,7 @@ ci:
 
 # Notebooks keep their saved outputs as written; the whitespace fixers would churn them.
 # _taylor.py is vendored upstream code, kept byte-close to its source.
-exclude: '(\.ipynb$|^ocean_skill/plot/_taylor\.py$)'
+exclude: '(\.ipynb$|^ocean_metrics/plot/_taylor\.py$)'
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -16,7 +16,7 @@ repos:
         # Suite templates may hold several YAML documents.
         args: ['--allow-multiple-documents']
         # Catalogs have hex keys like 161e773437885297 that check-yaml reads as floats (inf) and flags as duplicates; PyYAML, which the package uses, reads them fine.
-        exclude: '^ocean_skill/catalogs/'
+        exclude: '^ocean_metrics/catalogs/'
       - id: check-json
       - id: check-toml
       - id: debug-statements

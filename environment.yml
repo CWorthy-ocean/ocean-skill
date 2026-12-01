@@ -40,17 +40,17 @@ dependencies:
   # runners intermittently gets the process killed (SIGTERM -> "exit code 143"), and
   # the MPI hdf5 also collides with the serial hdf5 bundled in pip-installed wheels.
   - esmf=*=nompi*
-  - gsw               # TEOS-10 potential density, scoped to ocean_skill.mld's density
+  - gsw               # TEOS-10 potential density, scoped to ocean_metrics.mld's density
                       # criteria and to the density= contours of XY/TS plots
-                      # (ocean_skill.plot.xy.density_grid) -- imported inside the
+                      # (ocean_metrics.plot.xy.density_grid) -- imported inside the
                       # calculator body
   - oceans            # PL33 tidal low-pass filter (oceans.filters.pl33tn), scoped to
-                      # ocean_skill.detide -- imported inside the module body
-  - pyfes             # tidal harmonic analysis (ocean_skill.tides), imported lazily;
+                      # ocean_metrics.detide -- imported inside the module body
+  - pyfes             # tidal harmonic analysis (ocean_metrics.tides), imported lazily;
                       # conda-only (sdist-only on PyPI)
   # --- metrics ---
   - xskillscore
-  # --- scattered-point interpolation (ocean_skill.plot.map_metrics) ---
+  # --- scattered-point interpolation (ocean_metrics.plot.map_metrics) ---
   - verde             # cross-validated spline fit through scattered station metrics
   - pyproj            # local projection the spline is fit in; also cartopy's own dep,
                       # named explicitly since map_metrics imports it directly

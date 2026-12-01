@@ -1,6 +1,6 @@
 """Tests for the ``XY`` family: the layout composer and the static renderer.
 
-Items are built by hand in the shape ``ocean_skill.xy.XY`` produces (see
+Items are built by hand in the shape ``ocean_metrics.xy.XY`` produces (see
 ``PlotSpec``'s docstring), so composition and drawing are tested without reading any
 data. The interactive renderer's twin of these checks lives in
 ``tests/test_xy_holoviews.py``; both read the same ``compose()`` layout.
@@ -16,10 +16,10 @@ import pytest
 from matplotlib.collections import PathCollection
 from matplotlib.lines import Line2D
 
-from ocean_skill.plot import style as _style
-from ocean_skill.plot import xy as _xy
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot import style as _style
+from ocean_metrics.plot import xy as _xy
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 REGIONS = [
     "North West Pacific",
@@ -288,7 +288,7 @@ def test_color_by_time_is_days_since_the_epoch_and_viridis():
 def test_color_by_cmap_default_and_override():
     import matplotlib
 
-    from ocean_skill.colormaps import cmaps_for
+    from ocean_metrics.colormaps import cmaps_for
 
     default = _xy.compose([_item()], color_by="depth").colorbar.cmap
     assert default.name == cmaps_for("sea_floor_depth")[0].name
@@ -371,7 +371,7 @@ def test_data_range_is_the_finite_span_across_every_coloured_member():
 
 
 def test_a_one_valued_cloud_still_has_a_scale_and_no_clipped_ends():
-    from ocean_skill.plot.matplotlib_renderer import _extend
+    from ocean_metrics.plot.matplotlib_renderer import _extend
 
     item = _item()
     item["depth"] = np.full(item["x"].size, 100.0)
@@ -1176,7 +1176,7 @@ def test_dots_beyond_a_pin_are_clamped_to_the_end_colour_and_not_dropped():
 
 
 def test_the_package_depth_map_clamps_to_its_deepest_colour_beyond_vmax():
-    from ocean_skill.colormaps import cmaps_for
+    from ocean_metrics.colormaps import cmaps_for
 
     fig = _draw(_ts_items(), color_by="depth", vmax=500)
     (cloud,) = _scatter(_panel_axes(fig)[0])
@@ -1342,7 +1342,7 @@ def test_error_lists_the_accepted_options():
 
 
 def test_options_are_registered_as_top_level():
-    from ocean_skill.plot.matplotlib_renderer import _nested_owner, _top_level_options
+    from ocean_metrics.plot.matplotlib_renderer import _nested_owner, _top_level_options
 
     for name in (
         "annotations",
@@ -1361,7 +1361,7 @@ def test_options_are_registered_as_top_level():
 def test_contract_two_options_are_all_accepted():
     import inspect
 
-    from ocean_skill.plot.matplotlib_renderer import xy
+    from ocean_metrics.plot.matplotlib_renderer import xy
 
     expected = {
         "title", "annotations", "density", "color_by", "cmap", "vmin", "vmax",
@@ -1377,7 +1377,7 @@ def test_contract_two_options_are_all_accepted():
 def test_defaults_match_the_contract():
     import inspect
 
-    from ocean_skill.plot.matplotlib_renderer import xy
+    from ocean_metrics.plot.matplotlib_renderer import xy
 
     p = inspect.signature(xy).parameters
     assert (p["density"].default, p["color_by"].default, p["legend"].default) == (
@@ -1434,7 +1434,7 @@ def test_warning_points_at_the_callers_file():
 
 
 def test_spec_accepts_the_xy_family():
-    from ocean_skill.plot.spec import FAMILIES
+    from ocean_metrics.plot.spec import FAMILIES
 
     assert "XY" in FAMILIES
     spec = PlotSpec("XY", _ts_items(), {"density": False})

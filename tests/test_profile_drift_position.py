@@ -19,7 +19,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import align, tabular
+from ocean_metrics import align, tabular
 
 N = 6
 PROFILE = {"featureType": "profile"}

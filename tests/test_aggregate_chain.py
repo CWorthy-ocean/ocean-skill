@@ -16,8 +16,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import operators
-from ocean_skill.operators import (
+from ocean_metrics import operators
+from ocean_metrics.operators import (
     REDUCERS,
     SPREAD_COORD,
     aggregate,
@@ -259,7 +259,7 @@ def test_resample_chain_statistic_is_the_last_step(three_years):
 def test_units_come_from_for_statistic_per_dimension_changing_step(
     monthly, monkeypatch
 ):
-    from ocean_skill import units
+    from ocean_metrics import units
 
     asked = []
 
@@ -281,7 +281,7 @@ def test_units_come_from_for_statistic_per_dimension_changing_step(
 
 
 def test_spread_units_go_through_for_statistic(monthly, monkeypatch):
-    from ocean_skill import units
+    from ocean_metrics import units
 
     monkeypatch.setattr(
         units,

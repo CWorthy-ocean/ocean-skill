@@ -30,8 +30,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 pytest.importorskip("geoviews")
 pytest.importorskip("cartopy")
@@ -467,8 +467,8 @@ def test_an_untiled_locations_map_pins_degrees(land):
     markers are projected by geoviews into whatever frame the plot has -- Web Mercator
     unless one is pinned -- so the point landed at -1.06e7 m, far from its own box.
     """
-    from ocean_skill.plot.holoviews_renderer import _locations
-    from ocean_skill.plot.locations import HOVER_FIELDS
+    from ocean_metrics.plot.holoviews_renderer import _locations
+    from ocean_metrics.plot.locations import HOVER_FIELDS
 
     hover = {field: "x" for field in HOVER_FIELDS}
     items = [

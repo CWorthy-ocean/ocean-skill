@@ -1,7 +1,7 @@
 """End to end: tidal amplitude compared against a forcing file, and the flux maps.
 
-The two public calls the PACMED Fig. 11 variables need -- ``osk.compare`` of a
-model's hourly SSH against its tidal forcing file, and ``osk.field`` of the
+The two public calls the PACMED Fig. 11 variables need -- ``om.compare`` of a
+model's hourly SSH against its tidal forcing file, and ``om.field`` of the
 model's baroclinic pressure flux -- through catalog lookup, preparation, the
 constituent fan, the calculated cache, and both renderers.
 """
@@ -16,10 +16,10 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import tides
-from ocean_skill.internal_tides import X_FLUX, Y_FLUX
-from ocean_skill.tides import TIDAL_IM, TIDAL_RE
+import ocean_metrics as om
+from ocean_metrics import tides
+from ocean_metrics.internal_tides import X_FLUX, Y_FLUX
+from ocean_metrics.tides import TIDAL_IM, TIDAL_RE
 
 pyfes = pytest.importorskip("pyfes")
 matplotlib.use("Agg")
@@ -89,9 +89,9 @@ def sources(monkeypatch):
         "frc": {"featureType": "grid", "variables": [TIDAL_RE, TIDAL_IM]},
     }
     monkeypatch.setattr(
-        "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=meta[n])
+        "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=meta[n])
     )
-    monkeypatch.setattr("ocean_skill.read", lambda n, **kw: data[n])
+    monkeypatch.setattr("ocean_metrics.read", lambda n, **kw: data[n])
     return data
 
 
@@ -103,7 +103,7 @@ def test_compare_amplitudes_against_forcing_in_both_renderers(sources, monkeypat
     )
     spec = {"calculate": "tidal_amplitude", "constituent": ["K1", "M2"]}
     with pytest.warns(UserWarning):  # the forcing file's nodal-factor caveat
-        cs = osk.compare(test="model", reference="frc", variables=[spec])
+        cs = om.compare(test="model", reference="frc", variables=[spec])
     assert len(cs) == 2
     for comp, name in zip(cs, ["K1", "M2"], strict=True):
         aligned = comp.align()
@@ -116,7 +116,7 @@ def test_compare_amplitudes_against_forcing_in_both_renderers(sources, monkeypat
 
 
 def test_flux_field_in_both_renderers(sources):
-    fs = osk.field(
+    fs = om.field(
         "model",
         [
             {

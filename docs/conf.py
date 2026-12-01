@@ -1,9 +1,5 @@
 """Sphinx configuration for the ocean-metrics documentation."""
 
-# Everything Sphinx imports or runs at build time (autodoc targets, programoutput
-# commands) uses the package's *current* import name; the rename to ocean-metrics
-# rewrites those strings along with the rest of the package.
-
 import importlib.metadata
 import os
 import pathlib
@@ -17,12 +13,10 @@ sys.path.insert(0, str(root))
 
 
 def _version() -> str:
-    for dist in ("ocean-metrics", "ocean-skill"):
-        try:
-            return importlib.metadata.version(dist)
-        except importlib.metadata.PackageNotFoundError:
-            continue
-    return "unknown"
+    try:
+        return importlib.metadata.version("ocean-metrics")
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
 
 
 # -- Project information -----------------------------------------------------
@@ -56,11 +50,10 @@ myst_heading_anchors = 4
 autosummary_generate = True
 # A function and a class whose names differ only in case (``overlap``/``Overlap``,
 # ``field``/``Field``) would write the same stub file on a case-insensitive filesystem
-# (macOS, Windows), so the functions get distinct file names. Autodoc targets stay on
-# the current import name; the rename pass rewrites them with the rest of the package.
+# (macOS, Windows), so the functions get distinct file names.
 autosummary_filename_map = {
-    "ocean_skill.catalog.overlap": "ocean_skill.catalog.overlap-function",
-    "ocean_skill.field.field": "ocean_skill.field.field-function",
+    "ocean_metrics.catalog.overlap": "ocean_metrics.catalog.overlap-function",
+    "ocean_metrics.field.field": "ocean_metrics.field.field-function",
 }
 autodoc_typehints = "none"
 autodoc_member_order = "bysource"

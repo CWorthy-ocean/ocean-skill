@@ -5,17 +5,17 @@ ROMS output files often carry their own grid (``h``, ``mask_rho``, ``lon_rho``,
 (``data_vars="all"``, ``coords="different"``) gave every one of those *static* variables
 the record dimension: ``h`` came out ``(ocean_time, eta_rho, xi_rho)``, ``hc``
 ``(ocean_time,)``, and a classic file's valued ``s_rho`` went 2-D -- which stopped
-:func:`ocean_skill.build._roms_metadata` recognising the store as ROMS at all. With no
-``model: roms`` the entry never reached :mod:`ocean_skill.roms` on read, so the grid it
+:func:`ocean_metrics.build._roms_metadata` recognising the store as ROMS at all. With no
+``model: roms`` the entry never reached :mod:`ocean_metrics.roms` on read, so the grid it
 carried was dropped (no ``lon``/``lat``, no land mask, no depth coordinate) and a user
 had to hand ``grid=`` a separate file to get one.
 
 Three layers, each held on its own and then together:
 
-* :func:`ocean_skill.build.make_kerchunk` keeps a variable without the concat dimension
+* :func:`ocean_metrics.build.make_kerchunk` keeps a variable without the concat dimension
   static (the cause);
 * ``_roms_metadata`` still recognises a store built the old way (existing stores);
-* :func:`ocean_skill.roms.standardize` reads the grid from the first record of any grid
+* :func:`ocean_metrics.roms.standardize` reads the grid from the first record of any grid
   field that still carries the record dimension (existing stores, read time).
 
 Synthetic throughout. The stores are JSON references (not parquet: the parquet reference
@@ -29,8 +29,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import build, roms
+import ocean_metrics as om
+from ocean_metrics import build, roms
 
 NS, NY, NX = 4, 3, 5
 HC = 5.0
@@ -368,7 +368,7 @@ def test_make_kerchunk_rejects_a_reference_format_it_cannot_write(tmp_path):
 def test_a_kerchunked_run_that_carries_its_grid_reads_with_the_grid(
     tmp_path, isolated_catalogs
 ):
-    """``make_kerchunk`` -> catalog -> ``osk.read``, no ``grid=`` anywhere.
+    """``make_kerchunk`` -> catalog -> ``om.read``, no ``grid=`` anywhere.
 
     The store is recognised as ROMS with its grid inside (``self_contained_grid``), and
     reading it gives the 2-D lon/lat, the static ``h`` and mask, the free surface, the
@@ -386,9 +386,9 @@ def test_a_kerchunked_run_that_carries_its_grid_reads_with_the_grid(
     assert md["vertical"] == {"s_dim": "s_rho", "hc": HC, "Vtransform": 1}
     assert "grid" not in md
 
-    ds = osk.read("carried:run")
+    ds = om.read("carried:run")
 
-    assert ds.attrs["ocean_skill_model"] == "roms"
+    assert ds.attrs["ocean_metrics_model"] == "roms"
     _check_standardized(ds, n_steps=4, vtransform=1)
 
 
@@ -411,7 +411,7 @@ def test_a_time_expanded_store_is_still_recognised_as_roms(chunked):
     md = build._roms_metadata(stacked)
 
     assert md["model"] == "roms"
-    assert md["loader"] == "ocean_skill.roms"
+    assert md["loader"] == "ocean_metrics.roms"
     assert md["self_contained_grid"] is True
     assert md["vertical"] == {"s_dim": "s_rho", "hc": HC, "Vtransform": 1}
     assert type(md["vertical"]["hc"]) is float
@@ -523,7 +523,7 @@ def test_a_store_built_by_the_old_make_kerchunk_reads_with_its_grid(
     assert md["self_contained_grid"] is True
     assert md["vertical"]["Vtransform"] == vtransform
 
-    _check_standardized(osk.read("legacy:run"), n_steps=4, vtransform=vtransform)
+    _check_standardized(om.read("legacy:run"), n_steps=4, vtransform=vtransform)
 
 
 def test_a_clean_store_is_read_as_before():

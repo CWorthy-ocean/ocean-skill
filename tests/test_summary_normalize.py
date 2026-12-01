@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from ocean_skill.plot.summary import paired, target, taylor
+from ocean_metrics.plot.summary import paired, target, taylor
 
 
 class _FakeComparison:
@@ -62,7 +62,7 @@ def _close_figures():
 
 
 def _interactive_target(items, **kwargs):
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     return _target(items, **kwargs)
 

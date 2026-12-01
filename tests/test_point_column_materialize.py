@@ -3,7 +3,7 @@
 The reported failure: an ADCP mooring sampled continuously against a ROMS
 history file chunked one time step per chunk. With no ``aggregate=``, every
 kept model step feeds the aligned comparison directly, so
-:func:`ocean_skill.roms.to_depth`'s xgcm transform ran once per (tiny) time
+:func:`ocean_metrics.roms.to_depth`'s xgcm transform ran once per (tiny) time
 chunk -- thousands of Python-level ``apply_ufunc`` calls for a multi-month
 deployment, each repaying its own interpolator setup. A CTD's dozen sparse
 casts never showed this: pruning to cast-nearest steps already left too few
@@ -21,10 +21,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-import ocean_skill.roms as roms
-from ocean_skill import catalog, comparison
-from ocean_skill.comparison import prepare_source
+import ocean_metrics as om
+import ocean_metrics.roms as roms
+from ocean_metrics import catalog, comparison
+from ocean_metrics.comparison import prepare_source
 
 META = {"model": "roms", "vertical": {"hc": 20.0, "s_dim": "s_rho"}}
 
@@ -74,7 +74,7 @@ _POINT_LON, _POINT_LAT = -90.0, 24.0
 
 def _resolve_stub(monkeypatch):
     ds = _roms_timeseries()
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=META))
     return ds
 
@@ -83,7 +83,7 @@ def test_a_point_lane_is_materialized_before_the_transform(monkeypatch):
     """The transform's own input is numpy for a point lane -- zero xgcm tasks.
 
     ``depth_method="interp"`` is explicit here: it is this file's original
-    concern (:func:`ocean_skill.roms.to_depth`'s xgcm transform, see the module
+    concern (:func:`ocean_metrics.roms.to_depth`'s xgcm transform, see the module
     docstring), which is no longer the default path (see
     ``test_a_point_lane_is_materialized_before_the_nearest_lookup`` below for
     that one) but must still keep the same contract whenever it is asked for.
@@ -116,7 +116,7 @@ def test_a_gridded_lane_is_never_eagerly_loaded(monkeypatch):
     The whole point of gating on ``point_window`` -- a full-domain lane must
     never be materialized here, or a real regional model would blow up memory
     instead of saving time. ``depth_method="interp"`` again exercises
-    :func:`ocean_skill.roms.to_depth` specifically -- see the note on
+    :func:`ocean_metrics.roms.to_depth` specifically -- see the note on
     ``test_a_point_lane_is_materialized_before_the_transform`` above.
     """
     _resolve_stub(monkeypatch)
@@ -163,7 +163,7 @@ def test_the_byte_ceiling_falls_back_to_lazy(monkeypatch):
 
 
 def test_a_point_lane_is_materialized_before_the_nearest_lookup(monkeypatch):
-    """The default path: :func:`ocean_skill.roms.nearest_depth_levels` gets numpy too.
+    """The default path: :func:`ocean_metrics.roms.nearest_depth_levels` gets numpy too.
 
     Its own lookup is a single static index, not a per-chunk xgcm transform, so
     it never had this file's original cost problem -- but the point-cropped lane

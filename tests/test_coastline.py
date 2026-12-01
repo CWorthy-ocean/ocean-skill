@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from ocean_skill.plot.coastline import (
+from ocean_metrics.plot.coastline import (
     DEFAULT_COASTLINE_RESOLUTION,
     auto_ne_resolution,
     is_gshhs,

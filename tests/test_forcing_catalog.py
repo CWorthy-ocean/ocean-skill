@@ -21,8 +21,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import build, roms, sources
+import ocean_metrics as om
+from ocean_metrics import build, roms, sources
 
 NY, NX, NS = 5, 6, 3
 LON0, LAT0 = -20.0, 60.0
@@ -238,7 +238,7 @@ def test_velocities_stay_out_of_boundary_entries(forcing, isolated_catalogs):
 
 
 def test_a_south_entry_is_a_section_along_the_boundary(forcing):
-    f = osk.field(
+    f = om.field(
         source="a_bry_south", variable=TEMP, select={"transect": {"eta_rho": 0}}
     )
     da = f.data
@@ -251,7 +251,7 @@ def test_a_south_entry_is_a_section_along_the_boundary(forcing):
 
 
 def test_two_runs_forcing_compares_along_the_boundary(forcing):
-    result = osk.compare(
+    result = om.compare(
         test="a_bry_south",
         reference="b_bry_south",
         variables=[TEMP],
@@ -274,7 +274,7 @@ def test_a_climatology_entry_selects_a_month(forcing):
     assert "time" not in ds.variables and "abs_time" not in ds.variables
     meta = sources.resolve("a_clim_south").metadata
     assert meta["climatology"] is True and meta["climatology_period"] == "monthly"
-    f = osk.field(source="a_clim_south", variable=TEMP, select={"month": 3})
+    f = om.field(source="a_clim_south", variable=TEMP, select={"month": 3})
     assert "month" not in f.data.dims
     # month 3 is the third step of the file, 0.2 along the time axis of the temp ramp
     np.testing.assert_allclose(f.data.isel(s_rho=0, eta_rho=0, xi_rho=0).values, 0.2)
@@ -288,7 +288,7 @@ def test_surface_forcing_reads_on_the_grid_by_raw_name(forcing):
     assert ds["time"].values[1] - ds["time"].values[0] == np.timedelta64(3600, "s")
     np.testing.assert_allclose(ds["lon"].values, forcing["lon"])
     assert sources.resolve("a_surface").metadata["model"] == "roms"
-    f = osk.field(source="a_surface", variable="Tair")
+    f = om.field(source="a_surface", variable="Tair")
     assert f.data.sizes["time"] == 6
 
 
@@ -329,7 +329,7 @@ def test_a_boundary_section_compares_with_a_woa_like_climatology(
         title="WOA-like",
         name_map=None,
     )
-    result = osk.compare(
+    result = om.compare(
         test="a_bry_south",
         reference="woa_like",
         variables=[TEMP],
@@ -495,7 +495,7 @@ def test_refresh_forcing_joins_glob_lists_into_the_refresh_catalog(
 ):
     import intake
 
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     grid = _forcing_files(tmp_path)
     catalog_path = isolated_catalogs / "run.yaml"
@@ -541,7 +541,7 @@ def test_refresh_forcing_keeps_entries_whose_files_are_gone(
 ):
     import intake
 
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     grid = _forcing_files(tmp_path)
     catalog_path = isolated_catalogs / "run.yaml"
@@ -564,7 +564,7 @@ def test_refresh_forcing_reports_a_failed_entry_and_builds_the_rest(
 ):
     import intake
 
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     grid = _forcing_files(tmp_path)
     catalog_path = isolated_catalogs / "run.yaml"
@@ -596,7 +596,7 @@ def test_refresh_forcing_reports_a_failed_entry_and_builds_the_rest(
 def test_refresh_forcing_keys_are_checked_against_the_kind(kind, extra, message):
     from pydantic import ValidationError
 
-    from ocean_skill.config import RefreshConfig
+    from ocean_metrics.config import RefreshConfig
 
     with pytest.raises(ValidationError, match=message):
         RefreshConfig.model_validate(
@@ -795,7 +795,7 @@ def test_a_surface_climatology_with_a_plain_month_variable_builds(layouts, key, 
     assert meta["climatology"] is True and meta["climatology_period"] == "monthly"
     # month 3 is the third step of the file: 2 along the monthly ramp (the first
     # variable in the file has no offset of its own)
-    f = osk.field(source=name, variable=next(iter(fields)), select={"month": 3})
+    f = om.field(source=name, variable=next(iter(fields)), select={"month": 3})
     assert "month" not in f.data.dims
     np.testing.assert_allclose(f.data.isel(eta_rho=0, xi_rho=0).values, 2.0)
 
@@ -1163,7 +1163,7 @@ def test_subchunk_without_a_ref_is_refused(layouts):
 def test_refresh_forcing_subchunk_builds_a_set_that_otherwise_fails(
     isolated_catalogs, tmp_path, capsys
 ):
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     grid, _, _ = _grid(tmp_path)
     _uneven_months(tmp_path)
@@ -1187,7 +1187,7 @@ def test_refresh_forcing_subchunk_builds_a_set_that_otherwise_fails(
 def test_refresh_forcing_subchunk_needs_a_ref():
     from pydantic import ValidationError
 
-    from ocean_skill.config import RefreshConfig
+    from ocean_metrics.config import RefreshConfig
 
     with pytest.raises(ValidationError, match="subchunk: shapes the kerchunk"):
         RefreshConfig.model_validate(
@@ -1342,16 +1342,16 @@ def test_an_ic_is_one_file_and_names_what_it_does_not_have(tmp_path):
 
 def test_an_ic_selects_a_depth_as_a_restart_does(ic):
     for depth in ("surface", 200):
-        f = osk.field(source="ic_a", variable=TEMP, select={"depth": depth})
+        f = om.field(source="ic_a", variable=TEMP, select={"depth": depth})
         assert {"eta_rho", "xi_rho"} <= set(f.data.dims) and "s_rho" not in f.data.dims
         assert np.isfinite(f.data.values).any()
-    surface = osk.field(source="ic_a", variable=TEMP, select={"depth": "surface"})
-    deep = osk.field(source="ic_a", variable=TEMP, select={"depth": 200})
+    surface = om.field(source="ic_a", variable=TEMP, select={"depth": "surface"})
+    deep = om.field(source="ic_a", variable=TEMP, select={"depth": 200})
     assert float(surface.data.mean()) > float(deep.data.mean())  # warm at the top
 
 
 def test_two_ics_compare_at_a_depth(ic):
-    result = osk.compare(
+    result = om.compare(
         test="ic_b",
         reference="ic_a",
         variables=[TEMP],
@@ -1365,7 +1365,7 @@ def test_two_ics_compare_at_a_depth(ic):
 def test_refresh_forcing_builds_an_ic_entry_and_takes_an_hc(
     isolated_catalogs, tmp_path, capsys
 ):
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
     from tests import _suite_fixture as sf
 
     grid = _ic_grid(tmp_path, hc=False)
@@ -1414,7 +1414,7 @@ def _strip_catalog(
 
 def _model_strip(lon, lat, sides):
     """Return the strip ``transect: {boundary: sides}`` draws from model output."""
-    from ocean_skill.transect import boundary_strip
+    from ocean_metrics.transect import boundary_strip
 
     ds = xr.Dataset(
         {"x": (("eta_rho", "xi_rho"), np.zeros(lon.shape))},
@@ -1427,7 +1427,7 @@ def _model_strip(lon, lat, sides):
 
 
 def _entry_strip(source, select=None, variable=TEMP):
-    f = osk.field(
+    f = om.field(
         source=source,
         variable=variable,
         select={"transect": {"eta_rho": 0}, **(select or {})},
@@ -1517,7 +1517,7 @@ def test_two_runs_strips_compare_and_draw_in_both_renderers(
     import holoviews as hv
 
     _strip_catalog(isolated_catalogs, tmp_path)
-    result = osk.compare(
+    result = om.compare(
         test="a_bry_strip",
         reference="b_bry_strip",
         variables=[TEMP],
@@ -1532,7 +1532,7 @@ def test_two_runs_strips_compare_and_draw_in_both_renderers(
     assert attrs["boundary_sides"] == "west,south"
     assert len(attrs["boundary_corner_km"]) == 1
     # the static renderer reads the corner off the section it draws ...
-    from ocean_skill.plot.matplotlib_renderer import boundary_corners
+    from ocean_metrics.plot.matplotlib_renderer import boundary_corners
 
     assert boundary_corners(c.aligned["test"], "along") == pytest.approx(
         attrs["boundary_corner_km"]
@@ -1551,13 +1551,13 @@ def test_a_dated_strip_compares_with_a_climatology_strip(isolated_catalogs, tmp_
     assert list(clim["month"].values) == list(range(1, 13))
     assert "time" not in clim.variables
     assert sources.resolve("c_bry_strip").metadata["climatology"] is True
-    f = osk.field(
+    f = om.field(
         source="c_bry_strip",
         variable=TEMP,
         select={"transect": {"eta_rho": 0}, "month": 3, "depth": DEPTHS},
     )
     assert "month" not in f.data.dims and f.data.sizes["along"] == NY + NX - 1
-    result = osk.compare(
+    result = om.compare(
         test="a_bry_strip",
         reference="c_bry_strip",
         variables=[TEMP],
@@ -1602,7 +1602,7 @@ def test_a_strip_keeps_only_the_variables_every_side_has(tmp_path):
 
 
 def test_refresh_forcing_builds_a_strip_entry(isolated_catalogs, tmp_path, capsys):
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     grid, _, _ = _grid(tmp_path)
     _boundary_file(tmp_path / "bry.nc", [0, 1, 2])
@@ -1634,7 +1634,7 @@ def test_a_label_reaches_the_entry_metadata_and_names_the_source(
     build.save(cat, isolated_catalogs / "labelled.yaml")
     assert sources.resolve("run_bry_south").metadata["label"] == "boundary file"
     assert sources.resolve("run_surf").metadata["label"] == "surface physics"
-    from ocean_skill.catalog import source_label
+    from ocean_metrics.catalog import source_label
 
     assert source_label("run_bry_west") == "boundary file"
     assert source_label("run_surf") == "surface physics"
@@ -1643,8 +1643,8 @@ def test_a_label_reaches_the_entry_metadata_and_names_the_source(
 def test_refresh_forcing_label_is_how_figures_name_each_entry(
     isolated_catalogs, tmp_path
 ):
-    from ocean_skill import catalog
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics import catalog
+    from ocean_metrics.suites.run import _refresh_forcing
 
     grid = _forcing_files(tmp_path)
     catalog_path = isolated_catalogs / "run.yaml"

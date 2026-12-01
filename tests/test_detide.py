@@ -1,10 +1,10 @@
-"""``osk.detide``: the PL33 tidal low-pass filter, on every shape it takes.
+"""``om.detide``: the PL33 tidal low-pass filter, on every shape it takes.
 
 A synthetic hourly signal -- a slow (10-day) trend plus M2 (12.42h) and K1 (24h)
 tidal constituents -- stands in for a real record: PL33 should collapse the tidal
 band and leave the trend standing, for a DataArray, a Dataset (including a
 ``time x depth`` timeSeriesProfile shape), a Series, and a DataFrame alike. See
-``ocean_skill/detide.py``'s module docstring for the two ``pl33tn`` version quirks
+``ocean_metrics/detide.py``'s module docstring for the two ``pl33tn`` version quirks
 this wrapper works around (a numpy datetime64 resolution bug in its ``dt``
 calculation, and cf-xarray needing ``standard_name="time"`` to see a plain
 ``datetime64`` coordinate) -- these tests exercise both code paths, not just the
@@ -18,7 +18,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.detide import detide
+from ocean_metrics.detide import detide
 
 pytest.importorskip("oceans", reason="detide needs the 'oceans' package (pl33tn)")
 

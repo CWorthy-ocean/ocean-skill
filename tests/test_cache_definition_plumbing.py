@@ -2,13 +2,13 @@
 
 ``catalog.fingerprint`` / ``cache.key_for*`` (see ``test_cache_definition_key.py``)
 make a source's *definition* part of its cache key. This pins the plumbing in
-``ocean_skill.comparison``: ``prepare_source`` files a lane under its source's
+``ocean_metrics.comparison``: ``prepare_source`` files a lane under its source's
 fingerprint, and ``Comparison._cache_key`` files the aligned pair under both sides' --
 so a script that rewrites ``pier`` to point at a different CSV, then compares again with
 the cache on, gets the new data back and not the old definition's result.
 
 Offline: a tiny gridded NetCDF stands in for the model and CSVs written to ``tmp_path``
-for the observation, both catalogued with :mod:`ocean_skill.build` into the
+for the observation, both catalogued with :mod:`ocean_metrics.build` into the
 ``isolated_catalogs`` directory (``tests/conftest.py``).
 """
 
@@ -23,9 +23,9 @@ import pytest
 import xarray as xr
 from intake.readers import datatypes, readers
 
-import ocean_skill as osk
-from ocean_skill import build, cache, catalog
-from ocean_skill.comparison import Comparison
+import ocean_metrics as om
+from ocean_metrics import build, cache, catalog
+from ocean_metrics.comparison import Comparison
 
 LON, LAT = -150.0, 61.0
 TEMPERATURE = "sea_water_temperature"
@@ -115,7 +115,7 @@ def sources(isolated_catalogs, tmp_path):
 def _compare(**kw):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return osk.compare(
+        return om.compare(
             reference="pier",
             test="model",
             variables=[TEMPERATURE],
@@ -157,7 +157,7 @@ def test_an_unchanged_definition_is_still_a_cache_hit(sources, monkeypatch):
     monkeypatch.setattr(Comparison, "align", spy)
     # nothing is recomputed: the lanes are read back from the cache, never prepared
     monkeypatch.setattr(
-        "ocean_skill.align.align",
+        "ocean_metrics.align.align",
         lambda *a, **k: pytest.fail("the aligned pair should have come from the cache"),
     )
     out = _compare()

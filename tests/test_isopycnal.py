@@ -1,14 +1,14 @@
-"""Tests for isopycnal slices: ocean_skill.roms.to_sigma0 and its comparison wiring.
+"""Tests for isopycnal slices: ocean_metrics.roms.to_sigma0 and its comparison wiring.
 
 A depth slice interpolates onto a surface of constant depth; this instead interpolates
 onto a surface of constant potential density (sigma0, TEOS-10) -- physically the more
 meaningful cut through a stratified column, since water masses move along density
 surfaces rather than depth surfaces. The mechanism is the same xgcm vertical transform
-:func:`ocean_skill.roms.to_depth` already uses, aimed at a different target coordinate.
+:func:`ocean_metrics.roms.to_depth` already uses, aimed at a different target coordinate.
 
 Three layers, mirroring ``tests/test_mld.py``'s split for the same reason: the pure
-transform (:func:`ocean_skill.roms.to_sigma0`, checked against gsw computed
-independently), the wiring into :func:`ocean_skill.comparison._prepare` (including the
+transform (:func:`ocean_metrics.roms.to_sigma0`, checked against gsw computed
+independently), the wiring into :func:`ocean_metrics.comparison._prepare` (including the
 temperature/salinity re-attachment that has to go through the *same* select/aggregate
 the sliced variable already did -- see the fixture and
 ``test_temperature_and_salinity_follow_the_lanes_reduction``), and the rendering path
@@ -24,10 +24,10 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
-from ocean_skill.comparison import _prepare, _sigma_label
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics import roms
+from ocean_metrics.comparison import _prepare, _sigma_label
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 N = 20
 HC = 250.0
@@ -114,7 +114,7 @@ def test_slice_recovers_the_known_depth_of_a_target_isopycnal(roms_column):
 def test_target_outside_the_columns_range_is_nan_and_warns(roms_column):
     """A sigma0 denser than anything on this grid interpolates to nothing, per level.
 
-    The same shape :func:`ocean_skill.roms.to_depth` uses beyond the water column.
+    The same shape :func:`ocean_metrics.roms.to_depth` uses beyond the water column.
     """
     ds, meta = roms_column
     with pytest.warns(UserWarning, match="outside this water column's sigma0 range"):
@@ -200,7 +200,7 @@ def test_prepare_a_list_of_isopycnals_keeps_the_axis_for_facet_rows(roms_column)
     da, _ = _prepare(ds, meta, "chl", {"sigma0": [24.8, 25.0]}, {})
     assert da.sizes["sigma0"] == 2
 
-    from ocean_skill.field import _facet_dims
+    from ocean_metrics.field import _facet_dims
 
     # the spatial dims lon/lat actually *ride on* -- a curvilinear ROMS grid, like a
     # real field's eta_rho/xi_rho, not the coordinate names themselves. One leftover
@@ -255,7 +255,7 @@ def test_temperature_and_salinity_follow_the_lanes_selection_and_aggregation(
 
 
 def test_compare_refuses_both_depths_and_a_sigma0_select():
-    from ocean_skill.comparison import compare
+    from ocean_metrics.comparison import compare
 
     with pytest.raises(ValueError, match="got both depths= and select"):
         compare(
@@ -281,14 +281,14 @@ def test_sigma_label_collapses_a_long_list_to_its_span():
 
 
 def test_facet_labels_reads_sigma0_as_a_density_not_a_depth():
-    from ocean_skill.plot.matplotlib_renderer import facet_labels
+    from ocean_metrics.plot.matplotlib_renderer import facet_labels
 
     da = xr.DataArray([1.0, 2.0], dims="sigma0", coords={"sigma0": [26.0, 26.5]})
     assert facet_labels(da["sigma0"]) == ["σ₀ = 26 kg/m³", "σ₀ = 26.5 kg/m³"]
 
 
 def test_facet_dims_puts_sigma0_on_the_rows_like_a_depth():
-    from ocean_skill.field import _facet_dims
+    from ocean_metrics.field import _facet_dims
 
     da = xr.DataArray(
         np.zeros((2, 3, 2, 2)),
@@ -336,12 +336,12 @@ def _item(field, facet_dim, row_dim=None):
 def test_static_renderer_labels_sigma0_rows_as_a_density():
     field = _sigma0_grid()
     fig = render(PlotSpec(family="field_facet", items=[_item(field, "time", "sigma0")]))
-    panels = [ax for ax in fig.axes if not getattr(ax, "_osk_cbar_parents", None)]
+    panels = [ax for ax in fig.axes if not getattr(ax, "_om_cbar_parents", None)]
     assert len(panels) == 4  # 2 isopycnals x 2 months
     labels = [
-        ax._osk_row_label.get_text()
+        ax._om_row_label.get_text()
         for ax in panels
-        if getattr(ax, "_osk_row_label", None) is not None
+        if getattr(ax, "_om_row_label", None) is not None
     ]
     assert labels == ["σ₀ = 24 kg/m³", "σ₀ = 25 kg/m³"]
 

@@ -1,4 +1,4 @@
-"""Variable -> cmocean colormap assignments in :mod:`ocean_skill.colormaps`.
+"""Variable -> cmocean colormap assignments in :mod:`ocean_metrics.colormaps`.
 
 Each entry in ``_SEQUENTIAL_CMAPS`` is matched by ``re.search`` against the *resolved*
 canonical standard_name, so a key must actually be a substring of that name -- "par"
@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import pytest
 
-from ocean_skill.colormaps import cmaps_for
+from ocean_metrics.colormaps import cmaps_for
 
 #: The BGC species this module's whole policy exists to keep visually distinct (see
-#: the ``_SEQUENTIAL_CMAPS`` module-level comment in :mod:`ocean_skill.colormaps`).
+#: the ``_SEQUENTIAL_CMAPS`` module-level comment in :mod:`ocean_metrics.colormaps`).
 _BGC_SPECIES = (
     "nitrate",
     "phosphate",
@@ -139,7 +139,7 @@ def test_the_bathymetry_pattern_is_anchored_and_captures_nothing_else(name, expe
 
 def test_h_is_not_a_vocabulary_alias():
     """``h`` stays what the dataset calls it; only its colour is looked up by name."""
-    from ocean_skill.vocabulary import is_known, resolve_name
+    from ocean_metrics.vocabulary import is_known, resolve_name
 
     assert resolve_name("h") == "h"
     assert not is_known("h")
@@ -200,7 +200,7 @@ def test_a_matplotlib_name_in_the_table_resolves_and_does_not_become_matter():
     """A non-``cmo.`` entry is a matplotlib name, not a silent cmo.matter."""
     import matplotlib
 
-    from ocean_skill import colormaps
+    from ocean_metrics import colormaps
 
     assert colormaps._resolve_cmap("plasma").name == matplotlib.colormaps["plasma"].name
     assert colormaps._resolve_cmap("cmo.amp").name == "amp"
@@ -215,7 +215,7 @@ def test_a_matplotlib_name_in_the_table_resolves_and_does_not_become_matter():
 
 @pytest.mark.parametrize("statistic", ["std", "var", "range"])
 def test_a_spread_gets_the_amp_map_from_zero(statistic):
-    from ocean_skill.colormaps import norm_for
+    from ocean_metrics.colormaps import norm_for
 
     assert cmaps_for("nitrate", statistic=statistic)[0].name == "amp"
     assert cmaps_for(None, statistic=statistic)[0].name == "amp"  # the fallback too
@@ -231,7 +231,7 @@ def test_a_spread_gets_the_amp_map_from_zero(statistic):
 
 
 def test_center_for_is_zero_for_signed_anomalies_only():
-    from ocean_skill.colormaps import center_for
+    from ocean_metrics.colormaps import center_for
 
     assert center_for(SLA) == 0.0
     assert center_for("sea_level_anomaly") == 0.0  # a short vocabulary spelling
@@ -242,7 +242,7 @@ def test_center_for_is_zero_for_signed_anomalies_only():
 
 
 def test_sla_limits_are_symmetric_about_zero_and_users_win():
-    from ocean_skill.colormaps import norm_for, variable_limits
+    from ocean_metrics.colormaps import norm_for, variable_limits
 
     assert variable_limits(SLA, -0.1, 0.4) == (-0.4, 0.4)
     assert variable_limits(SLA, -0.6, 0.2) == (-0.6, 0.6)
@@ -265,7 +265,7 @@ def test_sla_limits_are_symmetric_about_zero_and_users_win():
 def test_a_centred_mean_panel_through_metric_colors_is_symmetric():
     import numpy as np
 
-    from ocean_skill.colormaps import metric_colors
+    from ocean_metrics.colormaps import metric_colors
 
     colors = metric_colors("mean_test", np.linspace(-0.1, 0.4, 50), standard_name=SLA)
     assert colors.vmin == -colors.vmax
@@ -291,11 +291,11 @@ def test_the_sequential_map_is_diverging_iff_the_variable_is_centred():
 
     import yaml
 
-    import ocean_skill
-    from ocean_skill.colormaps import _CENTERED, center_for
-    from ocean_skill.vocabulary import resolve_name
+    import ocean_metrics
+    from ocean_metrics.colormaps import _CENTERED, center_for
+    from ocean_metrics.vocabulary import resolve_name
 
-    path = Path(ocean_skill.__file__).parent / "vocab" / "vocabulary.yaml"
+    path = Path(ocean_metrics.__file__).parent / "vocab" / "vocabulary.yaml"
     keys = yaml.safe_load(path.read_text())
     assert keys
     for key in keys:
@@ -311,7 +311,7 @@ def test_the_sequential_map_is_diverging_iff_the_variable_is_centred():
 
 @pytest.mark.parametrize("name", VELOCITY_COMPONENTS)
 def test_signed_components_are_delta_symmetric_and_their_std_is_amp(name):
-    from ocean_skill.colormaps import norm_for
+    from ocean_metrics.colormaps import norm_for
 
     assert cmaps_for(name)[0].name == "delta"
     norm = norm_for(name, -0.3, 1.1)
@@ -328,7 +328,7 @@ def test_true_speeds_stay_cmo_speed():
 
 def test_every_centred_variable_names_a_diverging_map():
     """``_CENTERED`` says *whether*, ``_SEQUENTIAL_CMAPS`` *which*: never a sequential one."""
-    from ocean_skill.colormaps import _CENTERED, _SEQUENTIAL_CMAPS
+    from ocean_metrics.colormaps import _CENTERED, _SEQUENTIAL_CMAPS
 
     for name in _CENTERED:
         cmap = _SEQUENTIAL_CMAPS.get(name, "cmo.balance")

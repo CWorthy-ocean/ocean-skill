@@ -21,7 +21,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.align import subset_to_time
+from ocean_metrics.align import subset_to_time
 
 
 def _dataset(times) -> xr.Dataset:

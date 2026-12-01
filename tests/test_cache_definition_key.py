@@ -4,16 +4,16 @@ The cache used to identify a source by its *name* alone, so a script that rewrot
 catalog -- ``cast0000`` now pointing at a different CSV, ``model_win`` at a different
 time window through a reader chain -- silently got the previous definition's cached
 result back. The key now also carries a **fingerprint of the entry's definition**
-(:func:`ocean_skill.catalog.fingerprint`): the reader as written in the catalog file --
+(:func:`ocean_metrics.catalog.fingerprint`): the reader as written in the catalog file --
 class, arguments, the URLs/paths they carry, any chained transforms, the ``data``
 entries it references -- plus the metadata that changes what a read returns.
 
 Three layers are pinned here: the fingerprint itself (what moves it, what must not, that
 it is stable across processes), the three key functions that take it, and one real
-cached calculator (:mod:`ocean_skill.tides`) wired through to the whole.
+cached calculator (:mod:`ocean_metrics.tides`) wired through to the whole.
 
 Everything is offline: CSVs written to ``tmp_path`` stand in for sources, and catalogs
-are written with :mod:`ocean_skill.build` into the ``isolated_catalogs`` directory
+are written with :mod:`ocean_metrics.build` into the ``isolated_catalogs`` directory
 (``tests/conftest.py``), so discovery sees exactly what each test writes.
 """
 
@@ -30,7 +30,7 @@ from unittest import mock
 import pytest
 from intake.readers import datatypes, readers
 
-from ocean_skill import build, cache, catalog
+from ocean_metrics import build, cache, catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPERATURE = "sea_water_potential_temperature"
@@ -252,15 +252,15 @@ def test_the_fingerprint_is_the_same_in_another_process(cats, tmp_path):
     _write(cats, "mine", {"cast0000": (_reader(_csv(tmp_path)).tail(2), metadata)})
     here = catalog.fingerprint("cast0000")
 
-    code = "import ocean_skill.catalog as c; print(c.fingerprint('cast0000'))"
+    code = "import ocean_metrics.catalog as c; print(c.fingerprint('cast0000'))"
     procs = []
     for seed in ("1", "2"):
         env = {
             **os.environ,
             "PYTHONPATH": str(ROOT),
             "PYTHONHASHSEED": seed,  # two different string-hash seeds
-            "OCEAN_SKILL_DIR": str(tmp_path / f"osk{seed}"),
-            "OCEAN_SKILL_CATALOGS": str(cats),
+            "OCEAN_METRICS_DIR": str(tmp_path / f"om{seed}"),
+            "OCEAN_METRICS_CATALOGS": str(cats),
             "HOME": str(tmp_path / "home"),  # keep the real user catalog dirs out of it
         }
         procs.append(
@@ -489,7 +489,7 @@ def test_a_redefined_source_misses_the_tidal_calculated_cache(
 ):
     """``harmonic_constants`` caches by source identity; redefining it re-analyses."""
     pytest.importorskip("pyfes")
-    from ocean_skill import tides
+    from ocean_metrics import tides
     from tests.test_tides import WAVES, _ssh
 
     ds, _ = _ssh({n: 0.1 for n in WAVES}, days=120, source="tide_model")
@@ -511,3 +511,45 @@ def test_a_redefined_source_misses_the_tidal_calculated_cache(
     _write(cats, "mine", {"tide_model": (_reader(b), {})})  # redefined, same name
     tides.harmonic_constants(ds, constituents=WAVES)
     assert len(calls) > cold, "a redefined source must not be served the old analysis"
+
+
+# ------------------------------------------------------- frozen fingerprints
+
+# Values computed before the package took its current import name.
+# This package's own module paths (``reader: ocean_metrics.readers:...``, ``loader:
+# ocean_metrics.roms``) are hashed under that earlier name
+# (``catalog._hashed_module_paths``), so caches built before it took its current name
+# keep hitting. If one of these moves, every such cache entry silently misses.
+_FROZEN = {
+    ("copernicus.yaml", "chl_climatology_doy_geo"): "e42f15eb3a2f7204",
+    ("glodap.yaml", "glodap"): "c3af4c699bb688c3",
+}
+
+
+@pytest.mark.parametrize(("file", "name"), sorted(_FROZEN))
+def test_shipped_reader_paths_keep_their_frozen_fingerprints(file, name):
+    path = Path(catalog.__file__).parent / "catalogs" / file
+    assert "ocean_metrics.readers:" in path.read_text()
+    assert catalog._definition_fingerprints(path)[name] == _FROZEN[(file, name)]
+
+
+def test_the_roms_loader_keeps_its_frozen_fingerprint():
+    doc = {
+        "entries": {
+            "m": {
+                "cls": "intake.readers.entry:ReaderDescription",
+                "reader": "intake.readers.readers:XArrayDatasetReader",
+                "kwargs": {"args": ["refs/m.parquet"]},
+                "metadata": {"loader": "ocean_metrics.roms", "model": "roms"},
+            }
+        }
+    }
+    assert catalog._entry_fingerprint(doc, "m") == "33cf4d0b594bb51d"
+
+
+def test_only_a_leading_module_path_is_rewritten_for_hashing():
+    form = catalog._hashed_module_paths
+    assert form("ocean_metrics.readers:X") != "ocean_metrics.readers:X"
+    assert form("ocean_metrics") != "ocean_metrics"
+    for untouched in ("/data/ocean_metrics/run.nc", "ocean_metrics_run.nc", "x.ocean_metrics"):
+        assert form(untouched) == untouched

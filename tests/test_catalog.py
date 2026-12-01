@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ocean_skill import catalog
+from ocean_metrics import catalog
 
 
 def test_discover_indexes_sources(isolated_catalogs):
@@ -34,7 +34,7 @@ def test_resolve_qualified_miss_suggests_within_that_catalog(isolated_catalogs):
         catalog.resolve("example:fo")
     message = exc.value.args[0]
     assert "Did you mean: foo?" in message
-    assert "osk.find(" in message
+    assert "om.find(" in message
 
 
 def test_resolve_qualified_miss_unknown_catalog_has_no_suggestion(isolated_catalogs):
@@ -50,14 +50,14 @@ def test_find_by_standard_name_and_feature_type(isolated_catalogs):
 
 
 def test_catalogs_registry_membership(isolated_catalogs):
-    from ocean_skill import catalogs
+    from ocean_metrics import catalogs
 
     assert "foo" in catalogs
     assert "foo" in catalogs.names()
 
 
 def test_catalogs_registry_repr_shows_name_and_title(isolated_catalogs):
-    from ocean_skill import catalogs
+    from ocean_metrics import catalogs
 
     text = repr(catalogs)
     assert "example" in text  # the catalog's name (file stem)
@@ -122,7 +122,7 @@ def test_discover_invalidates_on_search_path_change(
     other_cat.aliases["bar"] = "bar"
     other_cat.to_yaml_file(str(other / "other.catalog.yaml"))
 
-    monkeypatch.setenv("OCEAN_SKILL_CATALOGS", str(other))
+    monkeypatch.setenv("OCEAN_METRICS_CATALOGS", str(other))
     idx2 = catalog.discover()
     assert "bar" in idx2
     assert "foo" not in idx2
@@ -198,7 +198,7 @@ def test_search_paths_tier_order(tmp_path, monkeypatch):
 
     monkeypatch.setattr(catalog, "_added_dirs", [])
     monkeypatch.setenv(
-        "OCEAN_SKILL_CATALOGS", os.pathsep.join([str(shared_a), str(shared_b)])
+        "OCEAN_METRICS_CATALOGS", os.pathsep.join([str(shared_a), str(shared_b)])
     )
     catalog.add_search_path(added_c)
     monkeypatch.setattr(catalog, "_legacy_user_dir", lambda: legacy)
@@ -221,7 +221,7 @@ def test_env_var_entries_are_expanded(monkeypatch, tmp_path):
     monkeypatch.setattr(catalog, "_added_dirs", [])
     monkeypatch.setattr(catalog, "_legacy_user_dir", lambda: None)
     monkeypatch.setattr(catalog, "_user_dir", lambda: tmp_path / "user")
-    monkeypatch.setenv("OCEAN_SKILL_CATALOGS", "~/team-catalogs")
+    monkeypatch.setenv("OCEAN_METRICS_CATALOGS", "~/team-catalogs")
     monkeypatch.chdir(tmp_path)
 
     paths = catalog.search_paths()
@@ -234,7 +234,7 @@ def test_env_var_splits_on_os_pathsep_and_skips_empties(monkeypatch, tmp_path):
     monkeypatch.setattr(catalog, "_legacy_user_dir", lambda: None)
     monkeypatch.setattr(catalog, "_user_dir", lambda: tmp_path / "user")
     a, b = tmp_path / "a", tmp_path / "b"
-    monkeypatch.setenv("OCEAN_SKILL_CATALOGS", f"{a}{os.pathsep}{os.pathsep}{b}")
+    monkeypatch.setenv("OCEAN_METRICS_CATALOGS", f"{a}{os.pathsep}{os.pathsep}{b}")
     monkeypatch.chdir(tmp_path)
 
     paths = catalog.search_paths()
@@ -247,7 +247,7 @@ def test_add_search_path_expands_and_appends_in_call_order(monkeypatch, tmp_path
     monkeypatch.setattr(catalog, "_legacy_user_dir", lambda: None)
     monkeypatch.setattr(catalog, "_user_dir", lambda: tmp_path / "user")
     env_dir = tmp_path / "env"
-    monkeypatch.setenv("OCEAN_SKILL_CATALOGS", str(env_dir))
+    monkeypatch.setenv("OCEAN_METRICS_CATALOGS", str(env_dir))
     monkeypatch.chdir(tmp_path)
 
     catalog.add_search_path("~/first")
@@ -362,7 +362,7 @@ def test_legacy_ranks_below_dotdir(isolated_catalogs, tmp_path):
 def test_legacy_dir_skipped_when_same_as_dotdir(monkeypatch, tmp_path):
     same = tmp_path / "same"
     monkeypatch.setattr(catalog, "_added_dirs", [])
-    monkeypatch.delenv("OCEAN_SKILL_CATALOGS", raising=False)
+    monkeypatch.delenv("OCEAN_METRICS_CATALOGS", raising=False)
     monkeypatch.setattr(catalog, "_legacy_user_dir", lambda: same)
     monkeypatch.setattr(catalog, "_user_dir", lambda: same)
     monkeypatch.chdir(tmp_path)
@@ -375,7 +375,7 @@ def test_duplicate_env_entries_appear_once(monkeypatch, tmp_path):
     monkeypatch.setattr(catalog, "_legacy_user_dir", lambda: None)
     monkeypatch.setattr(catalog, "_user_dir", lambda: tmp_path / "user")
     d = tmp_path / "shared"
-    monkeypatch.setenv("OCEAN_SKILL_CATALOGS", os.pathsep.join([str(d), str(d)]))
+    monkeypatch.setenv("OCEAN_METRICS_CATALOGS", os.pathsep.join([str(d), str(d)]))
     monkeypatch.chdir(tmp_path)
 
     assert catalog.search_paths().count(d) == 1
@@ -432,7 +432,7 @@ def _fake_index(monkeypatch, entries):
     (``catalog_title``, ``catalog_description``, ``path``) for tests that need
     the catalog's name to differ from its freeform title/description.
     """
-    from ocean_skill import catalog
+    from ocean_metrics import catalog
 
     refs = {}
     for name, spec in entries.items():
@@ -555,7 +555,7 @@ def test_name_match_reports_catalog(two_ooi_catalogs):
 
 
 def test_source_names_is_still_a_plain_list(two_ooi_catalogs):
-    from ocean_skill.catalog import SourceNames
+    from ocean_metrics.catalog import SourceNames
 
     empty = two_ooi_catalogs.find(name="does-not-exist")
     assert empty == []
@@ -604,9 +604,9 @@ def test_find_catalogs_with_no_filters_matches_catalog_names(index):
 
 
 def test_find_catalogs_importable_from_package_root():
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    assert osk.find_catalogs is catalog.find_catalogs
+    assert om.find_catalogs is catalog.find_catalogs
 
 
 # -- catalog name vs. title vs. description ------------------------------------
@@ -616,7 +616,7 @@ def test_find_catalogs_importable_from_package_root():
 def name_title_description(monkeypatch):
     """A catalog whose name, title, and description each carry a different word.
 
-    Models the real split :func:`ocean_skill.catalog.discover` makes: ``catalog``
+    Models the real split :func:`ocean_metrics.catalog.discover` makes: ``catalog``
     is the file stem (unique, no spaces), ``catalog_title``/``catalog_description``
     are separate, optional, freeform fields.
     """
@@ -717,7 +717,7 @@ def test_resolve_unknown_alien_name_has_no_suggestion(index):
         index.resolve("zzzzqqqq")
     message = exc.value.args[0]
     assert "Did you mean" not in message
-    assert "osk.find(" in message
+    assert "om.find(" in message
 
 
 def test_resolve_unknown_falls_back_to_substring_match(index):
@@ -862,7 +862,7 @@ def test_variable_combines_with_other_filters(mixed_spellings):
 def roms_velocity_catalog(monkeypatch):
     """Build a ROMS entry declaring only grid-relative u/v -- a pre-derived catalog.
 
-    ocean_skill.roms.standardize derives true eastward/northward velocity from
+    ocean_metrics.roms.standardize derives true eastward/northward velocity from
     these two at READ time; this entry's stored `variables` predates that (or was
     otherwise never rebuilt), the exact shape find()'s ROMS augmentation targets.
     A non-ROMS entry declaring the identical names is included as a control -- the
@@ -894,7 +894,7 @@ def test_roms_source_is_findable_by_its_derived_geographic_velocity(
     Regression for the gap the "east_velocity"/"x_velocity" vocabulary split opened:
     before it, eastward_sea_water_velocity was a plain alias of sea_water_x_velocity,
     so this matched by accident; after the split the two are different quantities,
-    and only this ROMS-aware augmentation (ocean_skill.roms
+    and only this ROMS-aware augmentation (ocean_metrics.roms
     .derived_geographic_velocities) keeps a ROMS source findable by the variable
     its own standardize() actually produces.
     """
@@ -1089,7 +1089,7 @@ def test_declares_variable_is_the_shared_rule(meta, requested, expected):
     So a source a search returns is exactly a source a comparison pairs (the fan-out
     side is exercised in tests/test_mld_definitions.py); this pins the function itself.
     """
-    from ocean_skill.catalog import _declares_variable
+    from ocean_metrics.catalog import _declares_variable
 
     assert _declares_variable(meta, requested) is expected
 
@@ -1586,7 +1586,7 @@ def test_overlap_true_for_a_globe_spanning_0_360_climatology(monkeypatch):
 
 
 def test_overlap_repr_and_bool():
-    from ocean_skill.catalog import Overlap
+    from ocean_metrics.catalog import Overlap
 
     assert bool(Overlap(space=True, time=True)) is True
     assert bool(Overlap(space=False, time=True)) is False

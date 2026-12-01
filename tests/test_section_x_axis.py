@@ -1,7 +1,7 @@
 """What runs along a vertical section's x axis: distance, longitude or latitude.
 
 A section used to label x "distance along transect (km)" for any path, with only
-box-averaged slabs reading degrees. :func:`ocean_skill.plot.section.prepare_section` now
+box-averaged slabs reading degrees. :func:`ocean_metrics.plot.section.prepare_section` now
 looks at where the path runs (``x="auto"``): mostly east-west reads longitude (an
 equatorial line), mostly north-south latitude, anything else kilometres along the path;
 ``section_x=`` on a plot call overrides it. These tests pin the rule on small synthetic
@@ -14,16 +14,16 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot import section as sec
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.section import (
+import ocean_metrics as om
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot import section as sec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.section import (
     prepare_overlay,
     prepare_section,
     prepare_section_row,
 )
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.spec import PlotSpec
 from tests.test_slab_section import VAR, patched_woa  # noqa: F401  (a fixture)
 
 LON_LABEL = "longitude"
@@ -569,7 +569,7 @@ EQUATOR = {"transect": {"lat": 0, "lon": {"min": 160, "max": 220}}}
 
 
 def _equatorial_field(patched_woa):  # noqa: F811
-    return osk.field(patched_woa(), VAR, select=EQUATOR, cache=False)
+    return om.field(patched_woa(), VAR, select=EQUATOR, cache=False)
 
 
 def test_field_plot_labels_an_equatorial_transect_and_forwards_section_x(
@@ -590,11 +590,11 @@ def test_field_plot_labels_an_equatorial_transect_and_forwards_section_x(
 def test_a_set_of_sections_forwards_section_x(patched_woa):  # noqa: F811
     f = _equatorial_field(patched_woa)
     g = _equatorial_field(patched_woa)
-    assert _static_x_labels(osk.plot([f, g], renderer="matplotlib")) == {LON_LABEL}
-    fig = osk.plot({"a": f, "b": g}, renderer="matplotlib", section_x="distance")
+    assert _static_x_labels(om.plot([f, g], renderer="matplotlib")) == {LON_LABEL}
+    fig = om.plot({"a": f, "b": g}, renderer="matplotlib", section_x="distance")
     assert _static_x_labels(fig) == {KM_LABEL}
     assert _hv_x_labels(
-        osk.plot([f, g], renderer="holoviews", section_x="distance")
+        om.plot([f, g], renderer="holoviews", section_x="distance")
     ) == {KM_LABEL}
 
 
@@ -638,7 +638,7 @@ def _hv_x_formatters(obj) -> list:
 def test_the_interactive_longitude_axis_carries_the_same_spelling():
     from bokeh.models import CustomJSTickFormatter
 
-    from ocean_skill.plot._geo_labels import lon_tick_js
+    from ocean_metrics.plot._geo_labels import lon_tick_js
 
     family, items = _case("section")
     (formatter,) = _hv_x_formatters(_holoviews(family, items))

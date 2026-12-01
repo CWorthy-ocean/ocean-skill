@@ -1,11 +1,11 @@
-"""Detection of classic Rutgers ROMS output (:func:`ocean_skill.build._roms_metadata`).
+"""Detection of classic Rutgers ROMS output (:func:`ocean_metrics.build._roms_metadata`).
 
 ``_roms_metadata`` used to recognize only UCLA-ROMS output (a ``sigma_r`` variable, the
 vertical-grid scalars as global attributes). Classic Rutgers ROMS -- xroms' example
 file, for one -- lays the same information out differently: the sigma values are the
 ``s_rho``/``s_w`` *coordinates* themselves, ``hc`` and ``Vtransform`` are 0-d data
 variables, and ``ocean_time`` is a dimension coordinate. Left undetected, such a file
-would skip :mod:`ocean_skill.roms` entirely -- no land mask, no depth coordinate --
+would skip :mod:`ocean_metrics.roms` entirely -- no land mask, no depth coordinate --
 which is a silent correctness bug since ROMS writes 0.0, not NaN, on land.
 
 Synthetic throughout, like ``tests/test_roms_velocity.py``: no example file needed.
@@ -16,7 +16,7 @@ from __future__ import annotations
 import numpy as np
 import xarray as xr
 
-from ocean_skill import build
+from ocean_metrics import build
 
 NS, NY, NX, NT = 4, 3, 5, 2
 
@@ -108,7 +108,7 @@ def test_classic_rutgers_roms_is_detected_with_vertical_scalars_from_data_variab
     """``hc``/``Vtransform`` are 0-d variables here, not global attrs; read them."""
     md = build._roms_metadata(_classic_roms())
     assert md["model"] == "roms"
-    assert md["loader"] == "ocean_skill.roms"
+    assert md["loader"] == "ocean_metrics.roms"
     assert md["self_contained_grid"] is True
     assert md["vertical"] == {"s_dim": "s_rho", "hc": 5.0, "Vtransform": 1}
 

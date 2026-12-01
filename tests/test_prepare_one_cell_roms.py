@@ -3,7 +3,7 @@
 ``_prepare``'s vertical ladder binds ``zname`` (the observational depth axis) only in
 its final ``else:`` -- the branch a ROMS lane never takes -- while the block that
 prunes a profile's unsampled levels reads it whenever the entry's ``featureType`` is
-one of :data:`~ocean_skill.comparison.PROFILE_FEATURE_TYPES`. A one-cell ROMS file that
+one of :data:`~ocean_metrics.comparison.PROFILE_FEATURE_TYPES`. A one-cell ROMS file that
 an older catalog labelled ``timeSeriesProfile`` (or any calculated variable on a
 profile lane) therefore died with ``UnboundLocalError`` instead of being prepared the
 way the same file under ``featureType: grid`` is.
@@ -14,8 +14,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from ocean_skill import depth_convention
-from ocean_skill.comparison import _prepare
+from ocean_metrics import depth_convention
+from ocean_metrics.comparison import _prepare
 from tests._tidal_roms import tidal_roms
 
 SURFACE = {

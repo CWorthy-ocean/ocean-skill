@@ -17,18 +17,18 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import units as u
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot import _titles
-from ocean_skill.plot._numbers import format_value
-from ocean_skill.plot._statistic import bracketed_units
-from ocean_skill.plot.matplotlib_renderer import (
+from ocean_metrics import units as u
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot import _titles
+from ocean_metrics.plot._numbers import format_value
+from ocean_metrics.plot._statistic import bracketed_units
+from ocean_metrics.plot.matplotlib_renderer import (
     _clip_text,
     field_map_grid,
     metric_value_text,
 )
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 NITRATE = "mole_concentration_of_nitrate_in_sea_water"
 SALINITY = "sea_water_practical_salinity"
@@ -66,14 +66,14 @@ def _map_item(
 
 
 def _cbar_axes(fig):
-    return [a for a in fig.axes if getattr(a, "_osk_cbar_parents", None)]
+    return [a for a in fig.axes if getattr(a, "_om_cbar_parents", None)]
 
 
 def _panel_axes(fig):
     return [
         a
         for a in fig.axes
-        if a.get_visible() and not getattr(a, "_osk_cbar_parents", None)
+        if a.get_visible() and not getattr(a, "_om_cbar_parents", None)
     ]
 
 
@@ -103,7 +103,7 @@ def test_static_colorbar_ends_read_plain_digits_not_scientific():
 
 def test_interactive_clipped_tick_reads_plain_digits():
     pytest.importorskip("holoviews")
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts(
         (0.0, 3.0), (0.0, 8440.0), label_clipped=True
@@ -128,7 +128,7 @@ def _label_overlaps(fig) -> list[float]:
         right = max(b.x1 for b in boxes)
         bar = cax.get_window_extent(renderer)
         for p in panels:
-            if p in cax._osk_cbar_parents:
+            if p in cax._om_cbar_parents:
                 continue
             box = p.get_window_extent(renderer)
             if (
@@ -166,7 +166,7 @@ def test_a_three_column_grid_with_long_units_overlaps_nothing():
 def test_clearing_works_on_a_figure_whose_layout_engine_was_stood_down():
     # fig.set_layout_engine("none") on a constrained figure leaves a placeholder engine
     # object behind; that is not a live layout, and must not stop the labels clearing
-    from ocean_skill.plot.matplotlib_renderer import _layout_is_live
+    from ocean_metrics.plot.matplotlib_renderer import _layout_is_live
 
     fig = field_map_grid([_map_item()])
     assert fig.get_layout_engine() is not None
@@ -177,12 +177,12 @@ def test_what_cannot_be_moved_clear_is_shrunk_never_left_on_the_neighbor():
     import matplotlib.pyplot as plt
     from matplotlib.cm import ScalarMappable
 
-    from ocean_skill.plot.matplotlib_renderer import (
+    from ocean_metrics.plot.matplotlib_renderer import (
         _clear_colorbar_labels,
         _draw_colorbar,
         _style_defaults,
     )
-    from ocean_skill.plot.typography import type_scale
+    from ocean_metrics.plot.typography import type_scale
 
     fig, (left, right) = plt.subplots(1, 2, figsize=(5, 3))
     fig.set_layout_engine("none")
@@ -227,7 +227,7 @@ def test_a_dimensionless_grid_labels_its_bar_with_nothing():
 
 def test_a_dimensionless_difference_bar_says_just_difference():
     pytest.importorskip("cartopy")
-    from ocean_skill.plot.matplotlib_renderer import field_row
+    from ocean_metrics.plot.matplotlib_renderer import field_row
 
     field = _map_item(CO2, units="1")["field"]
     aligned = {
@@ -294,7 +294,7 @@ def test_resolve_titles_collapses_an_auto_title():
 
 
 def test_the_series_period_of_one_month_is_one_month():
-    from ocean_skill.plot.series import _period_of
+    from ocean_metrics.plot.series import _period_of
 
     da = xr.DataArray(
         [1.0, 2.0],
@@ -309,7 +309,7 @@ def test_the_series_period_of_one_month_is_one_month():
 
 @pytest.mark.parametrize("n", [1, 2, 3, 4, 6, 9])
 def test_an_ordinary_domain_is_at_most_three_across(n):
-    from ocean_skill.plot.typography import map_grid_layout
+    from ocean_metrics.plot.typography import map_grid_layout
 
     ncols, nrows = map_grid_layout(n, 0.7)
     assert ncols == min(n, 3)
@@ -318,7 +318,7 @@ def test_an_ordinary_domain_is_at_most_three_across(n):
 
 @pytest.mark.parametrize("n", [2, 3, 6, 9])
 def test_a_very_wide_domain_is_two_across_never_one(n):
-    from ocean_skill.plot.typography import map_grid_layout
+    from ocean_metrics.plot.typography import map_grid_layout
 
     ncols, _ = map_grid_layout(n, 3.5)
     assert ncols == min(n, 2)
@@ -392,7 +392,7 @@ def _coast(n=60):
 
 
 def test_all_land_ends_are_trimmed_to_the_data():
-    from ocean_skill.plot.section import prepare_section_row
+    from ocean_metrics.plot.section import prepare_section_row
 
     values, geometry = prepare_section_row(_trio(**_coast(), lead=10, trail=30))
     lo, hi = geometry.x_trim
@@ -403,14 +403,14 @@ def test_all_land_ends_are_trimmed_to_the_data():
 
 
 def test_a_section_with_data_everywhere_is_not_trimmed():
-    from ocean_skill.plot.section import prepare_section_row
+    from ocean_metrics.plot.section import prepare_section_row
 
     _, geometry = prepare_section_row(_trio(**_coast()))
     assert geometry.x_trim is None
 
 
 def test_a_column_with_data_only_in_the_reference_is_cut():
-    from ocean_skill.plot.section import prepare_section_row
+    from ocean_metrics.plot.section import prepare_section_row
 
     trio = _trio(**_coast(), trail=30)
     # the reference alone has a few surface cells out to column 45 (WOA23 past the CCS
@@ -425,7 +425,7 @@ def test_a_column_with_data_only_in_the_reference_is_cut():
 
 
 def test_a_hole_in_the_middle_is_a_real_gap_and_stays():
-    from ocean_skill.plot.section import prepare_section
+    from ocean_metrics.plot.section import prepare_section
 
     da = _line(**_coast())
     da[:, 20:30] = np.nan
@@ -434,7 +434,7 @@ def test_a_hole_in_the_middle_is_a_real_gap_and_stays():
 
 
 def test_the_static_row_is_drawn_over_the_trimmed_range():
-    from ocean_skill.plot.matplotlib_renderer import section_row
+    from ocean_metrics.plot.matplotlib_renderer import section_row
 
     fig = section_row(_trio(**_coast(), trail=40), standard_name=None, units="degC")
     panels = _panel_axes(fig)
@@ -485,7 +485,7 @@ def _tick_boxes(fig):
 
 
 def test_dateline_tick_labels_never_touch():
-    from ocean_skill.plot.matplotlib_renderer import section_row
+    from ocean_metrics.plot.matplotlib_renderer import section_row
 
     fig = section_row(_trio(**_dateline()), standard_name=None, units="degC")
     for boxes in _tick_boxes(fig):
@@ -495,7 +495,7 @@ def test_dateline_tick_labels_never_touch():
 
 
 def test_a_wider_panel_gets_more_ticks_up_to_seven():
-    from ocean_skill.plot._geo_labels import tick_count
+    from ocean_metrics.plot._geo_labels import tick_count
 
     assert tick_count(1.0) == 2
     assert tick_count(2.5) == 4
@@ -545,7 +545,7 @@ def _series_item(source="ccs_4km", n=12):
 
 
 def test_one_series_draws_no_legend_in_either_renderer():
-    from ocean_skill.plot import series as _series
+    from ocean_metrics.plot import series as _series
 
     spec = PlotSpec(family="series", items=[_series_item()], options={})
     fig = render(spec, renderer="matplotlib")
@@ -601,7 +601,7 @@ def test_a_scale_factor_is_not_dimensionless():
 
 
 def test_a_series_axis_label_spells_its_units_through_display():
-    from ocean_skill.plot.series import _ylabel, compose  # noqa: F401
+    from ocean_metrics.plot.series import _ylabel, compose  # noqa: F401
 
     spec_item = _series_item()
     spec_item["units"] = "mmol m-3"
@@ -618,7 +618,7 @@ def test_no_plot_module_writes_a_raw_unit_into_a_label():
     import pathlib
 
     raw = {"mmol/m^3", "mmol m-3", "psu", "degC", "degrees_celsius", "m3/s", "m^3/s"}
-    root = pathlib.Path(__file__).parents[1] / "ocean_skill" / "plot"
+    root = pathlib.Path(__file__).parents[1] / "ocean_metrics" / "plot"
     offenders = []
     for path in sorted(root.glob("*.py")):
         for node in ast.walk(ast.parse(path.read_text())):

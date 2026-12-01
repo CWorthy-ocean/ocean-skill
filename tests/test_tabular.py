@@ -1,8 +1,8 @@
-"""Tests for :mod:`ocean_skill.tabular` — a station table becoming a 1-D Dataset.
+"""Tests for :mod:`ocean_metrics.tabular` — a station table becoming a 1-D Dataset.
 
 The frames built here use the *real* column spellings an OOI Station Papa ERDDAP entry
 produces, including the two states one frame can be in at once: data columns already
-renamed by :func:`ocean_skill.sources.read` (bare) and coordinate columns left alone
+renamed by :func:`ocean_metrics.sources.read` (bare) and coordinate columns left alone
 (carrying their ``(units)`` suffix). Getting units from only one of those two places is
 the easiest thing to break, so both are asserted.
 """
@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ocean_skill import tabular
+from ocean_metrics import tabular
 
 #: The metadata an OOI tabledap entry carries, trimmed to what tabular reads. Keys of
 #: `units`/`standard_names` are the *original* column names, as the catalog has them.
@@ -132,7 +132,7 @@ def test_build_and_tabular_share_one_parser():
     ``tabular.to_dataset`` later reads back, so a second copy of the parse is a second
     chance for them to disagree — this asserts they are the same code.
     """
-    from ocean_skill import build
+    from ocean_metrics import build
 
     md = build._probe_dataframe(papa_frame(renamed=False, z=0.0))
     assert "sea_water_temperature" in md["variables"]
@@ -159,7 +159,7 @@ def test_build_and_tabular_share_one_parser():
 def ctd_frame(n: int = 5):
     """A non-ERDDAP CTD profile's own convention: capitalized, ``[units]``-suffixed,
     with a WOCE-style ``_flag`` companion column -- the pair-shaped tabular source
-    :mod:`ocean_skill.qc` is built around. Flag values cycle through the full WOCE
+    :mod:`ocean_metrics.qc` is built around. Flag values cycle through the full WOCE
     bottle set (2 good, 3 questionable, 4 bad, 9 missing) so any test reading this
     fixture through a resolved qc contract sees a mix, not a single flat value.
     """
@@ -181,7 +181,7 @@ def mooring_frame(n: int = 5):
     names, no ``_qc``/``_raw``/``_flag`` triplet survives -- see
     ``docs/seanoe_qc_recipes.md``'s "Moorings" recipe), with the provider's 9999
     fill sentinel on every numeric column, position included -- exactly what
-    :func:`ocean_skill.qc.mask_fill_values` (via a ``qc={"fill_values": [9999.0]}``
+    :func:`ocean_metrics.qc.mask_fill_values` (via a ``qc={"fill_values": [9999.0]}``
     contract) exists to clean up, and what a mooring recipe needs with no flag
     machinery at all.
     """
@@ -201,7 +201,7 @@ def mooring_frame(n: int = 5):
 
 
 def test_probe_recognizes_bracket_coordinates():
-    from ocean_skill import build
+    from ocean_metrics import build
 
     md = build._probe_dataframe(ctd_frame())
     assert md["axes"] == {
@@ -292,7 +292,7 @@ def test_numeric_in_range_drops_out_of_range_fill_values():
 
 def test_probe_seanoe_frame_gets_real_times_and_extents():
     """The end-to-end reproduction: build's probe must not report 1970 or 9999."""
-    from ocean_skill import build
+    from ocean_metrics import build
 
     md = build._probe_dataframe(seanoe_frame())
     assert md["time_coverage_start"] == "2025-04-28"
@@ -321,10 +321,10 @@ def test_to_dataset_masks_in_place_and_carries_flag_attrs_with_a_contract():
     Same frame, but with a resolved qc contract in ``meta`` -- questionable/bad/
     missing rows are masked to NaN *in place* on ``Temperature`` (no new column,
     no rename), the flag column itself survives unmasked, and both carry the CF
-    attrs :func:`ocean_skill.qc.resolve_contract`/:func:`ocean_skill.tabular
+    attrs :func:`ocean_metrics.qc.resolve_contract`/:func:`ocean_metrics.tabular
     .to_dataset` are meant to produce.
     """
-    from ocean_skill import qc
+    from ocean_metrics import qc
 
     frame = ctd_frame()
     contract = qc.resolve_contract({"scheme": "woce_bottle"}, frame)
@@ -349,7 +349,7 @@ def test_probe_masks_a_moorings_9999_fill_before_extents_and_featuretype():
     Without the fix, the poisoned last row would push the lat/lon extent to 9999
     and misclassify this fixed station as a moving trajectory.
     """
-    from ocean_skill import build
+    from ocean_metrics import build
 
     md = build._probe_dataframe(mooring_frame(), qc={"fill_values": [9999.0]})
     assert (md["geospatial_lat_min"], md["geospatial_lat_max"]) == (27.5, 27.5)
@@ -360,7 +360,7 @@ def test_probe_masks_a_moorings_9999_fill_before_extents_and_featuretype():
 
 
 def test_apply_masks_a_moorings_9999_fill_on_read_with_no_flags_involved():
-    from ocean_skill import qc
+    from ocean_metrics import qc
 
     frame = mooring_frame()
     contract = qc.resolve_contract({"fill_values": [9999.0]}, frame)
@@ -402,7 +402,7 @@ def test_depth_of_recognizes_bracket_and_pressure():
 )
 def test_coordinate_matcher_refuses_lookalikes(columns):
     """Words that contain a coordinate word as a substring are not the coordinate."""
-    from ocean_skill import build
+    from ocean_metrics import build
 
     frame = pd.DataFrame({c: np.arange(3) for c in columns})
     for axis in ("T", "X", "Y", "Z"):
@@ -445,7 +445,7 @@ def test_coord_column_is_none_when_only_a_bottom_depth_column_is_present():
 
 def test_a_bottom_depth_column_becomes_a_data_variable():
     """Excluded from Z means it's no longer a coordinate at all -- it's data."""
-    from ocean_skill import build
+    from ocean_metrics import build
 
     frame = pd.DataFrame({"Depth_bottom": [500.0], "Depth": [12.0]})
     md = build._probe_dataframe(frame)
@@ -543,7 +543,7 @@ def test_time_is_timezone_naive_and_survives_the_cache():
     re-read the whole remote record on every run. So the round trip is the assertion,
     not the dtype alone.
     """
-    from ocean_skill import cache
+    from ocean_metrics import cache
 
     ds = tabular.to_dataset(papa_frame(), PAPA_META)
     assert np.issubdtype(ds["time"].dtype, np.datetime64)
@@ -658,7 +658,7 @@ def test_the_depth_rides_on_the_variables_attrs_as_well_as_a_coordinate():
     invisible to the caveat about comparing it against a surface field, which is exactly
     the record that needs it.
     """
-    from ocean_skill import operators
+    from ocean_metrics import operators
 
     pressure = np.r_[np.full(48, 9.2), np.full(48, 34.1)]
     with pytest.warns(UserWarning, match="depth is not constant"):
@@ -697,7 +697,7 @@ def profile_frame(n: int = 5, *, depth=None, time=None):
 
 def test_probe_detects_a_profile():
     """One instant, fixed position, depth varying -- the unambiguous cast shape."""
-    from ocean_skill import build
+    from ocean_metrics import build
 
     md = build._probe_dataframe(profile_frame())
     assert md["featureType"] == "profile"
@@ -706,7 +706,7 @@ def test_probe_detects_a_profile():
 
 def test_probe_detects_timeseriesprofile_when_both_time_and_depth_vary():
     """A fixed station revisited more than once: both axes vary, unlike a single cast."""
-    from ocean_skill import build
+    from ocean_metrics import build
 
     time = pd.date_range("2024-04-01", periods=5, freq="D", tz="UTC").strftime(
         "%Y-%m-%dT%H:%M:%SZ"
@@ -895,7 +895,7 @@ def test_probe_infers_timeseriesprofile_despite_sub_tolerance_position_noise():
     rather than relying on the probe's guess. This is the narrower case the
     tolerance itself is meant to catch: noise too small to be a real station move.
     """
-    from ocean_skill import build
+    from ocean_metrics import build
 
     frame = timeseriesprofile_frame()
     tiny_jitter = np.array([1e-6, -1e-6, 1e-6, -1e-6, 0.0, 1e-6, -1e-6, 1e-6, 0.0, 1e-6, -1e-6, 1e-6])

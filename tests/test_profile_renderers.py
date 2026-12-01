@@ -15,10 +15,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot import profile as _profile
-from ocean_skill.plot import style as _style
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot import profile as _profile
+from ocean_metrics.plot import style as _style
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 TEMPERATURE = "sea_water_temperature"
 SALINITY = "sea_water_practical_salinity"
@@ -41,7 +41,7 @@ def _profile_item(
 
     ``zdim``/``negative_down`` cover both vertical-coordinate conventions this
     family has to read identically: ROMS's own ``z`` (negative-down, from
-    :func:`ocean_skill.roms.to_depth`) and an observational product's ``depth``
+    :func:`ocean_metrics.roms.to_depth`) and an observational product's ``depth``
     (already positive-down).
     """
     depths = np.linspace(5.0, max_depth, n)
@@ -159,11 +159,11 @@ def _resample_single_item(
     fold -- the ``(time, depth)`` shape ``operators.aggregate({"time":
     {"resample": freq, ...}})`` leaves standing, marked with
     ``operators.TIME_RESAMPLE_ATTR`` on its ``time`` coordinate (see
-    ``ocean_skill.plot.profile.fan_season``'s resample branch).
+    ``ocean_metrics.plot.profile.fan_season``'s resample branch).
     """
     import pandas as pd
 
-    from ocean_skill.operators import TIME_RESAMPLE_ATTR
+    from ocean_metrics.operators import TIME_RESAMPLE_ATTR
 
     depths = np.linspace(5.0, 150.0, n)
     base = 20.0 - 0.08 * depths
@@ -208,7 +208,7 @@ def _resample_profile_item(
     """
     import pandas as pd
 
-    from ocean_skill.operators import TIME_RESAMPLE_ATTR
+    from ocean_metrics.operators import TIME_RESAMPLE_ATTR
 
     depths = np.linspace(5.0, 150.0, n)
     base = 20.0 - 0.08 * depths
@@ -265,7 +265,7 @@ def _seasonal_profile_item(
     metrics: dict | None = "auto",
 ) -> dict:
     """A comparison item whose aligned trio still has a season dim -- the shape
-    ``compose()``'s :func:`~ocean_skill.plot.profile.fan_season` splits into
+    ``compose()``'s :func:`~ocean_metrics.plot.profile.fan_season` splits into
     one item per season. ``test_spread``/``reference_spread`` land as data
     variables on ``aligned``, exactly as ``align._split_spread`` writes them.
     """
@@ -334,7 +334,7 @@ def _month_profile_item(
     climatology leaves standing, mirroring ``_seasonal_profile_item`` for
     the 2-D ``rows="month", cols="variable"`` facet tests below.
     """
-    from ocean_skill.operators import TIME_GROUPBY_ATTR
+    from ocean_metrics.operators import TIME_GROUPBY_ATTR
 
     depths = np.linspace(5.0, 150.0, n)
     base = 20.0 - 0.08 * depths
@@ -794,7 +794,7 @@ def test_rows_month_cols_variable_builds_the_full_grid_in_both_renderers():
     titles = _matplotlib_titles(static)
     assert titles == _holoviews_titles(interactive)
     # Row-major: cell (r, c) at index r*ncols + c holds month r, variable c.
-    from ocean_skill.plot.series import month_label
+    from ocean_metrics.plot.series import month_label
 
     ncols = 2
     for r, month in enumerate(months):
@@ -855,7 +855,7 @@ def test_two_facet_legend_drops_the_faceted_fields_in_both_renderers():
     climatology (many stations averaged into one mean profile per month) hits.
     Only the source should remain to tell the two lines in a panel apart, and
     rows="time" (the groupby-month alias) must drop the same fields."""
-    from ocean_skill.plot.series import month_label
+    from ocean_metrics.plot.series import month_label
 
     months = (4, 5, 6, 7)
     items = [
@@ -1091,7 +1091,7 @@ def test_depth_range_spans_both_variables():
 
 def test_depth_range_stops_at_finite_data_not_the_coordinate():
     """A literal ``depths=`` past a station's real reach keeps the level standing
-    (NaN, not dropped -- see ``ocean_skill.comparison._prepare``'s
+    (NaN, not dropped -- see ``ocean_metrics.comparison._prepare``'s
     ``literal_depths`` paragraph) so the *other* lane can be finite there
     instead. The axis has to describe what is actually drawn, not the deepest
     depth either lane merely carries a coordinate for.
@@ -1472,8 +1472,8 @@ def test_fan_season_does_not_fan_an_unmarked_time_dim():
     ``align.align``'s survival gate refuses it the same way for a comparison
     (see the align-level test alongside the groupby/resample marking tests).
     """
-    from ocean_skill.operators import TIME_RESAMPLE_ATTR
-    from ocean_skill.plot.profile import fan_season
+    from ocean_metrics.operators import TIME_RESAMPLE_ATTR
+    from ocean_metrics.plot.profile import fan_season
 
     item = _resample_single_item()
     del item["aligned"]["time"].attrs[TIME_RESAMPLE_ATTR]
@@ -1874,7 +1874,7 @@ def _grouped_by_panel(curves, n_panels):
 
     Each comparison item draws several curves per panel (reference and test), but
     ``obj.traverse`` returns them flattened -- grouping restores which curve came
-    from which panel, in the same row-major order :mod:`ocean_skill.plot.profile`
+    from which panel, in the same row-major order :mod:`ocean_metrics.plot.profile`
     built the panels in.
     """
     per_panel = len(curves) // n_panels
@@ -1977,7 +1977,7 @@ def test_metrics_default_is_a_single_line():
 
 def test_metrics_stacked_draws_in_both_renderers():
     fig = render(_spec([_profile_item()], metrics_stacked=True), renderer="matplotlib")
-    assert "\n" in fig.axes[0]._osk_metrics_text.get_text()
+    assert "\n" in fig.axes[0]._om_metrics_text.get_text()
 
     obj = render(_spec([_profile_item()], metrics_stacked=True), renderer="holoviews")
     import holoviews as hv
@@ -2023,7 +2023,7 @@ def test_metrics_stacked_two_variables_draws_in_both_renderers():
         _spec(items, metric_keys=("bias", "rmse", "corr"), metrics_stacked=True),
         renderer="matplotlib",
     )
-    static_text = fig.axes[0]._osk_metrics_text.get_text()
+    static_text = fig.axes[0]._om_metrics_text.get_text()
     assert static_text.count("\n") + 1 == 6
 
     import holoviews as hv
@@ -2296,15 +2296,15 @@ def test_profile_accepts_no_kwargs_catch_all():
     """A ``**kwargs`` in the signature would silently disable option validation."""
     import inspect
 
-    from ocean_skill.plot.matplotlib_renderer import profile
+    from ocean_metrics.plot.matplotlib_renderer import profile
 
     kinds = [p.kind for p in inspect.signature(profile).parameters.values()]
     assert inspect.Parameter.VAR_KEYWORD not in kinds
 
 
 def test_profile_is_registered_everywhere_it_has_to_be():
-    from ocean_skill.plot.matplotlib_renderer import _top_level_options
-    from ocean_skill.plot.spec import FAMILIES
+    from ocean_metrics.plot.matplotlib_renderer import _top_level_options
+    from ocean_metrics.plot.spec import FAMILIES
 
     assert "profile" in FAMILIES
     for option in (

@@ -1,7 +1,7 @@
 """The PACMED suites, expanded and drawn end to end against a synthetic PACMED.
 
 The shipped ``mid-run-check``, ``final-report`` and ``model-comparison`` suites (under
-``ocean_skill/suites/templates/``) used
+``ocean_metrics/suites/templates/``) used
 to be debugged one failure at a time, hours into an HPC run. ``_suite_fixture`` builds a
 small stand-in for every input they read (UCLA restart files, roms-tools forcing, WOA23,
 GLODAP, Holte & Talley, Copernicus, Cravatte -- see its docstring for the quirks it
@@ -32,15 +32,15 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.suites.run import run_suite
+from ocean_metrics.suites.run import run_suite
 from tests import _suite_fixture as fx
 
 ROOT = Path(__file__).resolve().parents[1]
 #: Where each suite under test lives: the package's own templates.
 SUITE_FILES = {
-    "mid-run-check": ROOT / "ocean_skill/suites/templates/mid-run-check.yaml",
-    "final-report": ROOT / "ocean_skill/suites/templates/final-report.yaml",
-    "model-comparison": ROOT / "ocean_skill/suites/templates/model-comparison.yaml",
+    "mid-run-check": ROOT / "ocean_metrics/suites/templates/mid-run-check.yaml",
+    "final-report": ROOT / "ocean_metrics/suites/templates/final-report.yaml",
+    "model-comparison": ROOT / "ocean_metrics/suites/templates/model-comparison.yaml",
 }
 PACMED_SUITES = tuple(SUITE_FILES)
 
@@ -333,8 +333,8 @@ def test_localizing_fits_dates_regions_and_subchunks_to_the_fixture(pacmed, tmp_
 def test_a_boundary_row_with_land_cells_still_compares(
     isolated_catalogs, tmp_path, monkeypatch
 ):
-    import ocean_skill as osk
-    from ocean_skill import build
+    import ocean_metrics as om
+    from ocean_metrics import build
 
     monkeypatch.setattr(fx, "BOUNDARY_LAND", True)
     grid = fx.write_forcing_grid(tmp_path / "grid.nc")
@@ -346,7 +346,7 @@ def test_a_boundary_row_with_land_cells_still_compares(
         build.add_boundary_sources(cat, run, [f], grid, sides=["north"])
     build.save(cat, isolated_catalogs / "bry.yaml")
     try:
-        cs = osk.compare(
+        cs = om.compare(
             test="a_north",
             reference=["b_north"],
             variables=["nitrate"],
@@ -405,7 +405,7 @@ def test_a_plain_run_draws_every_page(localized, name, titles, monkeypatch):
     except model-comparison's boundary BGC strip pages, which are written to (ESPER
     against the MLD climatology's month).
     """
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     followed: list[tuple[str, str]] = []
     real = Comparison._follow_steps
@@ -453,7 +453,7 @@ def test_the_guarded_run_finds_no_problems(localized, name, titles):
 
 
 def test_an_empty_transects_block_fails_before_anything_draws(localized):
-    """``ocean-skill-suite new`` writes ``transects: {}`` when the grid gives no lines.
+    """``ocean-metrics-suite new`` writes ``transects: {}`` when the grid gives no lines.
 
     The run stops at expansion, in seconds, naming the entry to fill in -- not hours
     later, and not by quietly drawing something else.

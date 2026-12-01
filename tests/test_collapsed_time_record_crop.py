@@ -72,8 +72,8 @@ def _daily_test_grid(start="2024-01-01", periods=366) -> xr.Dataset:
 
 
 def _install(monkeypatch, *, station: xr.Dataset, his_coverage: bool):
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
 
     lanes = {"ctd_station": station, "his": _daily_test_grid()}
     his_meta = {"standard_names": {TEMPERATURE: TEMPERATURE}}
@@ -92,7 +92,7 @@ def _install(monkeypatch, *, station: xr.Dataset, his_coverage: bool):
         },
         "his": his_meta,
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -100,7 +100,7 @@ def _install(monkeypatch, *, station: xr.Dataset, his_coverage: bool):
 
 
 def _time_targets_spy(monkeypatch):
-    import ocean_skill.align as align_mod
+    import ocean_metrics.align as align_mod
 
     calls = []
     real = align_mod.subset_to_time_targets
@@ -115,7 +115,7 @@ def _time_targets_spy(monkeypatch):
 
 
 def _plain_comparison(**overrides):
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     kwargs = dict(
         reference="ctd_station",

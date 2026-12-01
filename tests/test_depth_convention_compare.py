@@ -31,10 +31,10 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import cache, catalog, comparison, depth_convention
-from ocean_skill.align import ALONG_DIM, _align_along_path, _match_vertical
-from ocean_skill.comparison import (
+import ocean_metrics as om
+from ocean_metrics import cache, catalog, comparison, depth_convention
+from ocean_metrics.align import ALONG_DIM, _align_along_path, _match_vertical
+from ocean_metrics.comparison import (
     DEPTH_ORIGIN_KEY,
     Comparison,
     _as_mean_aggregate,
@@ -66,8 +66,8 @@ HEIGHT_SPEC = {**SPEC, "test": "height"}
 
 def _install(monkeypatch, sources):
     """Stub the catalog and the reader for ``{name: (data, metadata)}``."""
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: sources[name][0])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -326,7 +326,7 @@ def test_compare_passes_depth_origin_to_every_comparison_it_builds():
     }
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: SimpleNamespace(metadata=metas[n])
+            "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=metas[n])
         ),
         mock.patch.object(
             comparison.Comparison,
@@ -400,7 +400,7 @@ def test_a_model_only_select_can_carry_depth_origin(monkeypatch):
 def test_a_field_over_a_model_follows_its_own_depth_origin(
     monkeypatch, origin, expected
 ):
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     ds, meta = tidal_roms()
     _install(monkeypatch, {"his": (ds, meta)})
@@ -520,7 +520,7 @@ def test_a_time_mean_keeps_the_mean_free_surface():
 
 
 def test_a_std_aggregate_still_builds_its_frame_from_the_mean_surface():
-    from ocean_skill import roms
+    from ocean_metrics import roms
 
     seen = {}
     real = roms.to_depth
@@ -561,7 +561,7 @@ def test_detide_filters_the_free_surface_with_the_field():
         assert (T, component, max_gap) == (33, "subtidal", 6.0)
         return da * 0.0 if da.name == "zeta" else da  # a perfectly flat free surface
 
-    with mock.patch("ocean_skill.detide.detide", fake_detide):
+    with mock.patch("ocean_metrics.detide.detide", fake_detide):
         da = _lane(detide={"T": 33})
     # frame = z_rho on a flat surface, so 3 m is the cell centre k = 8 at every step
     # and the (un-filtered) field there is zeta_t + (zeta_t + 20) * -0.15
@@ -705,7 +705,7 @@ def test_the_stations_depth_from_its_metadata_honours_a_declared_sign():
             "geospatial_vertical_max": -20.0,
         }
         with mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: SimpleNamespace(metadata={**base, **meta}),
         ):
             return _station_depth_from_metadata("m")
@@ -748,7 +748,7 @@ def test_match_vertical_reads_each_axis_by_its_own_sign():
 
 
 def test_observational_axes_become_negative_up_z_by_their_own_sign():
-    from ocean_skill.align import _observational_vertical_to_z
+    from ocean_metrics.align import _observational_vertical_to_z
 
     down = _observational_vertical_to_z(_vertical_lane([5.0, 50.0], "depth"))
     np.testing.assert_array_equal(np.asarray(down["z"]), [-5.0, -50.0])
@@ -827,7 +827,7 @@ def lane_keys(monkeypatch):
 def _key(lane_keys, name, meta, select, *, data, frame=None, aggregate=None):
     sources = {name: (data, meta)}
     with (
-        mock.patch.object(osk, "read", lambda n, **kw: sources[n][0]),
+        mock.patch.object(om, "read", lambda n, **kw: sources[n][0]),
         mock.patch.object(
             catalog, "resolve", lambda n: SimpleNamespace(metadata=sources[n][1])
         ),
@@ -928,7 +928,7 @@ def test_a_matched_lane_survives_the_cache_round_trip(monkeypatch):
     """The edge counts and origin stamped on a matched lane are cacheable attrs."""
     ds, meta = tidal_roms()
     reads = []
-    monkeypatch.setattr(osk, "read", lambda name, **kw: reads.append(name) or ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: reads.append(name) or ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=meta))
 
     def lane(frame):

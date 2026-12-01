@@ -1,7 +1,7 @@
-"""``ocean_skill.suites.run._refresh_sources``: rebuilding a suite's kerchunk refs.
+"""``ocean_metrics.suites.run._refresh_sources``: rebuilding a suite's kerchunk refs.
 
 No suite ever had to say ``keep:`` for the ordinary case -- these check that leaving
-it out really does let :func:`ocean_skill.build.make_kerchunk`'s own default apply,
+it out really does let :func:`ocean_metrics.build.make_kerchunk`'s own default apply,
 rather than ``_refresh_sources`` silently pinning every suite to the old ``"all"``.
 """
 
@@ -17,12 +17,12 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import cache as _cache
-from ocean_skill import catalog as _catalog
-from ocean_skill import comparison as _comparison
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import pages as _pages
-from ocean_skill.suites.run import _refresh_sources, main, run_suite
+from ocean_metrics import cache as _cache
+from ocean_metrics import catalog as _catalog
+from ocean_metrics import comparison as _comparison
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import pages as _pages
+from ocean_metrics.suites.run import _refresh_sources, main, run_suite
 from tests.test_catalog import _write_catalog
 from tests.test_suites_report import _pagecount_by_bytes
 
@@ -92,8 +92,8 @@ def test_an_explicit_keep_key_is_still_forwarded(tmp_path):
 def test_a_subchunk_key_is_forwarded(tmp_path):
     _segment(tmp_path / "out.0.nc", 0.0, 1.0)
     with mock.patch(
-        "ocean_skill.build.make_kerchunk", return_value=tmp_path / "r.json"
-    ) as make, mock.patch("ocean_skill.build.add_source"):
+        "ocean_metrics.build.make_kerchunk", return_value=tmp_path / "r.json"
+    ) as make, mock.patch("ocean_metrics.build.add_source"):
         _refresh_sources(
             [
                 {
@@ -110,7 +110,7 @@ def test_a_subchunk_key_is_forwarded(tmp_path):
 
 
 def test_a_forcing_entrys_subchunk_key_is_forwarded(tmp_path):
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     (tmp_path / "bry_201101.nc").touch()
     entry = {
@@ -121,8 +121,8 @@ def test_a_forcing_entrys_subchunk_key_is_forwarded(tmp_path):
         "ref": str(tmp_path / "bry.parquet"),
     }
     with mock.patch(
-        "ocean_skill.build.add_boundary_sources", return_value=["bry_south"]
-    ) as add, mock.patch("ocean_skill.build.save"):
+        "ocean_metrics.build.add_boundary_sources", return_value=["bry_south"]
+    ) as add, mock.patch("ocean_metrics.build.save"):
         _refresh_forcing(
             [{**entry, "subchunk": {"bry_time": 1}}], tmp_path / "catalog.yaml"
         )
@@ -248,13 +248,13 @@ def test_a_stream_matching_only_unfinished_files_keeps_its_existing_entry(tmp_pa
 # ======================================================================================
 # ``run_suite`` / ``main``: the page orchestrator and CLI.
 #
-# Field pages go through the real ``osk.field(...).plot()`` path with only
+# Field pages go through the real ``om.field(...).plot()`` path with only
 # ``comparison.prepare_source`` and ``extrema._native_time_index`` stubbed (the same
 # minimal stub ``tests/test_field_map_grid.py`` uses) -- everything else, including
 # ``FieldSet``'s own variable-availability pre-filter, runs for real. ``compare``/
 # ``summary`` pages are exercised at the boundary this module owns:
-# :func:`ocean_skill.suites.pages.build` is the only place that calls
-# ``osk.compare``/``osk.summary``, and those functions already have their own
+# :func:`ocean_metrics.suites.pages.build` is the only place that calls
+# ``om.compare``/``om.summary``, and those functions already have their own
 # extensive test suites elsewhere in the repo, so here it is monkeypatched to
 # isolate what ``run_suite`` itself is responsible for -- report layout, PNGs, the
 # PDF, the metrics CSV, the manifest, and exit codes.
@@ -278,7 +278,7 @@ def _stub_field(value: float = 5.0):
 @pytest.fixture
 def stub_model(monkeypatch):
     monkeypatch.setattr(_comparison, "prepare_source", lambda *a, **k: _stub_field())
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: _INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: _INDEX)
 
 
 def _write_suite(tmp_path, payload):
@@ -330,7 +330,7 @@ def test_a_one_variable_monthly_means_page_draws_instead_of_being_skipped(
 ):
     """A one-variable ``variables:`` list used to be refused and skipped.
 
-    :meth:`~ocean_skill.field.Field._map_item` used to refuse a standing monthly
+    :meth:`~ocean_metrics.field.Field._map_item` used to refuse a standing monthly
     time axis (see ``tests/test_field_map_grid.py``'s own coverage of the same
     fix), logging the page as ``skipped`` -- the shape of a suite page that fans
     one variable across a standing monthly time axis.
@@ -349,7 +349,7 @@ def test_a_one_variable_monthly_means_page_draws_instead_of_being_skipped(
         return da, None
 
     monkeypatch.setattr(_comparison, "prepare_source", stub)
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: months)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: months)
 
     suite = _model_only_suite(tmp_path)
     suite["pages"] = [
@@ -424,7 +424,7 @@ def _extremum_stub(source, variable, select, aggregate, **kwargs):
     """Return a map with a planted min, or a point series at a pinned lon/lat.
 
     Which one depends on ``select``: a plain map until it names a lon/lat, the
-    same shape :meth:`~ocean_skill.extrema.Extremum.series`'s re-entry into
+    same shape :meth:`~ocean_metrics.extrema.Extremum.series`'s re-entry into
     ``field()`` actually asks for -- so the ``then:`` chain draws a real
     ``series`` family figure rather than stalling on a map it cannot follow.
     """
@@ -453,7 +453,7 @@ def _extremum_stub(source, variable, select, aggregate, **kwargs):
 def stub_extremum_model(monkeypatch):
     monkeypatch.setattr(_comparison, "prepare_source", _extremum_stub)
     monkeypatch.setattr(
-        "ocean_skill.extrema._native_time_index", lambda source: _EXT_INDEX
+        "ocean_metrics.extrema._native_time_index", lambda source: _EXT_INDEX
     )
 
 
@@ -544,7 +544,7 @@ def test_list_only_still_runs_the_refresh_block(tmp_path, stub_model):
             "sources": [{"name": "stub", "files": "x*.nc", "ref": "stub.json"}],
         },
     )
-    with mock.patch("ocean_skill.suites.run._refresh_sources") as refresh:
+    with mock.patch("ocean_metrics.suites.run._refresh_sources") as refresh:
         run_suite(_write_suite(tmp_path, suite), list_only=True)
     refresh.assert_called_once()
     (sources, catalog_path), _ = refresh.call_args
@@ -565,7 +565,7 @@ def test_a_first_refresh_creates_its_catalog_folder_on_the_search_path(
             "sources": [{"name": "stub", "files": "x*.nc", "ref": "stub.json"}],
         },
     )
-    with mock.patch("ocean_skill.suites.run._refresh_sources"):
+    with mock.patch("ocean_metrics.suites.run._refresh_sources"):
         run_suite(_write_suite(tmp_path, suite), list_only=True)
     assert new_dir.is_dir()
 
@@ -594,7 +594,7 @@ def test_field_page_forwards_qc_detide_and_label(tmp_path, monkeypatch):
         return _stub_field()
 
     monkeypatch.setattr(_comparison, "prepare_source", capturing_stub)
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: _INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: _INDEX)
 
     suite = _model_only_suite(
         tmp_path,
@@ -657,7 +657,7 @@ def test_fixed_dir_is_refreshed_in_place_and_only_clears_its_own_artifacts(
     tmp_path, stub_model
 ):
     """The default report directory is ``<output_dir>/<slug(name)>/`` every run."""
-    from ocean_skill import outputs
+    from ocean_metrics import outputs
 
     _segment(tmp_path / "out.0.nc", 0.0, 1.0)
     refresh = {
@@ -709,7 +709,7 @@ def test_suite_yaml_copy_is_byte_identical(tmp_path, stub_model):
 
 # -- XY: / TS: pages -----------------------------------------------------------------
 #
-# ``osk.XY``/``osk.TS`` are another worker's classes; what ``run_suite`` owns is
+# ``om.XY``/``om.TS`` are another worker's classes; what ``run_suite`` owns is
 # building one member per ``members:`` entry, handing them over, and drawing the
 # figure the page's ``.plot()`` returns. A stand-in class records what it was built
 # with and draws a one-axes figure, so these hold whatever the real classes do.
@@ -717,13 +717,13 @@ def test_suite_yaml_copy_is_byte_identical(tmp_path, stub_model):
 
 @pytest.fixture
 def fake_xy(monkeypatch):
-    """Replace ``osk.XY``/``osk.TS`` with recorders; return their call log."""
+    """Replace ``om.XY``/``om.TS`` with recorders; return their call log."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     log = []
 
@@ -745,10 +745,10 @@ def fake_xy(monkeypatch):
     class FakeTS(_Fake):
         pass
 
-    monkeypatch.setattr(osk, "XY", FakeXY, raising=False)
-    monkeypatch.setattr(osk, "TS", FakeTS, raising=False)
+    monkeypatch.setattr(om, "XY", FakeXY, raising=False)
+    monkeypatch.setattr(om, "TS", FakeTS, raising=False)
     # regions are validated at expand time; what counts as valid is xy.py's business
-    monkeypatch.setattr("ocean_skill.xy.normalize_regions", lambda r: {}, raising=False)
+    monkeypatch.setattr("ocean_metrics.xy.normalize_regions", lambda r: {}, raising=False)
     return log
 
 
@@ -788,7 +788,7 @@ def test_a_ts_page_draws_and_the_manifest_records_it(tmp_path, stub_model, fake_
 
     kind, members, kwargs, plot_opts = fake_xy[0]
     assert kind == "FakeTS"
-    assert list(members) == ["ROMS", "WOA23"]  # one real osk.field() per member
+    assert list(members) == ["ROMS", "WOA23"]  # one real om.field() per member
     assert kwargs == {"regions": {"North West Pacific": _BOX}, "at_center": ["WOA23"]}
     assert plot_opts == {"ncols": 3, "size": "page"}  # pdf: true pins the canvas
 
@@ -802,7 +802,7 @@ def test_a_ts_page_draws_and_the_manifest_records_it(tmp_path, stub_model, fake_
     assert entry["kwargs"]["at_center"] == ["WOA23"]
 
 
-def test_an_xy_page_passes_x_and_y_to_osk_xy(tmp_path, stub_model, fake_xy):
+def test_an_xy_page_passes_x_and_y_to_om_xy(tmp_path, stub_model, fake_xy):
     result = run_suite(_write_suite(tmp_path, _ts_suite(tmp_path, kind="XY")))
 
     assert result.pages[0].status == "ok", result.pages[0].reason
@@ -827,12 +827,12 @@ def test_list_only_shows_an_xy_or_ts_page_with_its_cache_note(
 def test_an_xy_page_that_cannot_be_built_is_skipped_not_fatal(
     tmp_path, stub_model, fake_xy, monkeypatch
 ):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     def boom(*a, **k):
         raise ValueError("the 'WOA23' member has no salinity")
 
-    monkeypatch.setattr(osk, "TS", boom, raising=False)
+    monkeypatch.setattr(om, "TS", boom, raising=False)
     result = run_suite(_write_suite(tmp_path, _ts_suite(tmp_path)))
 
     page = result.pages[0]
@@ -841,13 +841,13 @@ def test_an_xy_page_that_cannot_be_built_is_skipped_not_fatal(
 
 
 def _ts_source(source, variable, select, aggregate, **kwargs):
-    """Synthetic T and S for a real ``osk.TS`` run: a model box and a WOA profile.
+    """Synthetic T and S for a real ``om.TS`` run: a model box and a WOA profile.
 
     The model (``stub``) is a box of (time, s_rho, eta, xi) values with a height
     ``z_rho``, so it draws as dots; each WOA entry carries one variable and, sampled at
     the region's centre (``at_center``), is a profile -- a line.
     """
-    from ocean_skill.vars import short_name
+    from ocean_metrics.vars import short_name
 
     name = short_name(variable)
     base = 10.0 if name == "temperature" else 34.5
@@ -879,11 +879,11 @@ def _ts_source(source, variable, select, aggregate, **kwargs):
 
 
 def test_a_ts_page_runs_end_to_end_through_the_real_ts(tmp_path, monkeypatch):
-    from ocean_skill import xy as _xy_module
-    from ocean_skill.vars import short_name
+    from ocean_metrics import xy as _xy_module
+    from ocean_metrics.vars import short_name
 
     monkeypatch.setattr(_comparison, "prepare_source", _ts_source)
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: _INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: _INDEX)
     carries = {"woa_temperature": "temperature", "woa_salinity": "salinity"}
     monkeypatch.setattr(
         _comparison,
@@ -1017,7 +1017,7 @@ def test_catalog_search_paths_registered_before_refresh_runs(
     def _fake_refresh(spec, cat):
         seen_during_refresh.append(shared in _catalog.search_paths())
 
-    monkeypatch.setattr("ocean_skill.suites.run._refresh_sources", _fake_refresh)
+    monkeypatch.setattr("ocean_metrics.suites.run._refresh_sources", _fake_refresh)
 
     suite = _model_only_suite(
         tmp_path,
@@ -1139,7 +1139,7 @@ def counted_prepare(monkeypatch):
 
     monkeypatch.setattr(_comparison, "_prepare", fake_prepare)
     monkeypatch.setattr(_catalog, "resolve", lambda name: mock.Mock(metadata={}))
-    monkeypatch.setattr("ocean_skill.read", lambda n: None)
+    monkeypatch.setattr("ocean_metrics.read", lambda n: None)
     return calls
 
 
@@ -1159,7 +1159,7 @@ def _expand_one_page(monkeypatch, index):
             ],
         }
     )
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: index)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: index)
     return _pages.expand(suite)[0]
 
 
@@ -1169,7 +1169,7 @@ def test_a_latest_page_hits_the_real_cache_once_the_run_stops(
     page = _expand_one_page(monkeypatch, _INDEX)
     assert page.cache is True
 
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     prepare_source(
         "stub",
@@ -1191,7 +1191,7 @@ def test_a_latest_page_hits_the_real_cache_once_the_run_stops(
 
 
 def test_a_latest_page_recomputes_once_the_run_has_moved(monkeypatch, counted_prepare):
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     page = _expand_one_page(monkeypatch, _INDEX)
     prepare_source(
@@ -1219,7 +1219,7 @@ def test_a_latest_page_recomputes_once_the_run_has_moved(monkeypatch, counted_pr
 def test_refresh_block_still_calls_refresh_sources(tmp_path, stub_model, monkeypatch):
     calls = []
     monkeypatch.setattr(
-        "ocean_skill.suites.run._refresh_sources",
+        "ocean_metrics.suites.run._refresh_sources",
         lambda spec, cat: calls.append((spec, cat)),
     )
     suite = _model_only_suite(
@@ -1328,13 +1328,13 @@ def test_an_unresolvable_obs_source_is_a_graceful_page_skip(
 ):
     """A page skip driven by a real (unmocked) failure, not a controlled stand-in.
 
-    A real ``osk.compare()`` call against a source no catalog on the search path
+    A real ``om.compare()`` call against a source no catalog on the search path
     declares must still be caught by ``run_suite``'s per-page try/except rather
     than aborting the report.
     """
     empty_cats = tmp_path / "empty_cats"
     empty_cats.mkdir()
-    monkeypatch.setenv("OCEAN_SKILL_CATALOGS", str(empty_cats))
+    monkeypatch.setenv("OCEAN_METRICS_CATALOGS", str(empty_cats))
 
     path = _write_suite(tmp_path, _obs_suite(tmp_path))
     result = run_suite(path)
@@ -1400,7 +1400,7 @@ def test_main_no_refresh_flag_skips_the_refresh_block(
 ):
     calls = []
     monkeypatch.setattr(
-        "ocean_skill.suites.run._refresh_sources",
+        "ocean_metrics.suites.run._refresh_sources",
         lambda spec, cat: calls.append(spec),
     )
     suite = _model_only_suite(
@@ -1462,7 +1462,7 @@ def test_main_runs_a_suite_end_to_end(tmp_path, stub_model, capsys):
 # -- run.log: the terminal transcript, persisted -------------------------------------
 #
 # ``run_suite`` mirrors stdout/stderr to ``<report_dir>/run.log`` for the whole run
-# (see ``ocean_skill.suites.run._capture_terminal``). These tests check that the
+# (see ``ocean_metrics.suites.run._capture_terminal``). These tests check that the
 # file matches what the terminal actually showed, carries the tracebacks the terminal
 # never shows (skipped pages, a fatal crash), stays attributable per page via headers
 # and timing, is never written for ``--list``, and never leaves stdout/stderr swapped
@@ -1500,14 +1500,14 @@ def test_run_log_of_a_skipped_page(tmp_path, stub_model, monkeypatch, capsys):
 def test_a_page_whose_source_cannot_be_read_is_skipped_untried(
     tmp_path, stub_model, monkeypatch, capsys
 ):
-    from ocean_skill.suites import pages as _pages
+    from ocean_metrics.suites import pages as _pages
 
     def index(source):
         if source == "gone":
             raise KeyError(source)
         return _INDEX
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", index)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", index)
     suite = _model_only_suite(tmp_path)
     suite["pages"].append(
         {"title": "Gone", "compare": {"test": "gone", "reference": ["stub"]}}
@@ -1536,13 +1536,13 @@ def test_a_page_whose_source_cannot_be_read_is_skipped_untried(
 def test_entries_sharing_a_ref_over_different_files_are_refused(
     tmp_path, monkeypatch, capsys
 ):
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     for year in (2011, 2013):
         (tmp_path / f"co2_{year}.nc").write_text("")
     calls = []
     monkeypatch.setattr(
-        "ocean_skill.build.add_forcing_source",
+        "ocean_metrics.build.add_forcing_source",
         lambda cat, name, *a, **k: calls.append(name) or name,
     )
     shared = {"kind": "surface", "grid": "g.nc", "ref": str(tmp_path / "co2.parquet")}
@@ -1559,7 +1559,7 @@ def test_entries_sharing_a_ref_over_different_files_are_refused(
 
 
 def test_a_ref_under_home_is_reported_rebuilt(tmp_path, monkeypatch, capsys):
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     monkeypatch.setenv("HOME", str(tmp_path))
     (tmp_path / "surf.nc").write_text("")
@@ -1570,7 +1570,7 @@ def test_a_ref_under_home_is_reported_rebuilt(tmp_path, monkeypatch, capsys):
         sidecar.write_text("{}")
         return name
 
-    monkeypatch.setattr("ocean_skill.build.add_forcing_source", fake_add)
+    monkeypatch.setattr("ocean_metrics.build.add_forcing_source", fake_add)
     spec = [{"name": "surf", "kind": "surface", "files": str(tmp_path / "surf.nc"),
              "grid": "g.nc", "ref": "~/refs/surf.parquet"}]
     _refresh_forcing(spec, tmp_path / "cat.yaml")
@@ -1583,7 +1583,7 @@ def test_an_unreadable_defaults_test_does_not_abort_the_run(
     def index(source):
         raise KeyError(source)
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", index)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", index)
     path = _write_suite(tmp_path, _model_only_suite(tmp_path))
     result = run_suite(path, list_only=True)
     out = capsys.readouterr().out
@@ -1595,7 +1595,7 @@ def test_an_unreadable_defaults_test_does_not_abort_the_run(
 def test_refresh_forcing_says_whether_a_reference_was_reused(
     tmp_path, monkeypatch, capsys
 ):
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     (tmp_path / "surf.nc").write_text("")
     ref = tmp_path / "refs" / "surf.parquet"
@@ -1608,7 +1608,7 @@ def test_refresh_forcing_says_whether_a_reference_was_reused(
             sidecar.write_text("{}")
         return name
 
-    monkeypatch.setattr("ocean_skill.build.add_forcing_source", fake_add)
+    monkeypatch.setattr("ocean_metrics.build.add_forcing_source", fake_add)
     spec = [
         {
             "name": "surf",
@@ -1629,11 +1629,11 @@ def test_refresh_forcing_runs_after_the_sources_into_the_same_catalog(
 ):
     calls = []
     monkeypatch.setattr(
-        "ocean_skill.suites.run._refresh_sources",
+        "ocean_metrics.suites.run._refresh_sources",
         lambda spec, cat: calls.append(("sources", spec, cat)),
     )
     monkeypatch.setattr(
-        "ocean_skill.suites.run._refresh_forcing",
+        "ocean_metrics.suites.run._refresh_forcing",
         lambda spec, cat: calls.append(("forcing", spec, cat)),
     )
     suite = _model_only_suite(
@@ -1672,7 +1672,7 @@ def test_output_before_report_dir_exists_is_buffered_into_run_log(
     def fake_refresh(spec, cat):
         print("refresh happened")
 
-    monkeypatch.setattr("ocean_skill.suites.run._refresh_sources", fake_refresh)
+    monkeypatch.setattr("ocean_metrics.suites.run._refresh_sources", fake_refresh)
     suite = _model_only_suite(
         tmp_path,
         refresh={
@@ -1696,7 +1696,7 @@ def test_a_fatal_crash_still_leaves_run_log_and_restores_streams(
     part of it. Kept as one function, not one assertion, so a failure still says
     which claim broke.
     """
-    from ocean_skill.suites.report import PdfReport
+    from ocean_metrics.suites.report import PdfReport
 
     def boom(self, fig, stem, caption=None):
         raise RuntimeError("boom")
@@ -1829,8 +1829,8 @@ def test_no_refresh_reads_the_existing_reference_and_still_snapshots_it(
     def _must_not_run(spec, cat):
         raise AssertionError("refresh ran under refresh=False")
 
-    monkeypatch.setattr("ocean_skill.suites.run._refresh_sources", _must_not_run)
-    monkeypatch.setattr("ocean_skill.suites.run._refresh_forcing", _must_not_run)
+    monkeypatch.setattr("ocean_metrics.suites.run._refresh_sources", _must_not_run)
+    monkeypatch.setattr("ocean_metrics.suites.run._refresh_forcing", _must_not_run)
 
     run_suite(path, list_only=True, refresh=False)
     result = run_suite(path, refresh=False)
@@ -1889,8 +1889,8 @@ def test_a_parquet_reference_directory_is_copied_as_a_tree(tmp_path):
     """
     import filecmp
 
-    from ocean_skill.config import RefreshConfig
-    from ocean_skill.suites.run import _snapshot_refs
+    from ocean_metrics.config import RefreshConfig
+    from ocean_metrics.suites.run import _snapshot_refs
 
     src = tmp_path / "refs" / "x.parquet"
     (src / "NO3").mkdir(parents=True)
@@ -2173,7 +2173,7 @@ def fake_compress(monkeypatch):
 
     fake.calls = calls
     fake.result = (2_000_000, 1_000_000)
-    monkeypatch.setattr("ocean_skill.suites.report.compress_pdf_images", fake)
+    monkeypatch.setattr("ocean_metrics.suites.report.compress_pdf_images", fake)
     return fake
 
 
@@ -2241,7 +2241,7 @@ def test_pdf_images_jpeg_is_skipped_without_a_pdf_to_compress(
 def test_pdf_images_jpeg_without_ghostscript_warns_and_keeps_the_lossless_pdf(
     tmp_path, stub_model, monkeypatch
 ):
-    from ocean_skill.suites import report as _report
+    from ocean_metrics.suites import report as _report
 
     monkeypatch.setattr(_report.shutil, "which", lambda name: None)
     path = _write_suite(tmp_path, _model_only_suite(tmp_path, pdf_images="jpeg"))
@@ -2260,7 +2260,7 @@ def test_main_refuses_an_unknown_pdf_images_value(tmp_path):
 
 # ======================================================================================
 # The cover page: PdfReport.cover buffers it like a divider; run_suite builds it from
-# ``ocean_skill.suites.cover`` and records the same content as the manifest's
+# ``ocean_metrics.suites.cover`` and records the same content as the manifest's
 # ``run_info``. It is not a figure -- PDF-only, unnumbered, dropped if nothing draws.
 # ======================================================================================
 
@@ -2269,7 +2269,7 @@ def _blank_pages(n, *, agg=False):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
-    from ocean_skill.plot.typography import PAGE_H, PAGE_W
+    from ocean_metrics.plot.typography import PAGE_H, PAGE_W
 
     figs = [Figure(figsize=(PAGE_W, PAGE_H)) for _ in range(n)]
     if agg:  # emit() measures its figure, which needs a renderer
@@ -2279,7 +2279,7 @@ def _blank_pages(n, *, agg=False):
 
 
 def test_cover_is_written_first_and_before_a_pending_divider(tmp_path):
-    from ocean_skill.suites.report import PdfReport
+    from ocean_metrics.suites.report import PdfReport
 
     with PdfReport(tmp_path / "report.pdf", tmp_path / "figures") as report:
         order = []
@@ -2299,7 +2299,7 @@ def test_cover_is_written_first_and_before_a_pending_divider(tmp_path):
 
 
 def test_cover_is_dropped_when_nothing_draws_and_a_noop_without_a_pdf(tmp_path):
-    from ocean_skill.suites.report import PdfReport
+    from ocean_metrics.suites.report import PdfReport
 
     with PdfReport(tmp_path / "report.pdf", tmp_path / "figures") as report:
         report.cover(_blank_pages(1))
@@ -2315,7 +2315,7 @@ def test_run_suite_puts_the_cover_pages_in_the_pdf_and_the_manifest(
     tmp_path, stub_model, monkeypatch
 ):
     monkeypatch.setattr(
-        "ocean_skill.suites.cover.cover_figures", lambda info: _blank_pages(2)
+        "ocean_metrics.suites.cover.cover_figures", lambda info: _blank_pages(2)
     )
     path = _write_suite(
         tmp_path,
@@ -2355,7 +2355,7 @@ def test_cover_false_or_pdf_false_or_nothing_drawn_writes_no_cover(
 ):
     calls = []
     monkeypatch.setattr(
-        "ocean_skill.suites.cover.cover_figures",
+        "ocean_metrics.suites.cover.cover_figures",
         lambda info: calls.append(info) or _blank_pages(1),
     )
     off = run_suite(_write_suite(tmp_path, _model_only_suite(tmp_path, cover=False)))
@@ -2385,7 +2385,7 @@ def test_the_c_star_blueprint_and_workplan_are_copied_under_run_info(
     info = SimpleNamespace(
         blueprint=bp, workplan=wp, as_dict=lambda: {"name": "x", "sections": []}
     )
-    monkeypatch.setattr("ocean_skill.suites.cover.gather", lambda *a, **k: info)
+    monkeypatch.setattr("ocean_metrics.suites.cover.gather", lambda *a, **k: info)
     result = run_suite(_write_suite(tmp_path, _model_only_suite(tmp_path)))
 
     assert (result.report_dir / "run_info" / "bp.yaml").read_text() == "name: bp"
@@ -2395,7 +2395,7 @@ def test_the_c_star_blueprint_and_workplan_are_copied_under_run_info(
 
 def test_a_field_pages_plot_title_replaces_the_figures_suptitle(tmp_path, stub_model):
     """``plot: {title: page}`` draws the page's own title (placeholders filled)."""
-    from ocean_skill.config import SuiteConfig
+    from ocean_metrics.config import SuiteConfig
 
     cfg = _model_only_suite(tmp_path)
     cfg["pages"] = [

@@ -1,7 +1,7 @@
 """Effective-sample-size weighting (``n_eff``): the AR(1) math, per-feature-type
-attachment on :meth:`~ocean_skill.comparison.Comparison.metrics`, and the
+attachment on :meth:`~ocean_metrics.comparison.Comparison.metrics`, and the
 default-on-with-a-warning behaviour of ``summary_weights=``/``weights=`` on the
-Taylor/Target diagrams and :func:`~ocean_skill.plot.map_metrics.interpolate_records`.
+Taylor/Target diagrams and :func:`~ocean_metrics.plot.map_metrics.interpolate_records`.
 
 Ported from a CIOFS-project helper (``omsa_cache.py``'s ``_effective_n``/
 ``_lag1_autocorr_gap_aware``/``_lag1_autocorr_along_index``) so a mixed-feature-type
@@ -19,10 +19,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import metrics as m
-from ocean_skill.comparison import Comparison
-from ocean_skill.plot import _weighting
-from ocean_skill.plot.summary import target, taylor
+from ocean_metrics import metrics as m
+from ocean_metrics.comparison import Comparison
+from ocean_metrics.plot import _weighting
+from ocean_metrics.plot.summary import target, taylor
 
 TEMPERATURE = "sea_water_temperature"
 
@@ -33,7 +33,7 @@ def _close_figures():
     plt.close("all")
 
 
-# -- the AR(1) math (ocean_skill.metrics) --------------------------------------------
+# -- the AR(1) math (ocean_metrics.metrics) --------------------------------------------
 
 
 def test_effective_n_is_unchanged_at_zero_autocorrelation():
@@ -231,7 +231,7 @@ def _time_depth_comparison_with(
     the separable construction :func:`_mean_lag1_along_dim` is meant to recover,
     letting the time and depth autocorrelations be set independently.
     """
-    from ocean_skill.align import TIME_DEPTH_OVER
+    from ocean_metrics.align import TIME_DEPTH_OVER
 
     times = np.array("2020-01-01", dtype="datetime64[D]") + np.arange(nt)
     depth = np.linspace(5.0, 100.0, nz)
@@ -292,8 +292,8 @@ def test_metrics_n_eff_for_time_depth_also_deflates_for_correlated_depth():
     time axis alone would -- the redundancy across depth is real evidence lost,
     the same way it already is for a lone profile cast.
     """
-    from ocean_skill import metrics as m
-    from ocean_skill.comparison import _mean_lag1_along_dim
+    from ocean_metrics import metrics as m
+    from ocean_metrics.comparison import _mean_lag1_along_dim
 
     c, reference = _time_depth_comparison_with(nt=80, nz=8, phi_t=0.8, phi_z=0.85)
     with warnings.catch_warnings():
@@ -475,7 +475,7 @@ def test_no_warning_when_no_record_carries_n_eff():
 
 
 def test_interactive_target_matches_the_static_default():
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     items = [
         {"label": c.label, "metrics": c.metrics(), "units": c.units}
@@ -508,7 +508,7 @@ def _station_records():
 
 
 def test_map_metrics_default_weights_and_warns_on_spline():
-    from ocean_skill.plot.map_metrics import interpolate_records
+    from ocean_metrics.plot.map_metrics import interpolate_records
 
     with pytest.warns(UserWarning, match="effective sample size 'n_eff'"):
         interpolate_records(_station_records(), method="spline")
@@ -519,7 +519,7 @@ def test_map_metrics_default_is_silent_when_method_ignores_weights():
     on nor trip the separate "would have no effect" warning that an *explicit*
     weights= would (see the next test).
     """
-    from ocean_skill.plot.map_metrics import interpolate_records
+    from ocean_metrics.plot.map_metrics import interpolate_records
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -530,21 +530,21 @@ def test_map_metrics_default_is_silent_when_method_ignores_weights():
 
 
 def test_map_metrics_explicit_weights_with_a_method_that_ignores_them_still_warns():
-    from ocean_skill.plot.map_metrics import interpolate_records
+    from ocean_metrics.plot.map_metrics import interpolate_records
 
     with pytest.warns(UserWarning, match="no effect"):
         interpolate_records(_station_records(), method="knn", weights="n_eff")
 
 
 def test_map_metrics_default_warns_with_block_spacing_even_off_spline():
-    from ocean_skill.plot.map_metrics import interpolate_records
+    from ocean_metrics.plot.map_metrics import interpolate_records
 
     with pytest.warns(UserWarning, match="effective sample size 'n_eff'"):
         interpolate_records(_station_records(), method="knn", block_spacing=5_000)
 
 
 def test_map_metrics_weights_none_opts_out_silently():
-    from ocean_skill.plot.map_metrics import interpolate_records
+    from ocean_metrics.plot.map_metrics import interpolate_records
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -558,7 +558,7 @@ def test_map_metrics_weighted_surface_differs_from_unweighted():
     tolerant comparison (``np.allclose``) would pass even if weighting silently
     did nothing.
     """
-    from ocean_skill.plot.map_metrics import interpolate_records
+    from ocean_metrics.plot.map_metrics import interpolate_records
 
     weighted = interpolate_records(_station_records(), method="spline")
     unweighted = interpolate_records(_station_records(), method="spline", weights=None)

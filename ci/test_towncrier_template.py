@@ -30,7 +30,7 @@ FRAGMENTS = tomllib.loads((REPO / "pyproject.toml").read_text())["tool"]["towncr
     "directory"
 ]
 START = "<!-- towncrier release notes start -->\n"
-URL = "https://github.com/CWorthy-ocean/ocean-skill/pull"
+URL = "https://github.com/CWorthy-ocean/ocean-metrics/pull"
 OLD_RELEASE = f"## 5.3.0\n\n### Bug Fixes\n\n* An old fix. ([#1]({URL}/1))\n"
 
 _SPEC = importlib.util.spec_from_file_location(

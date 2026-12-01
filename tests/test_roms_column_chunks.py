@@ -22,7 +22,7 @@ import xarray as xr
 
 dask = pytest.importorskip("dask")
 
-from ocean_skill import roms  # noqa: E402
+from ocean_metrics import roms  # noqa: E402
 
 META = {"vertical": {"hc": 20.0, "s_dim": "s_rho"}}
 NT, NS, NY, NX = 3, 40, 48, 64

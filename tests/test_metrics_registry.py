@@ -18,7 +18,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import metrics as m
+from ocean_metrics import metrics as m
 
 
 def _pair(nt: int = 8, seed: int = 0) -> xr.Dataset:

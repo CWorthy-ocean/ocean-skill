@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from ocean_skill.plot.summary import _target_xy, paired, target, taylor
+from ocean_metrics.plot.summary import _target_xy, paired, target, taylor
 
 
 class _FakeComparison:
@@ -378,7 +378,7 @@ def test_paired_forwards_arrows_to_both_panels(comparisons):
 
 
 def _interactive_target(items, **kwargs):
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     return _target(items, **kwargs)
 

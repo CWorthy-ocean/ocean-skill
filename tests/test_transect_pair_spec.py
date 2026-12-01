@@ -22,16 +22,16 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.comparison import (
+import ocean_metrics as om
+from ocean_metrics import catalog
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.comparison import (
     Comparison,
     ComparisonSet,
     compare,
     transect_pair_problem,
 )
-from ocean_skill.transect import as_transect
+from ocean_metrics.transect import as_transect
 from tests.test_section_comparison import HC, VAR, _climatology, _roms_run
 
 TRANSECT = {"xi_rho": 1}
@@ -68,7 +68,7 @@ def sources(monkeypatch):
         ),
         "woa_ref": (_numeric_climatology(), {"featureType": "grid"}),
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: table[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: table[name][0])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=table[name][1])
     )

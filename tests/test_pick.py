@@ -1,4 +1,4 @@
-"""Tests for :mod:`ocean_skill.pick`: the interactive waypoint picker.
+"""Tests for :mod:`ocean_metrics.pick`: the interactive waypoint picker.
 
 ``pick_path`` is the one widget in this package that needs a live kernel by
 design (see the module's own docstring for why) -- everything else the interactive
@@ -19,7 +19,7 @@ import pytest
 
 hv = pytest.importorskip("holoviews")
 
-from ocean_skill.pick import PathPicker, _domain_paths, pick_path  # noqa: E402
+from ocean_metrics.pick import PathPicker, _domain_paths, pick_path  # noqa: E402
 
 # A domain declared 0-360, straddling the antimeridian the long way -- the same
 # stress case tests/test_antimeridian.py builds around (pac_dt_ramp-style).
@@ -46,7 +46,7 @@ def _resolver(meta_by_name):
 
 
 def test_outline_ring_stays_contiguous_in_its_own_convention():
-    with patch("ocean_skill.catalog.resolve", _resolver({"pac": STRADDLING_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"pac": STRADDLING_META})):
         paths = _domain_paths("pac")
     assert len(paths) == 1
     lon = paths[0][:, 0]
@@ -56,7 +56,7 @@ def test_outline_ring_stays_contiguous_in_its_own_convention():
 
 
 def test_bbox_fallback_draws_a_closed_rectangle():
-    with patch("ocean_skill.catalog.resolve", _resolver({"gom": BBOX_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"gom": BBOX_META})):
         paths = _domain_paths("gom")
     assert len(paths) == 1
     ring = paths[0]
@@ -69,14 +69,14 @@ def test_bbox_fallback_draws_a_closed_rectangle():
 
 
 def test_missing_metadata_names_the_keys_it_needs():
-    with patch("ocean_skill.catalog.resolve", _resolver({"nothing": {}})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"nothing": {}})):
         with pytest.raises(ValueError, match="domain_outline") as exc:
             _domain_paths("nothing")
     assert "geospatial_lon_min" in str(exc.value)
 
 
 def test_unknown_source_propagates_catalogs_own_keyerror():
-    with patch("ocean_skill.catalog.resolve", _resolver({})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({})):
         with pytest.raises(KeyError, match="Did you mean"):
             _domain_paths("typo")
 
@@ -85,7 +85,7 @@ def test_unknown_source_propagates_catalogs_own_keyerror():
 
 
 def test_overlay_is_a_path_and_points_with_lon_lat_kdims():
-    with patch("ocean_skill.catalog.resolve", _resolver({"gom": BBOX_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"gom": BBOX_META})):
         picker = pick_path("gom")
     kinds = {type(el).__name__: el for el in picker.overlay}
     assert set(kinds) == {"Path", "Points"}
@@ -95,7 +95,7 @@ def test_overlay_is_a_path_and_points_with_lon_lat_kdims():
 
 
 def test_point_draw_tool_is_created_and_active():
-    with patch("ocean_skill.catalog.resolve", _resolver({"gom": BBOX_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"gom": BBOX_META})):
         picker = pick_path("gom")
     plot = hv.renderer("bokeh").get_plot(picker.overlay)
     fig = plot.state
@@ -107,7 +107,7 @@ def test_point_draw_tool_is_created_and_active():
 
 
 def test_picker_is_not_reachable_through_the_renderer_registry():
-    from ocean_skill.plot.registry import _RENDERERS
+    from ocean_metrics.plot.registry import _RENDERERS
 
     assert "pick_path" not in _RENDERERS
     assert set(_RENDERERS) <= {"matplotlib", "holoviews"}
@@ -117,7 +117,7 @@ def test_picker_is_not_reachable_through_the_renderer_registry():
 
 
 def _picker() -> PathPicker:
-    with patch("ocean_skill.catalog.resolve", _resolver({"gom": BBOX_META})):
+    with patch("ocean_metrics.catalog.resolve", _resolver({"gom": BBOX_META})):
         return pick_path("gom")
 
 

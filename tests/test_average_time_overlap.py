@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.comparison import Comparison, ComparisonSet
+from ocean_metrics.comparison import Comparison, ComparisonSet
 
 TEMPERATURE = "sea_water_potential_temperature"
 PHRASE = "hold data from only one"

@@ -15,8 +15,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 from tests._projection import central_longitude
 
 #: a 4 deg x 2 deg window at 60N: truer shape is cos(60) * 4 / 2 = 1.0, not 2.0
@@ -45,7 +45,7 @@ def _item(field) -> dict:
 
 def _station() -> dict:
     """One catalog-style point, the way ``locations`` items are built."""
-    from ocean_skill.plot.locations import HOVER_FIELDS
+    from ocean_metrics.plot.locations import HOVER_FIELDS
 
     return {
         **{f: ("stn" if f == "name" else "") for f in HOVER_FIELDS},
@@ -98,14 +98,14 @@ def _hv_maps(obj) -> list[dict]:
 
 
 def test_aspect_is_the_true_shape_at_60n_and_unchanged_on_the_equator():
-    from ocean_skill.plot.matplotlib_renderer import _aspect_of
+    from ocean_metrics.plot.matplotlib_renderer import _aspect_of
 
     assert _aspect_of(_field(LON60, LAT60)) == pytest.approx(1.0, rel=0.01)
     assert _aspect_of(_field(LON0, LAT0)) == pytest.approx(2.0)
 
 
 def test_a_polar_domain_does_not_blow_the_stretch_up():
-    from ocean_skill.plot.matplotlib_renderer import _aspect_of
+    from ocean_metrics.plot.matplotlib_renderer import _aspect_of
 
     # lat0 is capped at 80, so a window at the pole stays a finite, positive shape
     aspect = _aspect_of(_field((-10.0, 10.0), (88.0, 90.0)))

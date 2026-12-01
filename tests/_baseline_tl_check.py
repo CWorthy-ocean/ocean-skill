@@ -7,7 +7,7 @@ import warnings
 import numpy as np
 import pytest
 
-from ocean_skill.plot.locations import (
+from ocean_metrics.plot.locations import (
     GROUP_STYLES,
     HOVER_FIELDS,
     TAB10,
@@ -24,7 +24,7 @@ from ocean_skill.plot.locations import (
 
 def _fake_index(monkeypatch, entries):
     """Point discover() at a hand-built index so nothing touches real catalogs."""
-    from ocean_skill import catalog
+    from ocean_metrics import catalog
 
     refs = {
         name: catalog.SourceRef(name=name, catalog=cat, path=None, metadata=meta)
@@ -124,7 +124,7 @@ def test_missing_extent_is_none():
     assert _normalized_geometry(NO_EXTENT) is None
 
 
-# -- shared box/path splitting (reused by ocean_skill.plot.map_locations) -----------
+# -- shared box/path splitting (reused by ocean_metrics.plot.map_locations) -----------
 
 
 def test_split_bbox_ordinary_box_passes_through():
@@ -259,7 +259,7 @@ def test_default_extent_min_span_for_a_lone_mooring(index):
 
 
 def test_build_items_resolves_names_against_one_snapshot(index, monkeypatch):
-    from ocean_skill import catalog
+    from ocean_metrics import catalog
 
     real_discover = catalog.discover
     calls = []
@@ -286,7 +286,7 @@ def test_build_items_qualified_and_unknown_names(index):
 def test_build_items_surfaces_the_shadow_warning(monkeypatch):
     from pathlib import Path
 
-    from ocean_skill import catalog
+    from ocean_metrics import catalog
 
     shadowed = catalog.SourceRef(
         name="dupe",
@@ -306,7 +306,7 @@ def test_build_items_surfaces_the_shadow_warning(monkeypatch):
 
 
 def test_locations_is_a_family():
-    from ocean_skill.plot.spec import FAMILIES, PlotSpec
+    from ocean_metrics.plot.spec import FAMILIES, PlotSpec
 
     assert "locations" in FAMILIES
     PlotSpec(family="locations", items=[])  # validates
@@ -329,7 +329,7 @@ def _hover_stub(name: str) -> dict[str, str]:
 
 
 def test_matplotlib_locations_draws_ring_and_line_kinds():
-    from ocean_skill.plot.matplotlib_renderer import locations
+    from ocean_metrics.plot.matplotlib_renderer import locations
 
     ring = np.array([[170.0, -10.0], [180.0, -10.0], [180.0, 10.0], [170.0, 10.0]])
     line = np.array([[-150.0, 40.0], [-150.0, 60.0]])
@@ -363,7 +363,7 @@ def test_matplotlib_locations_draws_ring_and_line_kinds():
 
 def test_matplotlib_locations_mixes_catalog_and_selection_items(index):
     """A selection map's items sit alongside catalog items without disturbing them."""
-    from ocean_skill.plot.matplotlib_renderer import locations
+    from ocean_metrics.plot.matplotlib_renderer import locations
 
     catalog_items, extent = _items(index)
     ring = np.array([[-100.0, 15.0], [-95.0, 15.0], [-95.0, 25.0], [-100.0, 25.0]])
@@ -395,8 +395,8 @@ def test_matplotlib_locations_mixes_catalog_and_selection_items(index):
 def test_matplotlib_locations_smoke(index):
     from matplotlib.figure import Figure
 
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items, extent = _items(index)
     fig = render(
@@ -413,7 +413,7 @@ def test_matplotlib_locations_smoke(index):
 
 
 def test_matplotlib_locations_extent_and_tiles_warning(index):
-    from ocean_skill.plot.matplotlib_renderer import locations
+    from ocean_metrics.plot.matplotlib_renderer import locations
 
     items, _ = _items(index)
     extent = (-150.0, 40.0, -130.0, 60.0)
@@ -434,8 +434,8 @@ def _bokeh_hover_tools(obj):
 
 
 def test_holoviews_locations_hover_carries_the_metadata(index):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items, extent = _items(index)
     obj = render(
@@ -449,7 +449,7 @@ def test_holoviews_locations_hover_carries_the_metadata(index):
 
 
 def test_holoviews_locations_tiles(index):
-    from ocean_skill.plot.holoviews_renderer import _locations
+    from ocean_metrics.plot.holoviews_renderer import _locations
 
     items, extent = _items(index)
     with pytest.raises(ValueError, match="unknown tile source"):
@@ -470,7 +470,7 @@ def test_holoviews_locations_default_tiles_avoid_carto(index):
     """
     import geoviews as gv
 
-    from ocean_skill.plot.holoviews_renderer import _locations
+    from ocean_metrics.plot.holoviews_renderer import _locations
 
     items, extent = _items(index)
     overlay = _locations(items, extent=extent)
@@ -482,7 +482,7 @@ def test_holoviews_locations_default_tiles_avoid_carto(index):
 
 
 def test_holoviews_locations_carto_tiles_warn(index):
-    from ocean_skill.plot.holoviews_renderer import _locations
+    from ocean_metrics.plot.holoviews_renderer import _locations
 
     items, extent = _items(index)
     with pytest.warns(UserWarning, match="API key"):
@@ -493,13 +493,13 @@ def test_holoviews_locations_warns_on_broken_proj_pairing(index, monkeypatch):
     """A tiled locations map must say so, not just draw the wrong map silently.
 
     It is exactly the case a broken cartopy/PROJ pairing corrupts (see
-    ocean_skill.plot.proj_check).
+    ocean_metrics.plot.proj_check).
     """
     import cartopy.crs as ccrs
     import numpy as np
 
-    from ocean_skill.plot import proj_check
-    from ocean_skill.plot.holoviews_renderer import _locations
+    from ocean_metrics.plot import proj_check
+    from ocean_metrics.plot.holoviews_renderer import _locations
 
     real = ccrs.GOOGLE_MERCATOR.transform_points
 
@@ -554,7 +554,7 @@ def _selection_map_items():
 def test_holoviews_locations_ring_and_line_kinds():
     import holoviews as hv
 
-    from ocean_skill.plot.holoviews_renderer import _locations
+    from ocean_metrics.plot.holoviews_renderer import _locations
 
     items = _selection_map_items()
     extent = (-180.0, -20.0, -80.0, 70.0)
@@ -582,7 +582,7 @@ def test_holoviews_locations_ring_and_line_kinds():
 def test_map_locations_by_name_and_find_map(index):
     from matplotlib.figure import Figure
 
-    from ocean_skill.plot.map_locations import map_locations
+    from ocean_metrics.plot.map_locations import map_locations
 
     fig = map_locations(["papa", "roms_gulf"])
     assert isinstance(fig, Figure)

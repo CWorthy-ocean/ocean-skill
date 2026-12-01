@@ -1,22 +1,22 @@
 """Regridder weights persist to disk, so a cross-process/session miss is still cheap.
 
-:data:`ocean_skill.align._REGRIDDER_MEMO` only survives one process; ESMF weight
+:data:`ocean_metrics.align._REGRIDDER_MEMO` only survives one process; ESMF weight
 generation is the pipeline's slowest step and depends only on the two grids'
-geometry, so :func:`ocean_skill.align._build_regridder` also persists it under
-:func:`ocean_skill.cache.path` ``("weights")`` -- these tests pin that a disk hit
+geometry, so :func:`ocean_metrics.align._build_regridder` also persists it under
+:func:`ocean_metrics.cache.path` ``("weights")`` -- these tests pin that a disk hit
 skips ESMF (``xe.Regridder`` is still constructed, but with ``weights=`` rather than
 computing fresh), that the reused regridder matches a fresh build numerically, that a
 locstream (station/transect) target shares the same mechanism, and that a corrupt
 weights file degrades to a rebuild rather than an error, mirroring
-:func:`ocean_skill.cache.load`.
+:func:`ocean_metrics.cache.load`.
 """
 
 import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
-from ocean_skill import cache
+from ocean_metrics import align as A
+from ocean_metrics import cache
 
 
 def _test_grid(n=8, value=10.0):
@@ -89,7 +89,7 @@ def test_one_weights_file_is_written_per_grid_pair_and_method():
 
 
 def test_a_locstream_target_shares_the_same_disk_cache(counted_regridder):
-    """A station/transect regridder (:func:`ocean_skill.align._interp_locstream`)
+    """A station/transect regridder (:func:`ocean_metrics.align._interp_locstream`)
     persists too, not only the map path.
     """
     curvilinear = xr.DataArray(

@@ -3,7 +3,7 @@
 ``Field.plot()``'s matplotlib bars used to read whatever the data and matplotlib's
 locator happened to produce: ``0.021, 0.466, 0.911`` on a filled-contour bar (its ticks
 sit on its band edges), ``10⁻²`` on a log bar, an offset such as ``+3.4e1`` on a narrow
-one. :mod:`ocean_skill.plot._colorbar` now decides which values a bar ticks and where an
+one. :mod:`ocean_metrics.plot._colorbar` now decides which values a bar ticks and where an
 *automatic* range ends; the static renderer asks it for both (the interactive one asks
 it too, so the two renderers read the same -- tested with the interactive renderer's own
 files). Limits a caller pinned are never moved.
@@ -21,12 +21,12 @@ import pytest
 import xarray as xr
 from matplotlib.ticker import FixedLocator, NullFormatter
 
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot import matplotlib_renderer as mr
-from ocean_skill.plot._colorbar import Ticks, difference_limit
-from ocean_skill.plot.matplotlib_renderer import _draw_colorbar, _limits
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot import matplotlib_renderer as mr
+from ocean_metrics.plot._colorbar import Ticks, difference_limit
+from ocean_metrics.plot.matplotlib_renderer import _draw_colorbar, _limits
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 MINUS = "\N{MINUS SIGN}"
 CHLOROPHYLL = "mass_concentration_of_chlorophyll_a_in_sea_water"
@@ -200,7 +200,7 @@ def test_a_difference_bar_is_symmetric_and_round():
     diff = _grid(np.linspace(-1.7, 1.7, 48))
     fig = render(PlotSpec(family="section_row", items=[_row_item(diff)]))
     # the scale bar spans test and reference; the difference bar spans one panel
-    (diff_bar,) = [b for b in _bars(fig) if len(b.ax._osk_cbar_parents) == 1]
+    (diff_bar,) = [b for b in _bars(fig) if len(b.ax._om_cbar_parents) == 1]
     assert (diff_bar.norm.vmin, diff_bar.norm.vmax) == (-1.7, 1.7)
     assert diff_bar.norm.vmax == difference_limit(diff)
     assert _labels(diff_bar) == [
@@ -265,7 +265,7 @@ def test_a_map_row_rounds_its_scale_bar_and_its_difference_bar():
 def test_a_difference_with_nothing_to_span_still_gets_a_range(difference):
     diff = _grid(difference)
     fig = render(PlotSpec(family="section_row", items=[_row_item(diff)]))
-    (diff_bar,) = [b for b in _bars(fig) if len(b.ax._osk_cbar_parents) == 1]
+    (diff_bar,) = [b for b in _bars(fig) if len(b.ax._om_cbar_parents) == 1]
     assert (diff_bar.norm.vmin, diff_bar.norm.vmax) == (-1.0, 1.0)
 
 

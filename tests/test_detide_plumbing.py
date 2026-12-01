@@ -1,12 +1,12 @@
 """``detide`` reaches every layer, the way ``subtract_mean`` does.
 
 Mirrors ``tests/test_subtract_mean_plumbing.py`` in structure -- defaults have to
-match across :class:`~ocean_skill.comparison.Comparison`/:func:`~ocean_skill.
-comparison.compare` and :class:`~ocean_skill.field.Field`/:func:`~ocean_skill.
+match across :class:`~ocean_metrics.comparison.Comparison`/:func:`~ocean_metrics.
+comparison.compare` and :class:`~ocean_metrics.field.Field`/:func:`~ocean_metrics.
 field.field`, the normalizer's accepted shapes and error messages are pinned down
 on their own, and pooling identity must distinguish a detided comparison from its
 raw twin. One thing does **not** mirror ``subtract_mean``: ``detide`` runs *before*
-alignment, on the lane itself (see ``ocean_skill.comparison._prepare``'s
+alignment, on the lane itself (see ``ocean_metrics.comparison._prepare``'s
 ``detide=`` paragraph), so unlike demeaning it *does* change the aligned-pair cache
 key -- the opposite assertion from ``test_subtract_mean_plumbing.py``'s cache-key
 tests.
@@ -18,14 +18,14 @@ import inspect
 
 import pytest
 
-from ocean_skill.comparison import (
+from ocean_metrics.comparison import (
     Comparison,
     _identity,
     _normalize_detide,
     _normalize_detide_side,
     compare,
 )
-from ocean_skill.field import Field, field
+from ocean_metrics.field import Field, field
 
 
 def _bare(**kwargs):

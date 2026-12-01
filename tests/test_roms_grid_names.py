@@ -1,7 +1,7 @@
 """A ROMS store's grid and free surface keep the names the loader reads them under.
 
 The build-time probe records ``standard_name`` *attributes* ahead of the fallback
-``ROMS_STANDARD_NAMES`` table, and :func:`ocean_skill.roms.standardize` renames every
+``ROMS_STANDARD_NAMES`` table, and :func:`ocean_metrics.roms.standardize` renames every
 variable the catalog maps. A store whose ``h``/``mask_rho``/``zeta`` carry their own
 CF-ish ``standard_name`` (``sea_floor_depth``, ``sea_surface_elevation_anomaly``, ...)
 therefore got them renamed away from the names the loader looks them up by: the depth
@@ -25,8 +25,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import build, roms
+import ocean_metrics as om
+from ocean_metrics import build, roms
 
 NS, NY, NX, NT = 4, 3, 5, 2
 HC = 5.0
@@ -304,7 +304,7 @@ def test_every_grid_name_is_protected_from_the_rename():
 def test_a_store_with_annotated_grid_variables_reads_without_any_workaround(
     tmp_path, isolated_catalogs
 ):
-    """``add_source`` + ``osk.read`` on such a file, no ``standard_names=`` fix-up.
+    """``add_source`` + ``om.read`` on such a file, no ``standard_names=`` fix-up.
 
     The paper's workaround re-declared ``h``, ``mask_rho``, ... as their own names and
     ``zeta`` as the free surface by hand; the probe now does that by itself.
@@ -322,7 +322,7 @@ def test_a_store_with_annotated_grid_variables_reads_without_any_workaround(
     assert md["standard_names"]["zeta"] == FREE_SURFACE
     assert "h" not in md["standard_names"]
 
-    ds = osk.read("annotated:run")
+    ds = om.read("annotated:run")
     assert "h" in ds.coords
     temp = ds["sea_water_potential_temperature"]
     assert temp.isel(eta_rho=LAND[0], xi_rho=LAND[1]).isnull().all()

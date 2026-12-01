@@ -1,7 +1,7 @@
 """Interactive vertical sections built from casts: cast lines, names, the seafloor.
 
 The holoviews renderer's twin of the static cast markers. What is drawn where is decided
-by :func:`~ocean_skill.plot.section.cast_marks`, ``seafloor_line`` and ``depth_limit``
+by :func:`~ocean_metrics.plot.section.cast_marks`, ``seafloor_line`` and ``depth_limit``
 -- shared with the static renderer, tested with it -- so these tests hold the
 *drawing* to account:
 
@@ -29,9 +29,9 @@ import pytest
 import xarray as xr
 from matplotlib.colors import to_hex
 
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.section import (
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.section import (
     CAST_COLOR,
     CAST_LABEL_COLOR,
     CAST_WIDTH,
@@ -41,8 +41,8 @@ from ocean_skill.plot.section import (
     prepare_section_row,
     seafloor_line,
 )
-from ocean_skill.plot.spec import PlotSpec
-from ocean_skill.plot.typography import PT_PER_CSS_PX
+from ocean_metrics.plot.spec import PlotSpec
+from ocean_metrics.plot.typography import PT_PER_CSS_PX
 
 hv = pytest.importorskip("holoviews")
 pytest.importorskip("hvplot")

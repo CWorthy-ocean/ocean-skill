@@ -18,8 +18,8 @@ import pytest
 import xarray as xr
 from dask.callbacks import Callback
 
-from ocean_skill import build, cache, catalog, run_health, sources
-from ocean_skill.run_health import HEALTH_DRAWS, RunHealth, health
+from ocean_metrics import build, cache, catalog, run_health, sources
+from ocean_metrics.run_health import HEALTH_DRAWS, RunHealth, health
 
 NS, NY, NX = 4, 8, 10
 HC = 20.0
@@ -132,7 +132,7 @@ def write_run(root, catalogs, steps: int = len(STAMPS), subchunk=None) -> str:
     """Write the synthetic run and its catalog entry; return its nickname.
 
     ``subchunk`` stores it in smaller chunks than a whole variable (see
-    :func:`ocean_skill.build.make_kerchunk`), as a large run's reference is.
+    :func:`ocean_metrics.build.make_kerchunk`), as a large run's reference is.
     """
     root.mkdir(exist_ok=True)
     _write_grid(root / "grid.nc")
@@ -158,7 +158,7 @@ def scanned(tmp_path_factory):
     cats = root / "cats"
     cats.mkdir()
     patch = pytest.MonkeyPatch()
-    patch.setenv("OCEAN_SKILL_CATALOGS", str(cats))
+    patch.setenv("OCEAN_METRICS_CATALOGS", str(cats))
     patch.setattr(catalog, "_added_dirs", [])
     patch.setattr(catalog, "_user_dir", lambda: root / "user")
     patch.setattr(catalog, "_legacy_user_dir", lambda: root / "legacy")

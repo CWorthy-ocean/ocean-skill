@@ -21,8 +21,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as _align
-from ocean_skill import units as u
+from ocean_metrics import align as _align
+from ocean_metrics import units as u
 
 #: Every unit spelling seen in the project's real catalogs and data files.
 REAL_SPELLINGS = [
@@ -363,18 +363,18 @@ _ORDERINGS = {
     "cf_xarray.units first": """
 import cf_xarray.units as cu
 from_cf = cu.units.Quantity(2.0, "mmol/m^3")
-from ocean_skill import units as u
+from ocean_metrics import units as u
 ours = u.registry().Quantity(1.0, "mmol/m^3")
 """,
-    "ocean-skill first": """
-from ocean_skill import units as u
+    "ocean-metrics first": """
+from ocean_metrics import units as u
 ours = u.registry().Quantity(1.0, "mmol/m^3")
 import cf_xarray.units as cu
 from_cf = cu.units.Quantity(2.0, "mmol/m^3")
 """,
     "pint-pandas and pint-xarray first": """
 import pint_pandas, pint_xarray
-from ocean_skill import units as u
+from ocean_metrics import units as u
 ours = u.registry().Quantity(1.0, "mmol/m^3")
 import cf_xarray.units as cu
 from_cf = cu.units.Quantity(2.0, "mmol/m^3")
@@ -421,7 +421,7 @@ logging.getLogger().addHandler(_Capture())
 def test_quantities_combine_whichever_package_touches_the_registry_first(
     ordering, tmp_path
 ):
-    """Regression: ocean-skill used to extend pint's application registry itself.
+    """Regression: ocean-metrics used to extend pint's application registry itself.
 
     Importing ``cf_xarray.units`` afterwards replaced the application registry, leaving
     those definitions behind on an orphan and pint refusing to mix the two. Using
@@ -433,7 +433,7 @@ def test_quantities_combine_whichever_package_touches_the_registry_first(
     env["PYTHONPATH"] = os.pathsep.join(
         [str(root), *filter(None, [env.get("PYTHONPATH")])]
     )
-    env["OCEAN_SKILL_DIR"] = str(tmp_path)  # importing must not touch the real cache
+    env["OCEAN_METRICS_DIR"] = str(tmp_path)  # importing must not touch the real cache
     result = subprocess.run(
         [sys.executable, "-c", _LOG_CAPTURE + _ORDERINGS[ordering] + _ORDERING_CHECK],
         env=env,
@@ -457,7 +457,7 @@ def test_loading_the_definitions_again_is_quiet(caplog):
     warnings, so both are checked. Done on a scratch registry (and on the shared one
     through :func:`registry`) so the test does not redefine the shared one itself.
     """
-    path = importlib.resources.files("ocean_skill") / "vocab" / "units.txt"
+    path = importlib.resources.files("ocean_metrics") / "vocab" / "units.txt"
     fresh = _bare_pint_registry()
     with caplog.at_level(logging.WARNING):
         u._load_definitions(fresh)  # the first load is quiet too
@@ -600,7 +600,7 @@ def test_bbox_subset_honours_coordinate_direction(descending):
     so this was the common case: the subset came back empty and the failure surfaced
     much later as an IndexError inside cell-corner derivation.
     """
-    from ocean_skill.align import subset_to_bbox
+    from ocean_metrics.align import subset_to_bbox
 
     lat = np.linspace(90, -90, 181) if descending else np.linspace(-90, 90, 181)
     got = subset_to_bbox(_global_grid(lat), (-100.0, 16.0, -79.0, 32.0))

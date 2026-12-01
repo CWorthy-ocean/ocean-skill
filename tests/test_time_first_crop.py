@@ -5,7 +5,7 @@ On a long lazy model (a kerchunk reference over ~225,000 one-step chunks) every
 comparison spent minutes building graphs that were then thrown away: ``prepare_source``
 cropped space first (``subset_to_bbox``) on a dataset still holding every variable, and
 only then cut time down to the few steps wanted; and the shared multi-point slab
-(:func:`ocean_skill.comparison._build_shared_slabs`) cropped space, then time, and
+(:func:`ocean_metrics.comparison._build_shared_slabs`) cropped space, then time, and
 ``.load()``-ed every variable. Now the lane is first narrowed to what the request reads
 (its own variable, every variable with no time axis -- grid fields, s-coordinate
 parameters -- and the free surface), then cut along time, then space. A request that
@@ -27,9 +27,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog
-from ocean_skill.comparison import (
+import ocean_metrics as om
+from ocean_metrics import catalog
+from ocean_metrics.comparison import (
     _SHARED_SLABS,
     _build_shared_slabs,
     _shared_slab,
@@ -72,7 +72,7 @@ def _model(nt=NT) -> xr.Dataset:
 
 
 def _stub(monkeypatch, ds, coverage=None):
-    """Route ``osk.read``/``catalog.resolve`` for ``"his"`` and fixed-point refs.
+    """Route ``om.read``/``catalog.resolve`` for ``"his"`` and fixed-point refs.
 
     ``coverage`` maps a reference name to its declared ``(start, stop)`` (or ``None``).
     Returns the dict of positions the references sit at.
@@ -102,7 +102,7 @@ def _stub(monkeypatch, ds, coverage=None):
             meta["time_coverage_start"], meta["time_coverage_end"] = window
         return SimpleNamespace(metadata=meta)
 
-    monkeypatch.setattr(osk, "read", fake_read)
+    monkeypatch.setattr(om, "read", fake_read)
     monkeypatch.setattr(catalog, "resolve", fake_resolve)
     return positions
 
@@ -119,7 +119,7 @@ def _clear_slabs():
 
 def _spy_crops(monkeypatch):
     """Record each align crop as ``(name, time-varying variables standing)``."""
-    import ocean_skill.align as align
+    import ocean_metrics.align as align
 
     seen = []
 
@@ -215,7 +215,7 @@ def test_narrowing_changes_no_value(monkeypatch):
     _stub(monkeypatch, ds)
     narrowed, _ = _prepare()
     monkeypatch.setattr(
-        "ocean_skill.comparison._narrow_to_variables", lambda obj, *a, **k: obj
+        "ocean_metrics.comparison._narrow_to_variables", lambda obj, *a, **k: obj
     )
     full, _ = _prepare()
     xr.testing.assert_allclose(narrowed, full, atol=0, rtol=0)
@@ -378,7 +378,7 @@ def test_time_targets_before_the_spatial_crop_give_the_same_values(monkeypatch, 
 def _no_preselection(monkeypatch):
     """Make the pre-selection a no-op: the bbox-then-targets order this replaces."""
     monkeypatch.setattr(
-        "ocean_skill.align.preselect_time_targets",
+        "ocean_metrics.align.preselect_time_targets",
         lambda obj, targets, method="nearest": (obj, targets),
     )
 
@@ -388,7 +388,7 @@ def test_interpolation_runs_on_the_bracket_steps_and_the_windows_cells(monkeypat
     ds = _model()
     _stub(monkeypatch, ds)
     handed = []
-    import ocean_skill.align as align
+    import ocean_metrics.align as align
 
     real = align.subset_to_time_targets
 
@@ -482,7 +482,7 @@ def _messy(n=12):
 @pytest.mark.parametrize("messy", [False, True])
 def test_the_preselection_leaves_the_targets_what_they_would_have_got(method, messy):
     """The two share one decision about which steps a target uses."""
-    from ocean_skill.align import preselect_time_targets, subset_to_time_targets
+    from ocean_metrics.align import preselect_time_targets, subset_to_time_targets
 
     if messy:
         ds = _messy()
@@ -500,7 +500,7 @@ def test_the_preselection_leaves_the_targets_what_they_would_have_got(method, me
 
 
 def test_the_preselection_changes_nothing_when_there_is_nothing_to_cut():
-    from ocean_skill.align import preselect_time_targets
+    from ocean_metrics.align import preselect_time_targets
 
     ds = _model().isel(time=slice(0, 3))
     every = np.array([T0 + np.timedelta64(m, "m") for m in (0, 60, 120)])
@@ -533,17 +533,17 @@ def _tidal_install(monkeypatch, name, data, meta):
     ds, roms_meta = tidal_roms()
     ds = ds.assign_coords(time=ds["time"].values.astype("datetime64[ns]"))
     sources = {"his": (ds, roms_meta), name: (data, meta)}
-    monkeypatch.setattr(osk, "read", lambda n, **kw: sources[n][0])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda n, **kw: sources[n][0])
+    monkeypatch.setattr(om, "read", lambda n, **kw: sources[n][0])
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda n, **kw: sources[n][0])
     monkeypatch.setattr(
         catalog, "resolve", lambda n: SimpleNamespace(metadata=sources[n][1])
     )
     point = (200.01, 50.01, 200.01, 50.01)  # the middle cell of the fixture's grid
     monkeypatch.setattr(
-        "ocean_skill.comparison._domain_of", lambda n: None if n == "his" else point
+        "ocean_metrics.comparison._domain_of", lambda n: None if n == "his" else point
     )
     monkeypatch.setattr(
-        "ocean_skill.comparison._outline_of", lambda n, convention=None: None
+        "ocean_metrics.comparison._outline_of", lambda n, convention=None: None
     )
 
 
@@ -553,7 +553,7 @@ SPEC = {"test": "height", "reference": "obs", "standard_name": "sea_water_temper
 def _mooring_comparison(monkeypatch, time_method):
     import pandas as pd
 
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     frame = pd.DataFrame(
         {
@@ -584,7 +584,7 @@ def _mooring_comparison(monkeypatch, time_method):
 def _cast_comparison(monkeypatch, time_method):
     import pandas as pd
 
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     cast = pd.DataFrame(
         {
@@ -611,7 +611,7 @@ def _cast_comparison(monkeypatch, time_method):
 @pytest.mark.parametrize("time_method", ["auto", "interp"])
 @pytest.mark.parametrize("build", [_mooring_comparison, _cast_comparison])
 def test_a_comparison_gets_the_same_values_either_way(monkeypatch, build, time_method):
-    import ocean_skill.align as align
+    import ocean_metrics.align as align
 
     make = build(monkeypatch, time_method)
     picked = []

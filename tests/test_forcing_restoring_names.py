@@ -12,8 +12,8 @@ import warnings
 import numpy as np
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import build
+import ocean_metrics as om
+from ocean_metrics import build
 from tests.test_forcing_catalog import DAYS_2000, NX, NY, _grid
 
 
@@ -51,7 +51,7 @@ def test_a_restoring_climatology_compares_run_against_run(isolated_catalogs, tmp
     build.save(cat, isolated_catalogs / "restoring.yaml")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cs = osk.compare(
+        cs = om.compare(
             test="a_restoring",
             reference=["b_restoring"],
             variables=["salinity"],
@@ -78,7 +78,7 @@ def test_a_restoring_climatology_compares_by_its_raw_name(isolated_catalogs, tmp
     build.save(cat, isolated_catalogs / "restoring.yaml")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cs = osk.compare(
+        cs = om.compare(
             test="a_restoring",
             reference=["b_restoring"],
             variables=["sss"],

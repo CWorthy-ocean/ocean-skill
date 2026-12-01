@@ -11,11 +11,11 @@ past the model's own (a real 13-month repeat-visit record; the model covers
 one season). ``Comparison.align`` builds a crop window from the *reference's*
 declared coverage and applies it to the *test* lane
 (``Comparison._reference_narrowing``) -- and until this fix, that crop
-(``ocean_skill.align.subset_to_time``) used a label ``.sel`` slice, which
+(``ocean_metrics.align.subset_to_time``) used a label ``.sel`` slice, which
 ``KeyError``s when the window's bound lands past a non-monotonic test time
 axis (a plausible multi-file-concat artifact) rather than clipping to the
 overlap. A second, closely related crop just downstream
-(``ocean_skill.align.subset_to_time_targets``, pruning to the reference's own
+(``ocean_metrics.align.subset_to_time_targets``, pruning to the reference's own
 cast-nearest steps) separately ``ValueError``ed on the same non-monotonic
 axis, since ``pandas``' own nearest-step lookup requires a sorted index --
 fixing the first crop alone was not enough to clear the whole path.
@@ -105,8 +105,8 @@ def _bgc_grid() -> xr.Dataset:
 
 
 def _install(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
 
     lanes = {"ctd_station": _station_dataset(), "bgc": _bgc_grid()}
     metas = {
@@ -133,7 +133,7 @@ def _install(monkeypatch):
             "time_coverage_end": "2024-11-29",
         },
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -141,7 +141,7 @@ def _install(monkeypatch):
 
 
 def _plain_comparison(**overrides):
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     kwargs = dict(
         reference="ctd_station",
@@ -171,7 +171,7 @@ def test_station_with_a_declared_record_past_the_model_is_not_dropped(monkeypatc
 
 
 def test_compare_keeps_the_station_instead_of_skipping_it(monkeypatch, capsys):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     _install(monkeypatch)
     out = comparison.compare(
@@ -243,8 +243,8 @@ def _bgc_grid_with_duplicate() -> xr.Dataset:
 
 
 def _install_with_duplicate(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
 
     lanes = {"ctd_station": _station_dataset(), "bgc": _bgc_grid_with_duplicate()}
     metas = {
@@ -269,7 +269,7 @@ def _install_with_duplicate(monkeypatch):
             "time_coverage_end": "2024-11-29",
         },
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -279,7 +279,7 @@ def _install_with_duplicate(monkeypatch):
 def test_a_duplicated_model_timestamp_does_not_crash_the_whole_batch(
     monkeypatch, capsys
 ):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     _install_with_duplicate(monkeypatch)
     out = comparison.compare(

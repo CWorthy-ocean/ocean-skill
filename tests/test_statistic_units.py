@@ -1,7 +1,7 @@
 """Units of a statistic: a variance is squared, a spread is a difference.
 
 ``operators.aggregate`` leaves ``attrs["statistic"]`` on its result and runs the units
-through :func:`ocean_skill.units.for_statistic`. These tests pin the three things that
+through :func:`ocean_metrics.units.for_statistic`. These tests pin the three things that
 goes wrong otherwise: the strings must be valid pint and survive a round trip; a
 standard deviation, range or variance of a temperature must never pick up the 273.15 of
 a K <-> degC conversion; and a variance of a per-volume concentration must pick up the
@@ -15,9 +15,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as _align
-from ocean_skill import units as u
-from ocean_skill.colormaps import is_log, norm_for
+from ocean_metrics import align as _align
+from ocean_metrics import units as u
+from ocean_metrics.colormaps import is_log, norm_for
 
 CHL = "mass_concentration_of_chlorophyll_a_in_sea_water"
 

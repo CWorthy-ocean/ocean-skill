@@ -15,10 +15,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot._statistic import statistic_of, units_text
-from ocean_skill.plot.matplotlib_renderer import _elide, suptitle_text
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot._statistic import statistic_of, units_text
+from ocean_metrics.plot.matplotlib_renderer import _elide, suptitle_text
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 CHLOROPHYLL = "mass_concentration_of_chlorophyll_a_in_sea_water"
 TEMPERATURE = "sea_water_temperature"
@@ -368,7 +368,7 @@ def _spread_comparisons(units="(mmol/m^3)^2", statistic="var"):
 
 
 def test_static_target_labels_a_variance_with_readable_units():
-    from ocean_skill.plot.summary import target
+    from ocean_metrics.plot.summary import target
 
     fig = target(_spread_comparisons(), normalize=False, legend_style=None)
     ax = fig.axes[0]
@@ -378,7 +378,7 @@ def test_static_target_labels_a_variance_with_readable_units():
 
 
 def test_static_taylor_labels_a_variance_with_readable_units():
-    from ocean_skill.plot.summary import taylor
+    from ocean_metrics.plot.summary import taylor
 
     fig = taylor(_spread_comparisons(), normalize=False, legend_style=None)
     label = fig.axes[0].axis["left"].label.get_text()
@@ -421,7 +421,7 @@ def test_holoviews_portrait_hover_reads_readable_units():
 
 
 def test_records_read_the_statistic_off_an_aligned_dataset_and_leave_its_attrs():
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     attrs = {"units": "(mmol/m^3)^2", "statistic": "var"}
     aligned = xr.Dataset(
@@ -437,14 +437,14 @@ def test_records_read_the_statistic_off_an_aligned_dataset_and_leave_its_attrs()
 
 
 def test_records_keep_a_missing_unit_none():
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     (rec,) = _records([_SpreadComparison("m1")])
     assert rec["units"] is None
 
 
 def test_a_plain_field_keeps_its_units_on_every_summary_label():
-    from ocean_skill.plot.summary import target, taylor
+    from ocean_metrics.plot.summary import target, taylor
 
     plain = _spread_comparisons("mg/m^3", None)
     fig = target(plain, normalize=False, legend_style=None)
@@ -463,7 +463,7 @@ def test_a_plain_field_keeps_its_units_on_every_summary_label():
 
 
 def test_metric_items_carry_the_statistic_of_each_comparison():
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     attrs = {"units": "(mmol/m^3)^2", "statistic": "var"}
     aligned = xr.Dataset(

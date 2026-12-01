@@ -18,7 +18,7 @@ import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot.summary import (
+from ocean_metrics.plot.summary import (
     _group_styles,
     _signed_medabs,
     _summary_point_specs,
@@ -257,10 +257,10 @@ def test_colors_dict_partial_override_falls_back_to_the_cycle(comparisons):
     """Naming one level doesn't force the caller to name every level.
 
     The levels it leaves alone keep the colour their variable always has
-    (:func:`~ocean_skill.plot.style.variable_colors`), not whichever one their position
+    (:func:`~ocean_metrics.plot.style.variable_colors`), not whichever one their position
     would have drawn.
     """
-    from ocean_skill.plot.style import COLOR_CYCLE, variable_colors
+    from ocean_metrics.plot.style import COLOR_CYCLE, variable_colors
 
     auto = variable_colors(["sea_water_temperature", "sea_water_salinity", "nitrate"])
 
@@ -296,7 +296,7 @@ def test_marker_by_only_swatches_match_the_points_they_key(comparisons):
         ("sea_water_temperature", "sea_water_salinity", "nitrate"),
         strict=True,
     ):
-        from ocean_skill.plot.summary import pretty_level
+        from ocean_metrics.plot.summary import pretty_level
 
         assert swatch_colors[pretty_level("variable", level)] == pt_color
 
@@ -335,7 +335,7 @@ def items(comparisons):
 
 
 def _interactive_target(items, **kwargs):
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     return _target(items, **kwargs)
 
@@ -689,7 +689,7 @@ def test_interactive_target_summary_weights_matches_static_star_position():
     """Both renderers must place the weighted centroid at the same coordinates."""
     import holoviews as hv
 
-    from ocean_skill.plot.holoviews_renderer import _target as interactive_target
+    from ocean_metrics.plot.holoviews_renderer import _target as interactive_target
 
     pair = [
         _FakeComparison(

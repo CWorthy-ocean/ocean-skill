@@ -1,7 +1,7 @@
 """``health:``/``rivers:`` suite pages, ``segment_starts``, ``kind: river`` refresh.
 
-Pure and fast: the diagnostic objects (:func:`ocean_skill.run_health.health`,
-:func:`ocean_skill.river_inputs.rivers`) are replaced by fakes, and
+Pure and fast: the diagnostic objects (:func:`ocean_metrics.run_health.health`,
+:func:`ocean_metrics.river_inputs.rivers`) are replaced by fakes, and
 ``extrema._native_time_index`` by a fixed index, so nothing here reads data.
 """
 
@@ -19,17 +19,17 @@ import pandas as pd
 import pytest
 import yaml
 
-from ocean_skill import build
-from ocean_skill.config import HEALTH_DRAWS, INPUT_DRAWS, RIVER_DRAWS, SuiteConfig
-from ocean_skill.suites import cover
-from ocean_skill.suites import pages as P
+from ocean_metrics import build
+from ocean_metrics.config import HEALTH_DRAWS, INPUT_DRAWS, RIVER_DRAWS, SuiteConfig
+from ocean_metrics.suites import cover
+from ocean_metrics.suites import pages as P
 
 INDEX = pd.date_range("2010-01-05", periods=10, freq="7D")  # Jan 5 .. Mar 9, 2010
 
 
 @pytest.fixture(autouse=True)
 def _time_index(monkeypatch):
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: INDEX)
 
 
 class FakeObject:
@@ -65,12 +65,12 @@ def fakes(monkeypatch):
         calls["rivers"].append({"source": source, "time": time})
         return FakeObject("rivers")
 
-    rh = types.ModuleType("ocean_skill.run_health")
+    rh = types.ModuleType("ocean_metrics.run_health")
     rh.health, rh.HEALTH_DRAWS = health, HEALTH_DRAWS
-    ri = types.ModuleType("ocean_skill.river_inputs")
+    ri = types.ModuleType("ocean_metrics.river_inputs")
     ri.rivers, ri.RIVER_DRAWS = rivers, RIVER_DRAWS
-    monkeypatch.setitem(sys.modules, "ocean_skill.run_health", rh)
-    monkeypatch.setitem(sys.modules, "ocean_skill.river_inputs", ri)
+    monkeypatch.setitem(sys.modules, "ocean_metrics.run_health", rh)
+    monkeypatch.setitem(sys.modules, "ocean_metrics.river_inputs", ri)
     yield calls
     plt.close("all")
 
@@ -108,10 +108,10 @@ def test_then_and_contours_are_refused_and_unknown_keys_too():
 
 
 def test_module_constants_equal_the_configs():
-    pytest.importorskip("ocean_skill.run_health")
-    pytest.importorskip("ocean_skill.river_inputs")
+    pytest.importorskip("ocean_metrics.run_health")
+    pytest.importorskip("ocean_metrics.river_inputs")
     # the fakes shadow the modules only inside the ``fakes`` fixture
-    from ocean_skill import input_integrity, river_inputs, run_health
+    from ocean_metrics import input_integrity, river_inputs, run_health
 
     assert run_health.HEALTH_DRAWS == HEALTH_DRAWS
     assert river_inputs.RIVER_DRAWS == RIVER_DRAWS
@@ -176,7 +176,7 @@ def test_expand_templates_and_fans_out_and_reports_unreadable_sources(monkeypatc
     def boom(source):
         raise KeyError(source)
 
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", boom)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", boom)
     (page,) = P.expand(_suite([{"title": "x", "health": {}}]))
     assert "could not be read" in page.problem and page.cache is False
 
@@ -235,7 +235,7 @@ def test_a_page_with_no_figures_is_skipped_with_a_reason(fakes):
         def figures(self, draw):
             return []
 
-    sys.modules["ocean_skill.run_health"].health = lambda *a, **k: Empty("h")
+    sys.modules["ocean_metrics.run_health"].health = lambda *a, **k: Empty("h")
     with pytest.raises(P.PageSkipped, match="nothing to draw"):
         P.build(page)
 
@@ -255,7 +255,7 @@ def test_a_failed_computation_is_remembered_and_raised_for_each_page(fakes):
         n.append(1)
         raise RuntimeError("unreadable")
 
-    sys.modules["ocean_skill.run_health"].health = broken
+    sys.modules["ocean_metrics.run_health"].health = broken
     ctx = {"joins": [], "objects": {}}
     for page in pages:
         with pytest.raises(RuntimeError, match="unreadable"):
@@ -340,7 +340,7 @@ def test_an_inputs_page_is_checked_when_loaded_and_when_expanded():
 def test_an_inputs_page_builds_one_shared_object_and_records_table_and_problems(
     monkeypatch,
 ):
-    from ocean_skill import input_integrity
+    from ocean_metrics import input_integrity
 
     calls = []
 
@@ -438,7 +438,7 @@ def test_segment_starts_never_raises(tmp_path):
 def test_the_river_refresh_kind_dispatches_to_add_river_source(
     tmp_path, monkeypatch
 ):
-    from ocean_skill.suites.run import _refresh_forcing
+    from ocean_metrics.suites.run import _refresh_forcing
 
     calls = []
 

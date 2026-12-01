@@ -1,6 +1,6 @@
 """How to compose comparisons — the same figures as the other examples, in a few lines.
 
-Everything below goes through ``osk.compare``, which reads both sources through their
+Everything below goes through ``om.compare``, which reads both sources through their
 catalogs, reduces them to comparable fields (surface level or depth transform), matches
 the variable across CF naming conventions, converts units, regrids test onto reference,
 and computes area-weighted metrics. Each block is one figure plus one metrics table.
@@ -10,7 +10,7 @@ Run:  python examples/composing.py
 
 from pathlib import Path
 
-import ocean_skill as osk
+import ocean_metrics as om
 
 OUT = Path("output/composed")
 NO3 = "mole_concentration_of_nitrate_in_sea_water"
@@ -19,7 +19,7 @@ SIO3 = "mole_concentration_of_silicate_in_sea_water"
 O2 = "mole_concentration_of_dissolved_molecular_oxygen_in_sea_water"
 
 # 1. ONE comparison ------------------------------------------------------------
-c = osk.Comparison(
+c = om.Comparison(
     reference="woa23_nitrate_month01",
     test="GOM_bgc",
     variable=NO3,
@@ -37,7 +37,7 @@ print(
 c.plot(title="Surface nitrate", save=OUT / "1_single.png")
 
 # 2. MANY VARIABLES, one row each ----------------------------------------------
-nutrients = osk.compare(
+nutrients = om.compare(
     reference=[
         "woa23_nitrate_month01",
         "woa23_phosphate_month01",
@@ -54,7 +54,7 @@ nutrients.plot(title="Surface nutrients — GOM vs WOA23", save=OUT / "2_nutrien
 nutrients.write_metrics(OUT, stem="nutrients")
 
 # 3. ONE VARIABLE, many depths -------------------------------------------------
-depths = osk.compare(
+depths = om.compare(
     reference="woa23_nitrate_month01",
     test="GOM_bgc",
     variables=[NO3],
@@ -80,15 +80,15 @@ print(
 # They could not share a *field* figure — different variables, different depths — but
 # both diagrams normalize by the reference's standard deviation, so as points they are
 # directly comparable.
-print(f"\n5. pooled  : {osk.ComparisonSet([nutrients, depths, c])}")
-osk.summary(
+print(f"\n5. pooled  : {om.ComparisonSet([nutrients, depths, c])}")
+om.summary(
     [nutrients, depths, c],
     title="Everything above, on one diagram",
     save=OUT / "5_summary.png",
 )
 # Points are labelled by whatever varies across the pool. Name the groups instead when
 # the split you care about is the one you made rather than one the specs reveal:
-osk.summary(
+om.summary(
     {"by variable": nutrients, "by depth": depths},
     kind="taylor",
     save=OUT / "5_summary_named.png",

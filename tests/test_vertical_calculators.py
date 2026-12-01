@@ -1,4 +1,4 @@
-"""Water-column calculators (ocean_skill/vertical.py) and the ``depth`` aggregate key.
+"""Water-column calculators (ocean_metrics/vertical.py) and the ``depth`` aggregate key.
 
 Small synthetic columns with hand-computed answers: a ROMS-like ``(s_rho, eta, xi)``
 dataset carrying ``z_rho``/``z_w`` (levels run bottom -> top, as ROMS stores them) and a
@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms, vertical
-from ocean_skill.operators import CALCULATORS, aggregate, resolve_variable, spec_names
+from ocean_metrics import roms, vertical
+from ocean_metrics.operators import CALCULATORS, aggregate, resolve_variable, spec_names
 
 NAN = np.nan
 
@@ -340,8 +340,8 @@ def test_depth_key_leaves_a_variable_without_a_vertical_axis_alone():
 def _mock_source(monkeypatch, ds, meta):
     from unittest import mock
 
-    monkeypatch.setattr("ocean_skill.catalog.resolve", lambda name: mock.Mock(metadata=meta))
-    monkeypatch.setattr("ocean_skill.read", lambda name, **kw: ds)
+    monkeypatch.setattr("ocean_metrics.catalog.resolve", lambda name: mock.Mock(metadata=meta))
+    monkeypatch.setattr("ocean_metrics.read", lambda name, **kw: ds)
 
 
 @pytest.mark.parametrize(
@@ -352,7 +352,7 @@ def _mock_source(monkeypatch, ds, meta):
     ],
 )
 def test_prepare_source_on_a_woa_like_grid(monkeypatch, spec, expected):
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     _mock_source(monkeypatch, _woa([[200, 120, 8, 30]]), {"featureType": "grid"})
     da, _ = prepare_source("fake_woa", spec, {}, None, use_cache=False)
@@ -360,7 +360,7 @@ def test_prepare_source_on_a_woa_like_grid(monkeypatch, spec, expected):
 
 
 def test_prepare_source_on_a_roms_like_grid(monkeypatch):
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics.comparison import prepare_source
 
     spec = {"calculate": "thickness", "variable": "oxygen", "below": 50}
     _mock_source(monkeypatch, _roms([[10, 20, 60, 70]]), {"model": "roms", "featureType": "grid"})

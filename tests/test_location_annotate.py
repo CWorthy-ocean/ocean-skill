@@ -1,6 +1,6 @@
 """``legend="annotate"`` for ``locations=``: names written beside their shapes.
 
-The pure placement rules (:func:`ocean_skill.plot.locations.annotation_anchors`) and
+The pure placement rules (:func:`ocean_metrics.plot.locations.annotation_anchors`) and
 the static renderer that draws them. A labelled selection is named in place; every
 other group still goes in a framed key, drawn only when one exists.
 """
@@ -16,13 +16,13 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.locations import (
+from ocean_metrics.plot.locations import (
     HOVER_FIELDS,
     annotation_anchors,
     resolve_location_legend,
 )
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 from tests._projection import central_longitude
 
 
@@ -246,7 +246,7 @@ def test_static_bad_legend_value_raises():
 
 
 def test_standalone_locations_annotate():
-    from ocean_skill.plot.matplotlib_renderer import locations
+    from ocean_metrics.plot.matplotlib_renderer import locations
 
     fig = locations(
         [POINT, BOX], extent=(-100.0, -10.0, -80.0, 10.0), legend="annotate"

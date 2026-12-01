@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.locations import HOVER_FIELDS, _seam_split
+from ocean_metrics.plot.locations import HOVER_FIELDS, _seam_split
 
 
 def _hover(name):
@@ -83,7 +83,7 @@ def _item(field):
 
 
 def _hv(field, items, **opts):
-    from ocean_skill.plot.holoviews_renderer import _field_facet
+    from ocean_metrics.plot.holoviews_renderer import _field_facet
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -157,7 +157,7 @@ def test_annotate_labels_on_every_facet_panel_legend_on_first():
     time = pd.date_range("2012-01-01", periods=2, freq="MS")
     field = xr.concat([PLAIN, PLAIN + 1.0], dim="time").assign_coords(time=time)
     item = {**_item(field), "facet_dim": "time"}
-    from ocean_skill.plot.holoviews_renderer import _field_facet
+    from ocean_metrics.plot.holoviews_renderer import _field_facet
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -201,7 +201,7 @@ def test_labels_sit_on_their_shapes_180_centred_frame():
 
 
 def test_standalone_locations_map_annotates():
-    from ocean_skill.plot.holoviews_renderer import _locations
+    from ocean_metrics.plot.holoviews_renderer import _locations
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

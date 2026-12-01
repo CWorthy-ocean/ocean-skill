@@ -14,8 +14,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 NITRATE = "mole_concentration_of_nitrate_in_sea_water"
 
@@ -89,7 +89,7 @@ def test_only_a_panel_too_narrow_for_its_labels_is_re_spaced(width, thinned):
     import matplotlib.pyplot as plt
     from cartopy.mpl.ticker import LongitudeLocator
 
-    from ocean_skill.plot.matplotlib_renderer import _thin_longitude_gridlines
+    from ocean_metrics.plot.matplotlib_renderer import _thin_longitude_gridlines
 
     fig = plt.figure(figsize=(width, 3))
     ax = fig.add_subplot(projection=ccrs.PlateCarree())
@@ -103,7 +103,7 @@ def test_only_a_panel_too_narrow_for_its_labels_is_re_spaced(width, thinned):
 
 
 def test_the_longitude_step_is_the_smallest_round_one_that_fits():
-    from ocean_skill.plot.matplotlib_renderer import _longitude_step
+    from ocean_metrics.plot.matplotlib_renderer import _longitude_step
 
     assert _longitude_step(60.0, 4) == 15.0
     assert _longitude_step(61.5, 4) == 20.0
@@ -117,8 +117,8 @@ def _bar_beside(label: str):
     import matplotlib.pyplot as plt
     from matplotlib.cm import ScalarMappable
 
-    from ocean_skill.plot.matplotlib_renderer import _draw_colorbar, _style_defaults
-    from ocean_skill.plot.typography import type_scale
+    from ocean_metrics.plot.matplotlib_renderer import _draw_colorbar, _style_defaults
+    from ocean_metrics.plot.typography import type_scale
 
     fig, (left, right) = plt.subplots(1, 2, figsize=(5, 3))
     fig.set_layout_engine("none")
@@ -140,7 +140,7 @@ def _label_edge(fig, cbar) -> float:
 
 
 def test_a_colorbars_label_is_pulled_back_off_the_next_panel():
-    from ocean_skill.plot.matplotlib_renderer import _clear_colorbar_labels
+    from ocean_metrics.plot.matplotlib_renderer import _clear_colorbar_labels
 
     fig, _left, right, cbar = _bar_beside("[PSU]")
     gutter = right.get_window_extent(fig.canvas.get_renderer()).x0
@@ -157,7 +157,7 @@ def test_a_colorbars_label_is_pulled_back_off_the_next_panel():
 
 
 def test_a_colorbar_that_clears_its_neighbours_is_not_touched():
-    from ocean_skill.plot.matplotlib_renderer import _clear_colorbar_labels
+    from ocean_metrics.plot.matplotlib_renderer import _clear_colorbar_labels
 
     fig, *_, cbar = _bar_beside("[PSU]")
     cbar.ax.set_position([0.37, 0.15, 0.03, 0.7])
@@ -167,7 +167,7 @@ def test_a_colorbar_that_clears_its_neighbours_is_not_touched():
 
 
 def test_a_live_layout_engine_is_left_to_itself():
-    from ocean_skill.plot.matplotlib_renderer import _clear_colorbar_labels
+    from ocean_metrics.plot.matplotlib_renderer import _clear_colorbar_labels
 
     fig, *_ = _bar_beside("[PSU]")
     fig.set_layout_engine("constrained")
@@ -179,8 +179,8 @@ def _bar_with_ticks(length: float, values):
     import matplotlib.pyplot as plt
     from matplotlib.cm import ScalarMappable
 
-    from ocean_skill.plot.matplotlib_renderer import _draw_colorbar, _style_defaults
-    from ocean_skill.plot.typography import type_scale
+    from ocean_metrics.plot.matplotlib_renderer import _draw_colorbar, _style_defaults
+    from ocean_metrics.plot.typography import type_scale
 
     fig, ax = plt.subplots(figsize=(5, 3))
     fig.set_layout_engine("none")
@@ -206,7 +206,7 @@ def _shown_ticks(cbar):
 
 
 def test_a_colorbar_whose_tick_labels_collide_drops_every_second_tick():
-    from ocean_skill.plot.matplotlib_renderer import _thin_colorbar_ticks
+    from ocean_metrics.plot.matplotlib_renderer import _thin_colorbar_ticks
 
     values = [-15, -10, -5, 0, 5, 10, 15]
     fig, cbar = _bar_with_ticks(0.2, values)
@@ -218,7 +218,7 @@ def test_a_colorbar_whose_tick_labels_collide_drops_every_second_tick():
 
 
 def test_a_colorbar_whose_tick_labels_have_room_is_left_alone():
-    from ocean_skill.plot.matplotlib_renderer import _thin_colorbar_ticks
+    from ocean_metrics.plot.matplotlib_renderer import _thin_colorbar_ticks
 
     fig, cbar = _bar_with_ticks(0.8, [-15, -10, -5, 0, 5, 10, 15])
     assert not _thin_colorbar_ticks(fig, fig.canvas.get_renderer())
@@ -227,7 +227,7 @@ def test_a_colorbar_whose_tick_labels_have_room_is_left_alone():
 
 @pytest.mark.parametrize("dpi", [100, 300])
 def test_a_nudged_bar_stays_in_the_figure_and_moves_only_a_little(dpi):
-    from ocean_skill.plot.matplotlib_renderer import _clear_colorbar_labels
+    from ocean_metrics.plot.matplotlib_renderer import _clear_colorbar_labels
 
     fig, _left, right, cbar = _bar_beside("[PSU]")
     fig.set_dpi(dpi)

@@ -7,9 +7,9 @@ import os
 import numpy as np
 import pytest
 
-import ocean_skill as osk
-from ocean_skill import build, roms
-from ocean_skill.catalog import resolve
+import ocean_metrics as om
+from ocean_metrics import build, roms
+from ocean_metrics.catalog import resolve
 
 COMBINED = "/Users/kthyng/packages/roms-tools/docs/OUTPUT/old/combined.nc"
 
@@ -41,7 +41,7 @@ def _finite_frac(da) -> float:
 
 
 def test_read_roms_standardized():
-    ds = osk.read("roms_example_combined")
+    ds = om.read("roms_example_combined")
     # combined file carries physical fields; renamed to CF standard_names
     assert "sea_water_potential_temperature" in ds.data_vars
     assert "sea_water_practical_salinity" in ds.data_vars
@@ -59,7 +59,7 @@ def test_read_roms_standardized():
 
 
 def test_surface_top_level():
-    ds = osk.read("roms_example_combined")
+    ds = om.read("roms_example_combined")
     top = roms.surface(ds)
     assert "s_rho" not in top.dims
     da = top["sea_water_potential_temperature"].isel(time=0)
@@ -69,7 +69,7 @@ def test_surface_top_level():
 
 
 def test_to_depth_subsurface():
-    ds = osk.read("roms_example_combined")
+    ds = om.read("roms_example_combined")
     meta = resolve("roms_example_combined").metadata
     at_100m = roms.to_depth(ds, meta, 100.0)
     da = at_100m["sea_water_potential_temperature"].isel(time=0, z=0)

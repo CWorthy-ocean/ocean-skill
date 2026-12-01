@@ -1,5 +1,5 @@
 [tool.coverage.run]
-source = ["ocean_skill"]
+source = ["ocean_metrics"]
 branch = true
 # Relative paths so Codecov can map the report onto the repository.
 relative_files = true

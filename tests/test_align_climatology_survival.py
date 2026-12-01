@@ -3,8 +3,8 @@
 A groupby (``month``, renamed) or resample (``time``, kept) fold standing on
 *both* lanes is the shape a profile comparison scored down depth is meant to
 draw one row per bin from -- not the leftover, un-reduced axis
-:func:`~ocean_skill.align._require_2d` otherwise refuses. This is the gate at
-the top of :func:`~ocean_skill.align.align`, tested directly (no ``Comparison``,
+:func:`~ocean_metrics.align._require_2d` otherwise refuses. This is the gate at
+the top of :func:`~ocean_metrics.align.align`, tested directly (no ``Comparison``,
 no catalog) via hand-built ``(time-or-fold, depth, lat, lon)`` pairs run through
 ``operators.aggregate`` -- exactly the shape a real ``timeSeriesProfile``
 comparison's two lanes take once ``aggregate={"time": {...}}`` has run on both.
@@ -17,8 +17,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
-from ocean_skill import operators
+from ocean_metrics import align as A
+from ocean_metrics import operators
 
 
 def _pair(agg):

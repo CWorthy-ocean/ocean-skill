@@ -16,9 +16,9 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import cache, operators
-from ocean_skill.comparison import prepare_source
-from ocean_skill.operators import (
+from ocean_metrics import cache, operators
+from ocean_metrics.comparison import prepare_source
+from ocean_metrics.operators import (
     CALCULATOR_FANS,
     CALCULATORS,
     expand_calculator_fans,
@@ -56,9 +56,9 @@ def source(monkeypatch):
     )
     meta = {"featureType": "grid", "vertical_levels": 1}
     monkeypatch.setattr(
-        "ocean_skill.catalog.resolve", lambda name: mock.Mock(metadata=meta)
+        "ocean_metrics.catalog.resolve", lambda name: mock.Mock(metadata=meta)
     )
-    monkeypatch.setattr("ocean_skill.read", lambda name, **kw: ds)
+    monkeypatch.setattr("ocean_metrics.read", lambda name, **kw: ds)
     return ds
 
 
@@ -76,7 +76,7 @@ def test_bare_dataset_has_no_source():
 
 
 def test_field_with_calculated_variable_prepares_once(recorder, source):
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     f = Field("probe_src", {"calculate": "plumbing_probe"})
     assert not f._bare_vertical()
@@ -97,7 +97,7 @@ def test_fan_expands_declared_keys_only(recorder):
 
 
 def test_field_fans_a_list_valued_calculator_kwarg(recorder, source):
-    from ocean_skill.field import FieldSet, field
+    from ocean_metrics.field import FieldSet, field
 
     fs = field("probe_src", {"calculate": "plumbing_probe", "which": ["a", "b"]})
     assert isinstance(fs, FieldSet)
@@ -116,7 +116,7 @@ def test_calculated_cache_kind_round_trips():
 
 def test_fanned_value_is_in_the_label(recorder):
     """K1 and M2 rows must not draw with identical labels."""
-    from ocean_skill.comparison import _short_variable_label, _variable_label
+    from ocean_metrics.comparison import _short_variable_label, _variable_label
 
     spec = {"calculate": "plumbing_probe", "which": "a"}
     assert _variable_label(spec) == "plumbing_probe (a)"
@@ -144,7 +144,7 @@ def twice():
 
 
 def test_layer_spec_is_not_calculated_but_whole_column_calculators_still_are(twice):
-    from ocean_skill.comparison import _is_calculated
+    from ocean_metrics.comparison import _is_calculated
 
     twice()
     assert not _is_calculated(LAYER)
@@ -216,9 +216,9 @@ def _levels_source(monkeypatch):
     )
     meta = {"featureType": "grid"}
     monkeypatch.setattr(
-        "ocean_skill.catalog.resolve", lambda name: mock.Mock(metadata=meta)
+        "ocean_metrics.catalog.resolve", lambda name: mock.Mock(metadata=meta)
     )
-    monkeypatch.setattr("ocean_skill.read", lambda name, **kw: ds)
+    monkeypatch.setattr("ocean_metrics.read", lambda name, **kw: ds)
 
 
 def test_prepare_source_runs_a_layer_calculator_after_the_depth_select(
@@ -249,7 +249,7 @@ def test_resolve_variable_applies_a_layer_calculator_to_the_given_layer(twice):
 
 
 def test_whole_column_calculator_still_refuses_a_depth_select():
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
     from tests.test_mld import DEPTH, TEMP, _water_column
 
     spec = {"calculate": "mld", "method": "temperature_threshold"}
@@ -258,7 +258,7 @@ def test_whole_column_calculator_still_refuses_a_depth_select():
 
 
 def test_roms_layer_calculator_needs_a_fixed_depth(twice):
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
     from tests.test_compare_horizontal_aggregate_crop import _roms_run
 
     twice()
@@ -276,8 +276,8 @@ def test_roms_layer_calculator_needs_a_fixed_depth(twice):
 
 
 def test_suite_field_page_allows_a_depth_beside_a_layer_spec_only(twice):
-    from ocean_skill.config import SuiteConfig
-    from ocean_skill.suites import pages as P
+    from ocean_metrics.config import SuiteConfig
+    from ocean_metrics.suites import pages as P
 
     twice()
 
@@ -306,7 +306,7 @@ def test_suite_field_page_allows_a_depth_beside_a_layer_spec_only(twice):
 
 
 def test_probes_look_at_the_inner_variable_of_a_layer_spec(twice, monkeypatch):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     twice()
     _levels_source(monkeypatch)

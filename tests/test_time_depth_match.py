@@ -16,8 +16,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
-from ocean_skill.align import TIME_DEPTH_OVER
+from ocean_metrics import align as A
+from ocean_metrics.align import TIME_DEPTH_OVER
 
 
 def _model_column(times, z, seed: int = 0):
@@ -138,7 +138,7 @@ def test_both_axes_match_when_the_references_depth_coordinate_is_named_different
     """A real ADCP mooring shape: the vertical *dimension* is ``DEPTH``, with no
     same-named coordinate -- the real metres live in a coordinate named lowercase
     ``depth`` riding on that dimension. This must still resolve, not be refused as
-    "native s-coordinates" -- see ``ocean_skill.operators.vertical_coord_on``.
+    "native s-coordinates" -- see ``ocean_metrics.operators.vertical_coord_on``.
     """
     z = -np.array([0.0, 5.0, 10.0, 20.0, 40.0, 60.0, 100.0])
     model_times = pd.date_range("2024-01-01", periods=8, freq="MS")

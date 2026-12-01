@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.comparison import Comparison, ComparisonSet
+from ocean_metrics.comparison import Comparison, ComparisonSet
 
 TEMPERATURE = "sea_water_potential_temperature"
 SALINITY = "sea_water_practical_salinity"
@@ -128,7 +128,7 @@ def test_average_names_the_composite_reference_and_test():
 
 
 def test_average_names_a_long_source_list_by_its_count():
-    from ocean_skill.comparison import _pooled_name
+    from ocean_metrics.comparison import _pooled_name
 
     names = [f"iceland_mooring_station_{i:02d}_ctd" for i in range(12)]
     assert _pooled_name(names, "reference") == "mean of 12 reference sources"

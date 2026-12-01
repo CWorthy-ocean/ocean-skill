@@ -19,9 +19,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
-from ocean_skill import roms
-from ocean_skill.operators import SPREAD_COORD
+from ocean_metrics import align as A
+from ocean_metrics import roms
+from ocean_metrics.operators import SPREAD_COORD
 
 LON = np.array([-95.0, -94.0])
 LAT = np.array([25.0, 26.0])
@@ -256,7 +256,7 @@ def test_drop_spread_before_regrid_drops_it_with_a_warning():
 # aggregate has already attached a spread coordinate. Both rebuild their result
 # with a fixed coordinate whitelist, which used to drop that coordinate silently
 # -- a mean+spread envelope showed for the observational reference (never touching
-# either transform) but not for the model. See ocean_skill.roms._transform_spread.
+# either transform) but not for the model. See ocean_metrics.roms._transform_spread.
 
 
 def test_to_depth_carries_spread_onto_the_new_vertical_axis(roms_column):

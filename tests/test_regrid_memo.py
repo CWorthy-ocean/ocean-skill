@@ -3,7 +3,7 @@
 :func:`compare`'s ``times=`` fan builds one :class:`Comparison` per time bin, each
 with its own freshly-read (but numerically identical) lane objects — these tests pin
 that repeat builds against the same grid pair hit the memo
-(:func:`ocean_skill.align._regridder_for`), that a different method or a different
+(:func:`ocean_metrics.align._regridder_for`), that a different method or a different
 grid still rebuilds, that direction (see ``test_regrid_target.py``) is folded into
 the key correctly, that the LRU bound evicts, and that a memoized result is
 numerically identical to a fresh one.
@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
+from ocean_metrics import align as A
 
 
 def _test_grid(n=8, value=10.0):

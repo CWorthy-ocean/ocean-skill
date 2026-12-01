@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from ocean_skill.colormaps import METRIC_LIMIT_GROUPS, metric_colors
+from ocean_metrics.colormaps import METRIC_LIMIT_GROUPS, metric_colors
 
 CHL = "mass_concentration_of_chlorophyll_a_in_sea_water"
 NITRATE = "mole_concentration_of_nitrate_in_sea_water"

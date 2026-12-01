@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.build import make_kerchunk
+from ocean_metrics.build import make_kerchunk
 
 # ``remote_protocol`` stops fsspec scanning the reference to guess it, a scan that
 # raises "boolean value of NA is ambiguous" on parquet references under pandas 3.
@@ -227,7 +227,7 @@ def test_subchunk_survives_the_parquet_writer_too(tmp_path):
 
 def test_build_kerchunk_forwards_subchunking_kwargs(tmp_path):
     """``**kerchunk_kwargs`` needs no code change to carry these through."""
-    from ocean_skill.build import build_kerchunk
+    from ocean_metrics.build import build_kerchunk
 
     _roms_like_3d(tmp_path / "GOM_his.0.nc", "NETCDF4")
 

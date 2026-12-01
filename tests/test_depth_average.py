@@ -18,8 +18,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
-from ocean_skill.comparison import _depth_label, _prepare, is_depth_band
+from ocean_metrics import roms
+from ocean_metrics.comparison import _depth_label, _prepare, is_depth_band
 
 N = 20
 HC = 250.0

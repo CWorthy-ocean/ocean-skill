@@ -4,7 +4,7 @@ A moored instrument (``featureType`` in ``timeSeries``/``point``/``station``) si
 one depth, not a whole column -- unlike a ``profile`` reference (see
 ``tests/test_profile_compare_depths.py``), which keeps its depth axis standing. A
 mooring's own ``geospatial_vertical_min``/``_max`` (see
-:func:`ocean_skill.build._extent`) names that one depth, and comparing it against the
+:func:`ocean_metrics.build._extent`) names that one depth, and comparing it against the
 model's default surface is comparing the wrong level unless the caller overrides it.
 
 Mirrors ``tests/test_profile_compare_depths.py``'s fan-shape mocking:
@@ -21,8 +21,8 @@ from unittest import mock
 
 import pytest
 
-from ocean_skill import comparison
-from ocean_skill.comparison import _profile_depth_plan, _station_depth_from_metadata
+from ocean_metrics import comparison
+from ocean_metrics.comparison import _profile_depth_plan, _station_depth_from_metadata
 
 TEMPERATURE = "sea_water_potential_temperature"
 
@@ -43,7 +43,7 @@ def stubbed_station_fan():
     }
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: SimpleNamespace(metadata=declared[n]),
         ),
         mock.patch.object(
@@ -115,7 +115,7 @@ def test_a_gridded_reference_still_gets_the_surface_default(stubbed_station_fan)
 
 def test_the_midpoint_of_min_and_max_is_used():
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(
             metadata={
                 "featureType": "timeSeries",
@@ -130,7 +130,7 @@ def test_the_midpoint_of_min_and_max_is_used():
 def test_a_single_declared_depth_is_used_as_is():
     """A builder that only ever wrote one exact depth sets _min == _max."""
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(
             metadata={
                 "featureType": "point",
@@ -162,7 +162,7 @@ def test_a_single_declared_depth_is_used_as_is():
 )
 def test_no_depth_is_derived_outside_its_narrow_scope(meta):
     with mock.patch(
-        "ocean_skill.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
+        "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=meta)
     ):
         assert _station_depth_from_metadata("m") is None
 
@@ -171,7 +171,7 @@ def test_an_unresolvable_source_derives_nothing():
     def raises(name):
         raise KeyError(name)
 
-    with mock.patch("ocean_skill.catalog.resolve", raises):
+    with mock.patch("ocean_metrics.catalog.resolve", raises):
         assert _station_depth_from_metadata("m") is None
 
 
@@ -182,7 +182,7 @@ def test_a_vertical_select_on_the_reference_side_is_left_alone():
     """An explicit vertical select on the reference already answers the question;
     the metadata depth must not silently override it."""
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(
             metadata={
                 "featureType": "timeSeries",
@@ -201,7 +201,7 @@ def test_a_vertical_select_on_the_reference_side_is_left_alone():
 
 def test_a_calculated_diagnostic_is_left_alone():
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(
             metadata={
                 "featureType": "timeSeries",
@@ -220,7 +220,7 @@ def test_a_calculated_diagnostic_is_left_alone():
 
 def test_a_sigma0_fan_is_left_alone():
     with mock.patch(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda n: SimpleNamespace(
             metadata={
                 "featureType": "timeSeries",

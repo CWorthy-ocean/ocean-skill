@@ -6,7 +6,7 @@ record carrying that bin's ``time``. Offline throughout -- like ``test_pooling``
 carrying a metric record exercises the real code paths, the real ``ComparisonSet``
 method and both renderers included.
 
-Both renderers are drawn from one :func:`~ocean_skill.plot.metrics_series.build_layout`,
+Both renderers are drawn from one :func:`~ocean_metrics.plot.metrics_series.build_layout`,
 so most of the contract (grouping, order, panels) is asserted there; each renderer's own
 test then checks that what it drew matches. The holoviews tests call ``hv.render``:
 some holoviews failures only surface when bokeh builds the figure.
@@ -20,8 +20,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.comparison import ComparisonSet
-from ocean_skill.plot.metrics_series import build_layout, time_of
+from ocean_metrics.comparison import ComparisonSet
+from ocean_metrics.plot.metrics_series import build_layout, time_of
 
 TEMP = "sea_water_temperature"
 SALT = "sea_water_salinity"
@@ -34,7 +34,7 @@ class _FakeComparison:
     def __init__(self, label, *, units=None, **record):
         self.label = label
         self.units = units
-        # what pooling's identity check (ocean_skill.comparison._identity) reads, so
+        # what pooling's identity check (ocean_metrics.comparison._identity) reads, so
         # the stand-ins survive ComparisonSet's flattening as distinct comparisons
         merged = {"variable": TEMP, "depth": 0, "test": "runA", "reference": "runB"}
         merged.update(record)
@@ -346,7 +346,7 @@ def test_holoviews_ragged_unit_split_places_panels_by_row_and_col(hv):
     # cells the static figure fills by each panel's (row, col), not in a flat run
     comps = _fan(TEMP, units="°C") + _fan(SALT, units="psu")
     # the records a real plot is built from carry display-spelled units (psu -> PSU)
-    from ocean_skill.plot.summary import _records as display_records
+    from ocean_metrics.plot.summary import _records as display_records
 
     layout = build_layout(display_records(comps), metrics=("corr", "rmse"))
     want = {(p.row, p.col): p.title for p in layout.panels}

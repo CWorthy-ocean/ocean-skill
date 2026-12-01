@@ -1,4 +1,4 @@
-"""Test mode (``ocean-skill-run --smoke``) beyond the time axis: dates, grid, dpi.
+"""Test mode (``ocean-metrics-run --smoke``) beyond the time axis: dates, grid, dpi.
 
 Test mode thins a page's ``times:`` list and month fan to first and last, strides the
 truncated model grid (u/v staying one less than rho), and caps the figure dpi. None of
@@ -15,15 +15,15 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import comparison as _comparison
-from ocean_skill import roms
-from ocean_skill import sources as _sources
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import pages as P
-from ocean_skill.suites import report as _report
-from ocean_skill.suites import run as _run
-from ocean_skill.suites.run import main, run_suite
+import ocean_metrics as om
+from ocean_metrics import comparison as _comparison
+from ocean_metrics import roms
+from ocean_metrics import sources as _sources
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import pages as P
+from ocean_metrics.suites import report as _report
+from ocean_metrics.suites import run as _run
+from ocean_metrics.suites.run import main, run_suite
 from tests.test_suites_run_guardrails import (
     _smoke_suite,
     _write_suite,
@@ -48,7 +48,7 @@ def _time_index(monkeypatch, request):
     """Fix the time axis for the page tests; a run on ``fake_sources`` reads its own."""
     if "fake_sources" not in request.fixturenames:
         monkeypatch.setattr(
-            "ocean_skill.extrema._native_time_index", lambda source: INDEX
+            "ocean_metrics.extrema._native_time_index", lambda source: INDEX
         )
 
 
@@ -204,7 +204,7 @@ def roms_sources(monkeypatch):
 @pytest.mark.parametrize("stride", [2, 3, 4])
 def test_stride_keeps_staggered_sizes_one_less_than_rho(roms_sources, stride):
     with _sources.truncate_time(["m"], 2, stride=stride):
-        ds = osk.read("m")
+        ds = om.read("m")
     assert ds.sizes["xi_rho"] == len(range(0, NX, stride))
     assert ds.sizes["eta_rho"] == len(range(0, NY, stride))
     assert ds.sizes["xi_u"] == ds.sizes["xi_rho"] - 1
@@ -221,7 +221,7 @@ def test_stride_keeps_staggered_sizes_one_less_than_rho(roms_sources, stride):
 def test_stride_takes_the_data_and_grid_coordinates_together(roms_sources):
     full = roms_sources["m"]
     with _sources.truncate_time(["m"], 2, stride=4):
-        ds = osk.read("m")
+        ds = om.read("m")
     np.testing.assert_array_equal(ds["lon"].values, full["lon"].values[::4, ::4])
     np.testing.assert_array_equal(ds["lat"].values, full["lat"].values[::4, ::4])
     assert ds["cell_area"].shape == (3, 4)
@@ -234,23 +234,23 @@ def test_stride_takes_the_data_and_grid_coordinates_together(roms_sources):
 
 def test_stride_one_unnamed_sources_and_each_stride_are_kept_apart(roms_sources):
     with _sources.truncate_time(["m"], 2):
-        whole = osk.read("m")
+        whole = om.read("m")
     with _sources.truncate_time(["m"], 2, stride=1):
-        xr.testing.assert_identical(whole, osk.read("m"))
+        xr.testing.assert_identical(whole, om.read("m"))
     assert whole.sizes["xi_rho"] == NX
     with _sources.truncate_time(["m"], 2, stride=4):
-        assert osk.read("other").sizes["xi_rho"] == NX  # not named: untouched
+        assert om.read("other").sizes["xi_rho"] == NX  # not named: untouched
     with _sources.truncate_time(["m"], 2, stride=2):
-        assert osk.read("m").sizes["xi_rho"] == 7
+        assert om.read("m").sizes["xi_rho"] == 7
     with _sources.truncate_time(["m"], 2, stride=4):
-        assert osk.read("m").sizes["xi_rho"] == 4  # memoized apart from stride 2
-    assert osk.read("m").sizes["xi_rho"] == NX
+        assert om.read("m").sizes["xi_rho"] == 4  # memoized apart from stride 2
+    assert om.read("m").sizes["xi_rho"] == NX
 
 
 def test_a_stride_that_leaves_too_few_cells_keeps_that_dimension_whole(roms_sources):
     with _sources.truncate_time(["m"], 2, stride=6):  # 3 rows would be 2 cells
         with pytest.warns(UserWarning, match="keeping that dimension whole"):
-            ds = osk.read("m")
+            ds = om.read("m")
     assert ds.sizes["eta_rho"] == NY and ds.sizes["eta_v"] == NY - 1
     assert ds.sizes["xi_rho"] == 3 and ds.sizes["xi_u"] == 2  # this one still strides
 

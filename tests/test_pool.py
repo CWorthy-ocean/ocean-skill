@@ -14,8 +14,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import metrics as osk_metrics
-from ocean_skill.comparison import Comparison, ComparisonSet
+from ocean_metrics import metrics as om_metrics
+from ocean_metrics.comparison import Comparison, ComparisonSet
 
 TEMPERATURE = "sea_water_potential_temperature"
 SALINITY = "sea_water_practical_salinity"
@@ -60,7 +60,7 @@ def _hand_metrics(test, reference) -> dict:
             "reference": ("sample", np.asarray(reference, float)),
         }
     )
-    return osk_metrics.compute(
+    return om_metrics.compute(
         ds, test_name="test", reference_name="reference", weighted=False
     )
 

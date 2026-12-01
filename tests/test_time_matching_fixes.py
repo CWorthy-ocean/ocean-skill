@@ -17,8 +17,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
-from ocean_skill.operators import _warn_short_bins
+from ocean_metrics import align as A
+from ocean_metrics.operators import _warn_short_bins
 
 LAT = np.linspace(18, 26, 3)
 LON = np.linspace(-98, -90, 3)

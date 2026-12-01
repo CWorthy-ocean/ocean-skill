@@ -1,6 +1,6 @@
 """Tests for classic Rutgers ROMS layout: time dim, sigma layout, Vtransform 1 or 2.
 
-UCLA-ROMS (what ocean_skill.roms grew up on) puts ``sigma_r``/``sigma_w`` in data
+UCLA-ROMS (what ocean_metrics.roms grew up on) puts ``sigma_r``/``sigma_w`` in data
 variables over bare ``s_rho``/``s_w`` dims, ``hc`` in the catalog, the ``ocean_time``
 *variable* on a dim called ``time``, and uses Vtransform 2. Classic Rutgers output
 (xroms' example file) differs on every count: sigma values are the 1-D dimension
@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
+from ocean_metrics import roms
 
 NS, NY, NX, NT = 4, 3, 5, 2
 HC = 5.0
@@ -26,7 +26,7 @@ SECONDS = np.array([1.2586320e9, 1.2586464e9])  # 2009-11-19T12:00 and T16:00
 
 META = {
     "model": "roms",
-    "loader": "ocean_skill.roms",
+    "loader": "ocean_metrics.roms",
     "self_contained_grid": True,
     "vertical": {"s_dim": "s_rho", "hc": HC, "Vtransform": 1},
     "time_coord": "ocean_time",

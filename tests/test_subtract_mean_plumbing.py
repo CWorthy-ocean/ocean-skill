@@ -1,8 +1,8 @@
 """``subtract_mean`` reaches every layer, the way ``min_coverage`` does.
 
 Mirrors ``tests/test_min_coverage_plumbing.py`` in structure: defaults have to
-match across :class:`~ocean_skill.comparison.Comparison` and
-:func:`~ocean_skill.comparison.compare`, distinct requests must land distinct
+match across :class:`~ocean_metrics.comparison.Comparison` and
+:func:`~ocean_metrics.comparison.compare`, distinct requests must land distinct
 cache entries and distinct pooling identities (a demeaned comparison and its raw
 twin must never dedup into one point), and the normalizer's accepted shapes and
 error messages are pinned down on their own.
@@ -14,7 +14,7 @@ import inspect
 
 import pytest
 
-from ocean_skill.comparison import (
+from ocean_metrics.comparison import (
     Comparison,
     _identity,
     _normalize_subtract_mean,

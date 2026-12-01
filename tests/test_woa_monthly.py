@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import build, operators, sources
+from ocean_metrics import build, operators, sources
 
 #: population variance of 1..12: the seasonal variance of a field equal to its month
 VAR_1_12 = 143.0 / 12.0
@@ -137,9 +137,9 @@ def test_the_shipped_catalog_has_a_monthly_entry_per_variable_and_period():
 
     import intake
 
-    import ocean_skill
+    import ocean_metrics
 
-    path = Path(ocean_skill.__file__).parent / "catalogs" / "woa.yaml"
+    path = Path(ocean_metrics.__file__).parent / "catalogs" / "woa.yaml"
     cat = intake.from_yaml_file(str(path))
     monthly = [n for n in cat if n.endswith("_monthly")]
     assert len(monthly) == len([n for n in cat if n.endswith("_month01")]) > 0

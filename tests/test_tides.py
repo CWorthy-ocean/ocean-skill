@@ -1,4 +1,4 @@
-"""Tidal amplitude/phase calculators (ocean_skill.tides)."""
+"""Tidal amplitude/phase calculators (ocean_metrics.tides)."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ import xarray as xr
 
 pyfes = pytest.importorskip("pyfes")
 
-from ocean_skill import tides  # noqa: E402  (registers the calculators)
-from ocean_skill.operators import resolve_variable  # noqa: E402
+from ocean_metrics import tides  # noqa: E402  (registers the calculators)
+from ocean_metrics.operators import resolve_variable  # noqa: E402
 
 AMP_TYPE = tides.TIDAL_AMPLITUDE
 WAVES = ["M2", "K1", "O1", "S2"]
@@ -42,7 +42,7 @@ def _ssh(amps, *, days=300, shape=(3, 4), mean=0.7, land=True, source=None):
     ds["zeta"].attrs["standard_name"] = tides._SSH
     ds = ds.rename(zeta=tides._SSH)
     if source:
-        ds.attrs["ocean_skill_source"] = source
+        ds.attrs["ocean_metrics_source"] = source
     return ds, truth
 
 
@@ -189,7 +189,7 @@ def test_dask_backed_input_matches_numpy():
 
 
 def test_calculators_registered_with_constituent_fan():
-    from ocean_skill import operators
+    from ocean_metrics import operators
 
     spec = {"calculate": "tidal_phase", "constituent": ["K1", "M2"]}
     assert [s["constituent"] for s in operators.expand_calculator_fans(spec)] == [

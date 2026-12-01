@@ -3,7 +3,7 @@
 The reported failure: a ROMS store chunked one time record per chunk carries every
 s_rho level in that one chunk (a per-timestep kerchunk reference, say). Doing
 ``aggregate={"time": "mean"}`` before the surface ``isel`` -- the general ordering
-:func:`ocean_skill.comparison._prepare` otherwise wants, since an expensive vertical
+:func:`ocean_metrics.comparison._prepare` otherwise wants, since an expensive vertical
 *transform* should see as little as the reduction leaves it -- means the mean runs over
 every level a chunk happens to store, and only then throws all but the top one away. A
 plain surface request is a free ``isel``, unlike ``to_depth``/``depth_band``/
@@ -18,8 +18,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import operators
-from ocean_skill.comparison import _prepare
+from ocean_metrics import operators
+from ocean_metrics.comparison import _prepare
 
 META = {"model": "roms", "vertical": {"s_dim": "s_rho"}}
 
@@ -55,7 +55,7 @@ def test_surface_isel_runs_before_the_time_mean():
         captured.setdefault("dims", da.dims)
         return real_aggregate(da, spec)
 
-    with mock.patch("ocean_skill.operators.aggregate", side_effect=spy):
+    with mock.patch("ocean_metrics.operators.aggregate", side_effect=spy):
         _prepare(ds, META, "temp", {"depth": "surface"}, {"time": "mean"})
 
     assert "s_rho" not in captured["dims"], (
@@ -67,10 +67,10 @@ def test_surface_isel_runs_before_the_time_mean():
 def test_an_unset_depth_is_not_hoisted_and_keeps_the_column_through_the_time_mean():
     """Unset depth is no longer surface (see ``_prepare``'s own ``surface`` flag).
 
-    A bare :func:`~ocean_skill.field.field` call is the one production caller that
+    A bare :func:`~ocean_metrics.field.field` call is the one production caller that
     ever reaches ``_prepare`` with no vertical key at all -- the compare lane's own
     default now writes an explicit ``"surface"`` in before this ever runs (see
-    :meth:`~ocean_skill.comparison.Comparison._prepare_lane`). So this is no longer
+    :meth:`~ocean_metrics.comparison.Comparison._prepare_lane`). So this is no longer
     the cheap top-level isel :func:`test_surface_isel_runs_before_the_time_mean`
     covers; it takes the same COLUMN path :func:`test_a_depth_band_is_not_hoisted`
     does, and the aggregate (naming only time) leaves the whole column standing.
@@ -84,7 +84,7 @@ def test_an_unset_depth_is_not_hoisted_and_keeps_the_column_through_the_time_mea
         captured.setdefault("dims", da.dims)
         return real_aggregate(da, spec)
 
-    with mock.patch("ocean_skill.operators.aggregate", side_effect=spy):
+    with mock.patch("ocean_metrics.operators.aggregate", side_effect=spy):
         _prepare(ds, meta, "temp", {}, {"time": "mean"})
 
     assert "s_rho" in captured["dims"], (
@@ -145,7 +145,7 @@ def test_a_depth_band_is_not_hoisted():
         captured.setdefault("dims", da.dims)
         return real_aggregate(da, spec)
 
-    with mock.patch("ocean_skill.operators.aggregate", side_effect=spy):
+    with mock.patch("ocean_metrics.operators.aggregate", side_effect=spy):
         _prepare(ds, meta, "temp", {"depth": {"min": 0, "max": 10}}, {"time": "mean"})
 
     assert "s_rho" in captured["dims"], "a band needs the whole column, not the top"
@@ -169,7 +169,7 @@ def _roms_column_with_lon_lat(nt=3, ns=6, ny=2, nx=2) -> tuple[xr.Dataset, dict]
 def test_the_spatial_mean_runs_after_the_vertical_ladder_not_with_the_early_aggregate():
     """The early (non-vertical) aggregate call must never see the lat/lon mean keys,
     and by the time a call *does* carry them, the vertical axis must already be gone
-    (see the ordering note in ``ocean_skill.comparison._prepare``: to_depth/to_sigma0
+    (see the ordering note in ``ocean_metrics.comparison._prepare``: to_depth/to_sigma0
     interpolate per column against horizontally-varying z_rho, and a depth-band mean
     must collapse each column's own thickness weights before columns are
     area-averaged together -- either breaks if the spatial mean runs first)."""
@@ -182,7 +182,7 @@ def test_the_spatial_mean_runs_after_the_vertical_ladder_not_with_the_early_aggr
         calls.append((dict(spec or {}), da.dims))
         return real_aggregate(da, spec)
 
-    with mock.patch("ocean_skill.operators.aggregate", side_effect=spy):
+    with mock.patch("ocean_metrics.operators.aggregate", side_effect=spy):
         _prepare(
             ds,
             meta,

@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from ocean_skill.operators import SPREAD_COORD, TIME_RESAMPLE_ATTR, aggregate
+from ocean_metrics.operators import SPREAD_COORD, TIME_RESAMPLE_ATTR, aggregate
 
 SPEC = {"time": {"resample": "1D", "reduce": "mean"}}
 

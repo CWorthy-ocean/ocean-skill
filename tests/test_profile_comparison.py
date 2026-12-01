@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.comparison import Comparison
+from ocean_metrics.comparison import Comparison
 
 TEMPERATURE = "sea_water_temperature"
 
@@ -149,7 +149,7 @@ def test_plot_does_not_set_a_domain_for_a_profile():
 def test_plot_sets_labels_for_a_profile():
     import unittest.mock as mock
 
-    import ocean_skill.plot.registry as registry
+    import ocean_metrics.plot.registry as registry
 
     captured = {}
     real_render = registry.render

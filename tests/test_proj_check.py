@@ -1,13 +1,13 @@
 """Tests for the cartopy/PROJ mis-projection tripwire.
 
-See :mod:`ocean_skill.plot.proj_check`.
+See :mod:`ocean_metrics.plot.proj_check`.
 """
 
 from __future__ import annotations
 
 import pytest
 
-from ocean_skill.plot import proj_check
+from ocean_metrics.plot import proj_check
 
 
 @pytest.fixture(autouse=True)

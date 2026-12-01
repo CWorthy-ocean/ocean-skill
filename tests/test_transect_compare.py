@@ -32,10 +32,10 @@ import pytest
 import xarray as xr
 from intake.readers import datatypes, readers
 
-import ocean_skill as osk
-from ocean_skill import build, casts, catalog, comparison, sources
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.comparison import Comparison
+import ocean_metrics as om
+from ocean_metrics import build, casts, catalog, comparison, sources
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.comparison import Comparison
 from tests._tidal_roms import tidal_roms
 
 HEIGHT = {
@@ -145,7 +145,7 @@ def _write(tmp_path, name="c", **entries):
         source.to_csv(tmp_path / f"{entry}.csv", index=False)
         csv = readers.PandasCSV(datatypes.CSV(url=str(tmp_path / f"{entry}.csv")))
         build.add_source(cat, entry, None, reader=csv, name_map=None, **meta)
-    return build.save(cat, Path(os.environ["OCEAN_SKILL_CATALOGS"]) / f"{name}.yaml")
+    return build.save(cat, Path(os.environ["OCEAN_METRICS_CATALOGS"]) / f"{name}.yaml")
 
 
 def _only_his(real, stub):
@@ -159,7 +159,7 @@ def world(tmp_path, monkeypatch, isolated_catalogs):
     ds, meta = tidal_roms(temp=True)
     ds = ds.assign_coords(time=ds["time"].values.astype("datetime64[ns]"))  # as obs
     for owner, attr, stub in [
-        (osk, "read", ds),
+        (om, "read", ds),
         (sources, "read", ds),
         (catalog, "resolve", SimpleNamespace(metadata=meta)),
         (comparison, "_domain_of", None),
@@ -184,7 +184,7 @@ def world(tmp_path, monkeypatch, isolated_catalogs):
 
 
 def _compare(reference, spec=HEIGHT, **kw):
-    """Return ``osk.compare`` of the model against ``reference``, interpolating.
+    """Return ``om.compare`` of the model against ``reference``, interpolating.
 
     ``spec`` is one variable, or a list of them.
     """
@@ -192,7 +192,7 @@ def _compare(reference, spec=HEIGHT, **kw):
     variables = spec if isinstance(spec, list) else [spec]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return osk.compare(test="his", reference=reference, variables=variables, **kw)
+        return om.compare(test="his", reference=reference, variables=variables, **kw)
 
 
 def _lane(c, lane="test"):
@@ -217,17 +217,17 @@ def _assert_same(got, want):
 
 
 def test_the_casts_are_listed_in_time_order(world):
-    assert osk.cast_names("line") == ["line[S1]", "line[S2]", "line[S3]"]
-    assert osk.cast_names("line_noid") == [f"line_noid[{i}]" for i in "123"]
+    assert om.cast_names("line") == ["line[S1]", "line[S2]", "line[S3]"]
+    assert om.cast_names("line_noid") == [f"line_noid[{i}]" for i in "123"]
 
 
 @pytest.mark.parametrize("entry", ["line", "line_noid"])
 def test_the_casts_of_a_transect_compare_like_profiles(world, entry):
     want = _compare(["p1", "p2", "p3"])
-    by_name = _compare(osk.cast_names(entry))
+    by_name = _compare(om.cast_names(entry))
     by_over = _compare(entry, over="Z")  # a vertical over= is the casts' profiles too
-    assert [c.reference_name for c in by_name] == osk.cast_names(entry)
-    assert [c.reference_name for c in by_over] == osk.cast_names(entry)
+    assert [c.reference_name for c in by_name] == om.cast_names(entry)
+    assert [c.reference_name for c in by_over] == om.cast_names(entry)
     assert len(by_name) == len(by_over) == len(want) == 3
     for got in (by_name, by_over):
         for a, b in zip(got, want, strict=True):
@@ -235,7 +235,7 @@ def test_the_casts_of_a_transect_compare_like_profiles(world, entry):
 
 
 def test_depths_follow_the_surface_at_each_casts_own_time(world):
-    for c, sid in zip(_compare(osk.cast_names("line")), CASTS, strict=True):
+    for c, sid in zip(_compare(om.cast_names("line")), CASTS, strict=True):
         np.testing.assert_allclose(_lane(c), _z(ZETA[sid], CASTS[sid][2]), atol=1e-6)
         np.testing.assert_array_equal(_lane(c, "depth"), CASTS[sid][2])
 
@@ -246,7 +246,7 @@ def test_the_default_time_method_takes_the_nearest_step(world):
 
 
 def test_the_model_is_read_at_the_casts_own_time_and_place(world):
-    for c, sid in zip(_compare(osk.cast_names("line"), TEMP), CASTS, strict=True):
+    for c, sid in zip(_compare(om.cast_names("line"), TEMP), CASTS, strict=True):
         z = _z(ZETA[sid], CASTS[sid][2])
         want = 10 + HOURS[sid] + 0.5 * XI[sid] + 0.1 * z
         np.testing.assert_allclose(_lane(c), want, atol=1e-6)
@@ -278,8 +278,8 @@ def test_the_casts_make_one_section_of_their_own_times_and_places(world):
 @pytest.mark.filterwarnings("ignore::DeprecationWarning")  # netCDF4 under numpy 2.5
 def test_a_netcdf_transect_compares_like_the_csv_one(world):
     _write(world, "n", line_nc=(_nc(world / "line.nc"), {}))
-    assert osk.cast_names("line_nc") == [f"line_nc[{s}]" for s in CASTS]  # profile_id
-    names = {e: osk.cast_names(e) for e in ("line_nc", "line")}
+    assert om.cast_names("line_nc") == [f"line_nc[{s}]" for s in CASTS]  # profile_id
+    names = {e: om.cast_names(e) for e in ("line_nc", "line")}
     for got, want in zip(*(_compare(n) for n in names.values()), strict=True):
         _assert_same(got, want)  # cast by cast
     (got,), (want,) = _compare("line_nc"), _compare("line")  # and as one section
@@ -296,7 +296,7 @@ def test_a_casts_cache_key_is_its_own_and_follows_the_declaration(world):
     before = catalog.fingerprint("line_noid[1]")
     gap = {"casts": {"gap": "30min"}}  # still three casts: 50+ minutes apart
     _write(world, line_noid=(_rows().drop(columns="station"), gap))
-    assert osk.cast_names("line_noid")[0] == "line_noid[1]"
+    assert om.cast_names("line_noid")[0] == "line_noid[1]"
     assert before and catalog.fingerprint("line_noid[1]") != before
 
 
@@ -390,7 +390,7 @@ def test_a_cast_with_no_sample_of_a_variable_is_left_out_of_its_section(world):
     levels = comparison._profile_reference_depths("line_no_temp[S2]", {}, "temp_obs")
     assert levels == []
     with pytest.warns(UserWarning, match=r"'line_no_temp\[S2\]' \(no \w+ sample\)"):
-        height, temp = osk.compare(
+        height, temp = om.compare(
             test="his",
             reference="line_no_temp",
             variables=[HEIGHT, TEMP],
@@ -454,8 +454,8 @@ def test_levels_that_are_not_a_list_compare_the_casts_one_by_one(world, monkeypa
     )
     for kw in ({"depths": [3]}, {"select": {"depth": 3}}):
         formed.clear()
-        osk.compare(test="his", reference="line", variables=[HEIGHT], **kw)
-        assert formed == osk.cast_names("line"), kw
+        om.compare(test="his", reference="line", variables=[HEIGHT], **kw)
+        assert formed == om.cast_names("line"), kw
 
 
 class _Stop(Exception):
@@ -493,13 +493,13 @@ def test_what_keeps_a_transect_whole(world, monkeypatch, kw, whole):
 
 def test_unidentified_casts_are_a_moving_platform_with_a_warning(world, monkeypatch):
     with pytest.raises(casts.NoCasts):
-        osk.cast_names("line_bare")
+        om.cast_names("line_bare")
     formed = []
     monkeypatch.setattr(
         Comparison, "align", lambda self, refresh=False: formed.append(self)
     )
     with pytest.warns(UserWarning, match="not identified"):
-        osk.compare(test="his", reference="line_bare", variables=[HEIGHT], depths=[1])
+        om.compare(test="his", reference="line_bare", variables=[HEIGHT], depths=[1])
     assert [(c.reference_name, c._section_casts) for c in formed] == [
         ("line_bare", None)
     ]
@@ -515,7 +515,7 @@ def test_unbinned_casts_need_named_levels_or_the_cast_by_cast_route(world):
         _compare("line_raw")
     (section,) = _compare("line_raw", select={"depth": [1, 3]})
     np.testing.assert_allclose(-section.aligned["z"], [1, 3])
-    assert len(_compare(osk.cast_names("line_raw"))) == 3
+    assert len(_compare(om.cast_names("line_raw"))) == 3
 
 
 def test_a_transect_sections_cache_key_follows_how_its_levels_were_made(world):
@@ -524,7 +524,7 @@ def test_a_transect_sections_cache_key_follows_how_its_levels_were_made(world):
     (default,), (named,) = _compare("line"), _compare("line", select=explicit)
     assert default._cache_key != named._cache_key
     kw = {"reference": "x", "test": "his", "variable": HEIGHT, "select": explicit}
-    kw["section_casts"] = osk.cast_names("line")
+    kw["section_casts"] = om.cast_names("line")
     assert (
         Comparison(**kw)._cache_key
         != Comparison(**kw, section_own_levels=True)._cache_key

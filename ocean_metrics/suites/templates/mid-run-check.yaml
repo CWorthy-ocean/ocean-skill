@@ -1,0 +1,358 @@
+# Mid-run check of a C-Star ROMS run: a quick look while the simulation is still writing
+# restart files. A run-health pass over the output itself (negative or impossible values,
+# broken fields, steps and drift in domain totals, plankton spin-up), domain-mean time
+# series over the whole run so far, the alkalinity extremes and their time series, the
+# latest restart at the surface and 200 m (model only), and the latest month's
+# observation comparisons (satellite chlorophyll, Holte & Talley mixed layer depth, WOA23
+# nutrients, WOA23 sections along two transects, GLODAPv2 carbon), organized into PDF
+# sections with divider pages. Each section ends with a metrics table and Taylor and
+# target diagrams.
+#
+# Run it:
+#     ocean-metrics-run mid-run-check.yaml --list    # check the page list first
+#     ocean-metrics-run mid-run-check.yaml
+# Note that --list also runs the refresh: block, so it rebuilds the kerchunk reference
+# and the catalog entry for the restart files written so far (it draws nothing).
+#
+# Every run refreshes <output_dir>/mid-run-check/ in place (set `timestamped_dir: true`
+# to keep one directory per run) with report.pdf -- page 1 a cover describing the
+# simulation (see run_info: below) -- figures/*.png, metrics/*.csv, a copy of this file,
+# manifest.json, and a refs/ copy of the kerchunk reference as it was when the report
+# was drawn. See docs/guide/suites.md for the full grammar, including section: pages.
+#
+# Before you run it:
+#   (a) The Holte & Talley catalog entry must expose `month` as a dimension. Rebuild
+#       it with the reader chain
+#           .set_coords(["lat", "lon", "month"]).swap_dims(
+#               {"iLAT": "lat", "iLON": "lon", "iMONTH": "month"})
+#       (see the Holte & Talley recipe in docs/guide/catalogs.md). Without it the mixed layer depth
+#       page is skipped.
+#   (b) The chlorophyll page reads Copernicus Marine, so log in once first:
+#           copernicusmarine login
+#       A catalog entry that points at a URL rather than a local file downloads it the
+#       first time it is read, so that run needs network access.
+#   (c) `pdf_images: jpeg` needs Ghostscript (`gs`) on PATH. Without it the run warns
+#       and leaves the PDF lossless.
+#
+# The page count stays small as the run grows: the observation comparisons use only the
+# latest month (raise `last: N` in their for_each to see more months). The time windows
+# of the domain-mean and extremum pages, and the times of the snapshot pages, are set
+# once under defaults: below.
+#
+# This file is the shipped `mid-run-check` suite, the one copy `ocean-metrics-suite new`
+# starts from: it rewrites the block between the "setup" markers below for your run
+# (names, paths, dates) and keeps everything else as it is. The values in that block
+# are an example (a PACMED run on Anvil).
+# By hand, edit that block: mainly refresh: (output and grid paths), defaults.test, the
+# dates, output_dir, cache_dir and catalog_search_paths.
+
+# >>> setup: written by ocean-metrics-suite new
+name: mid-run-check
+output_dir: /anvil/projects/x-ees250129/x-kthyng/pacmed_pyesper_2015/diagnostics
+pdf_images: jpeg
+catalog_search_paths:
+  - /anvil/projects/x-ees250129/cstar-forge-data/source-data/catalogs
+cache_dir: /anvil/projects/x-ees250129/x-kthyng/pacmed_pyesper_2015/diagnostics
+
+# The gathered_output symlink folder hides the C-Star run folder from the cover page's
+# own discovery, so name the workplan and blueprint here.
+run_info:
+  workplan: /anvil/scratch/x-awyatt1/cstar/pacmed_pyesper_2015/PAC_2015-pyesper_transformed.yaml
+  blueprint: /anvil/scratch/x-awyatt1/cstar/pacmed_pyesper_2015/tasks/m201101/work/B_PACMED12km_pyesper_2011.ovrd.cfrom.yaml
+
+refresh:
+  catalog: /anvil/projects/x-ees250129/cstar-forge-data/source-data/catalogs/pacmed-pyesper-2015.yaml
+  sources:
+    - name: pacmed_pyesper
+      files: /anvil/scratch/x-awyatt1/cstar/pacmed_pyesper_2015/gathered_output/output_rst.*.nc
+      grid: /anvil/scratch/x-awyatt1/cstar/pacmed_pyesper_2015/tasks/m201101/input/input_datasets/PACMED12km_grid.nc
+      ref: /anvil/projects/x-ees250129/x-kthyng/pacmed_pyesper_2015/diagnostics/refs/pacmed_pyesper.parquet
+      keep: latest-per-file  # restart files: keep each file's main (not repeated) time step
+      # Store 1-level, 74-row chunks (74 divides the 962 rows): a page matched to a depth
+      # then reads one ~110 MB band of whole water columns at a time instead of every
+      # level of the whole domain (1.4 GB per variable per restart).
+      subchunk: {s_rho: 1, s_w: 1, eta_rho: 74}
+
+defaults:
+  test: pacmed_pyesper
+  # The time window for the extremum and domain-mean pages. Open-ended (no max) means
+  # through the newest restart, so by default it is the whole simulation and follows the
+  # run as it grows. Add `max: "2012-06-30"` or move `min:` to narrow it. It is a
+  # placeholder (time: "{period}") used by those pages so it is edited in one place.
+  period: {min: "2011-01-01"}
+  # The two sections of the transect pages, also drawn on the bathymetry map: each a
+  # fixed lat between two lons or a fixed lon between two lats (the grid's own
+  # longitude convention). Edit, add or remove lines freely.
+  transects:
+    Equator (143E-93W): {transect: {lat: 0, lon: {min: 143.0, max: 267.0}}}
+    160W (30S-30N): {transect: {lon: 200.0, lat: {min: -30.0, max: 30.0}}}
+# <<< setup
+  # (the rest of defaults: is the same for every run)
+  # The page texts say "the run so far": reword them if you narrow `period:` above.
+  # Every page's plot: options start from these (a page's own plot: wins). Robust color
+  # limits clip each panel to its central 80% (difference panels too), so coastal and
+  # river-mouth extremes don't wash out the open ocean.
+  # colorbar_label_clipped: a clipped colorbar's label also gives the true min and max.
+  plot: {robust: true, colorbar_label_clipped: true}
+  depths: [surface, 100]
+  # Depths of the latest-snapshot pages, one page each.
+  snapshot_depths: [surface, 200]
+  # Depths of the transect sections: upper 1000 m.
+  section_depths: [5, 10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000]
+
+pages:
+  # -- model domain -----------------------------------------------------------------
+  - title: "Model domain"
+    section: ""
+
+  - title: "Bathymetry"
+    field: {variables: [h]}
+    caption: Grid depth h (m). Lines mark the transects of the section pages.
+    plot:
+      robust: false                 # the full depth range, trenches included
+      locations: "{transects}"
+      legend: annotate
+
+  # -- run health -------------------------------------------------------------------
+  - title: "Run health"
+    section: >-
+      Checks of the model output itself, independent of observations: every variable at
+      every level of every restart over the whole run so far. The summary lists
+      problems first (negative or impossible values, fields that are all zero or copies
+      of another field, sudden steps in a tracer's total) and then the largest drifts.
+      Totals are volume integrals over the whole domain; alternating shading marks the
+      run's jobs. One pass over the output feeds all four pages, and each restart's
+      results are cached, so a later check reads only the new restarts.
+
+  - title: "Run health — summary"
+    health: {time: "{period}", draw: summary}
+
+  - title: "Run health — integrity of every variable"
+    health: {time: "{period}", draw: integrity}
+    caption: >-
+      Per variable, over ocean cells at every level: the worst share of cells negative or
+      outside physical bounds over the run so far (and when), the newest restart's share,
+      and where the minimum and maximum occur.
+
+  - title: "Run health — domain totals and deep means"
+    health: {time: "{period}", draw: inventory}
+    caption: >-
+      Volume-integrated totals (percent change from the first restart), kinetic energy,
+      the volume of water with oxygen below 60 and 20 mmol/m³, and volume means below
+      1000 m. Alternating shading marks the run's jobs.
+
+  - title: "Run health — plankton spin-up"
+    health: {time: "{period}", draw: plankton}
+    caption: >-
+      Domain totals of each plankton group's carbon, chlorophyll, phosphorus and iron,
+      and the ratios C:P and C:Chl of those totals.
+
+  # -- domain-wide trends ---------------------------------------------------------
+  - title: "Domain-wide trends"
+    section: >-
+      Area-weighted means over the whole model domain at each restart snapshot of the
+      run so far, at the surface (the top model level), at 100 m and at 200 m. A mean
+      at depth covers only the water deeper than that depth, so the 100 m and 200 m
+      lines leave out the shallower parts of the domain.
+
+  - title: "Domain-mean time series"
+    field:
+      variables: [temperature, salinity, nitrate, alkalinity, dissolved_inorganic_carbon,
+                  {sum: [spChl, diatChl, diazChl], standard_name: mass_concentration_of_chlorophyll_a_in_sea_water}]
+      select: {depth: [surface, 100, 200], time: "{period}"}   # explicit list -> one line per depth
+      aggregate:
+        lon: mean                              # one area-weighted whole-domain mean
+        lat: mean
+        # time: {resample: 3MS, reduce: mean}   # quarterly means instead of every restart
+    caption: >-
+      Area-weighted mean over the whole domain at each restart snapshot. The 100 m and
+      200 m lines cover only the water deeper than that depth.
+    plot:
+      title: "Domain-mean time series (area-weighted): surface, 100 m, 200 m"
+      rows: variable           # one panel per variable, one shared legend for the depths
+      encode: {color: depth}   # color (and marker) tell surface / 100 m / 200 m apart
+
+  # -- extreme values -------------------------------------------------------------
+  - title: "Extreme values"
+    section: >-
+      Where surface alkalinity is lowest and highest, searched over every grid cell and
+      every restart snapshot of the run so far, and how dissolved inorganic carbon,
+      temperature, salinity and nitrate evolved at that one grid point over the same
+      period. These are point time series at the location of the extremum, not domain
+      means.
+
+  # The whole window's surface field is loaded to search it, so these two pages read
+  # more data than a single-snapshot page does.
+  - title: "Surface alkalinity minimum — time series"
+    caption: >-
+      The grid cell and restart with the lowest surface alkalinity over the run so far,
+      and the surface time series of the other variables at that one cell.
+    field:
+      variables: [alkalinity]
+      select: {depth: surface, time: "{period}"}
+    then:
+      - extremum: min
+      - series: {variables: [dissolved_inorganic_carbon, temperature, salinity, nitrate], time: "{period}"}
+
+  - title: "Surface alkalinity maximum — time series"
+    caption: >-
+      The grid cell and restart with the highest surface alkalinity over the run so far,
+      and the surface time series of the other variables at that one cell.
+    field:
+      variables: [alkalinity]
+      select: {depth: surface, time: "{period}"}
+    then:
+      - extremum: max
+      - series: {variables: [dissolved_inorganic_carbon, temperature, salinity, nitrate], time: "{period}"}
+
+  # -- latest model snapshot -------------------------------------------------------
+  - title: "Latest model snapshot"
+    section: >-
+      The newest restart on its own, with no observations: temperature, salinity,
+      nitrate, phosphate, oxygen, dissolved inorganic carbon and alkalinity at the
+      surface, then at 200 m, each map with its own robust color limits (central 80%).
+
+  - title: "Latest snapshot — {depth.label}"
+    for_each:
+      depth: "{snapshot_depths}"
+    field:
+      variables: [temperature, salinity, nitrate, phosphate, oxygen,
+                  dissolved_inorganic_carbon, alkalinity]
+      select: {depth: "{depth}", time: latest}
+    caption: The newest restart snapshot, model only; robust color limits per map.
+    plot: {colorbar_label_clipped: true}
+
+  # -- chlorophyll and mixed layer depth vs observations -------------------------------
+  - title: "Chlorophyll and mixed layer depth vs observations"
+    section: >-
+      Chlorophyll: the latest snapshot against the same day of the Copernicus gap-free
+      L4 satellite chlorophyll product (daily). Mixed layer depth:
+      the model's density-threshold depth (0.03 kg/m3 change in sigma-theta from
+      10 m) in the latest month against that calendar month of the Holte and Talley
+      Argo climatology (its density-threshold mixed layer depth, the same criterion).
+
+  # Untested on this run: if it skips with 'window matched no data', check that the
+  # latest restart's day exists in chl_gapfree_my_daily_geo.
+  - title: "Chlorophyll vs satellite — latest snapshot"
+    compare:
+      reference: chl_gapfree_my_daily_geo
+      variables:
+        - {test: {sum: [spChl, diatChl, diazChl]}, reference: chlorophyll,
+           standard_name: mass_concentration_of_chlorophyll_a_in_sea_water}
+      select: {test: {depth: surface, time: latest}, reference: {}}
+      times: {resample: 1D, reduce: mean}   # one comparison (row) for the snapshot day
+    caption: >-
+      Surface chlorophyll (sum of the three phytoplankton pools) in the newest restart
+      against the gap-free L4 satellite product on the same day.
+
+  - title: "Mixed layer depth vs Holte & Talley — {month.name} {month.year}"
+    for_each: {month: {run: {last: 1}}}   # latest month only; raise last: N for more months
+    compare:
+      reference: holte_talley_mld_clim
+      variables:
+        - {test: {calculate: mld, method: density_threshold}, reference: mld_by_sigma_theta}
+      select:
+        test: {time: "{month.window}"}
+        reference: {month: "{month.month}"}
+      aggregate: {test: {time: mean}, reference: {}}
+    caption: >-
+      Model mixed layer depth (0.03 kg/m³ sigma-theta threshold from 10 m) averaged over
+      the restarts of the latest month, against that calendar month of Holte & Talley.
+
+  - title: "Chlorophyll and mixed layer depth — metrics"
+    summary: {scope: section, kind: [table, both], color_by: variable}
+
+  # -- nutrients vs WOA23 -----------------------------------------------------------
+  - title: "Nutrients vs WOA23"
+    section: >-
+      The model's mean over the latest month (here, the restart snapshots in that
+      month) against the WOA23 monthly climatology for that calendar month, at the
+      surface and at 100 m.
+
+  - title: "Nutrients vs WOA23 — {month.name} {month.year} ({depth.label})"
+    for_each:
+      month: {run: {last: 1}}   # latest month only; raise last: N for more months
+      depth: "{depths}"
+    compare:
+      reference:
+        - woa23_nitrate_month{month.mm}
+        - woa23_phosphate_month{month.mm}
+        - woa23_silicate_month{month.mm}
+        - woa23_oxygen_month{month.mm}
+      variables: [nitrate, phosphate, silicate, oxygen]
+      select:
+        test: {depth: "{depth}", time: "{month.window}"}
+        reference: {depth: "{depth}"}
+      aggregate: {time: mean}
+    caption: >-
+      Model mean over the restarts of the latest month against the WOA23 climatology for
+      that calendar month, at {depth.label}.
+
+  - title: "Nutrients vs WOA23 — metrics"
+    summary: {scope: section, kind: [table, both], color_by: variable}
+
+  # -- sections vs WOA23 ------------------------------------------------------------
+  - title: "Sections vs WOA23"
+    section: >-
+      Temperature, salinity, nitrate and oxygen in the upper 1000 m along the transects
+      drawn on the bathymetry map: the model's mean over the latest month against the
+      WOA23 monthly climatology for that calendar month. One figure per variable, one
+      row per transect. They show where the water column has drifted below the depths
+      of the maps.
+
+  - title: "{variable} sections vs WOA23 — {month.name} {month.year}"
+    for_each:
+      month: {run: {last: 1}}   # latest month only
+      variable: [temperature, salinity, nitrate, oxygen]
+    compare:
+      reference: ["woa23_{variable}_month{month.mm}"]
+      variables: ["{variable}"]
+      select:
+        test: {depth: "{section_depths}", time: "{month.window}"}
+        reference: {depth: "{section_depths}"}
+      aggregate: {time: mean}
+      selects: "{transects}"
+    contours: true
+    plot: {contour_levels: 6}
+    caption: >-
+      {variable}, 5-1000 m, along each transect: model mean over the restarts of the
+      latest month against the WOA23 climatology for that calendar month, with
+      contours of the plotted field itself.
+
+  - title: "Sections vs WOA23 — metrics"
+    summary: {scope: section, kind: [table, both], color_by: variable}
+
+  # -- carbon vs GLODAPv2 -----------------------------------------------------------
+  - title: "Carbon vs GLODAPv2"
+    section: >-
+      GLODAPv2.2016b is a climatology, not a record of a particular year, so the
+      model's mean over the latest month is compared with it, at the surface and at
+      100 m.
+
+  - title: "Alkalinity & DIC vs GLODAPv2 — {month.name} {month.year} mean ({depth.label})"
+    for_each:
+      month: {run: {last: 1}}   # latest month only; raise last: N for more months
+      depth: "{depths}"
+    compare:
+      reference: [glodap]
+      variables: [alkalinity, dissolved_inorganic_carbon]
+      depths: ["{depth}"]
+      select: {test: {time: "{month.window}"}, reference: {}}
+      aggregate: {test: {time: mean}, reference: {}}
+    caption: >-
+      Model mean over the restarts of the latest month against the GLODAPv2.2016b mapped
+      climatology, at {depth.label}.
+
+  - title: "Carbon vs GLODAPv2 — metrics"
+    summary: {scope: section, kind: [table, both], color_by: variable}
+
+  # -- summary --------------------------------------------------------------------
+  - title: "Summary"
+    section: >-
+      Every observation comparison of the report on one Taylor and one target diagram.
+
+  - title: "Summary — all comparisons"
+    summary: {kind: both, color_by: variable}   # every comparison of the report
+
+  # T-S diagrams and the zonal-velocity sections are in the final-report suite: they are slow
+  # (the T-S page took ~12 min, the velocity sections ~30 GB of memory) for a quick check.

@@ -3,7 +3,7 @@
 The reported failure: a whole-domain mean of a year of 4 km, 100-level restarts,
 loaded in one compute, let dask's local threaded scheduler start every step's reads
 long before the reductions that finish them and hold them all -- about 96 GB.
-:func:`ocean_skill.comparison.prepare_source` now loads through ``_load_by_time``,
+:func:`ocean_metrics.comparison.prepare_source` now loads through ``_load_by_time``,
 which computes whole time chunks a batch at a time (about ``LOAD_BATCH_BYTES`` of
 source per compute, never more than ``MAX_LOAD_BATCHES`` computes) into one numpy
 array.
@@ -28,9 +28,9 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog, comparison
-from ocean_skill.comparison import _bytes_per_step, _load_by_time, prepare_source
+import ocean_metrics as om
+from ocean_metrics import catalog, comparison
+from ocean_metrics.comparison import _bytes_per_step, _load_by_time, prepare_source
 
 STEP = 100  # the step_bytes handed to _load_by_time; LOAD_BATCH_BYTES is in these units
 
@@ -234,7 +234,7 @@ def test_prepare_source_batched_equals_one_compute(monkeypatch):
     bit-reproducible across threads, and this is about the batching alone.
     """
     ds = _roms_series()
-    monkeypatch.setattr(osk, "read", lambda name, **kw: ds)
+    monkeypatch.setattr(om, "read", lambda name, **kw: ds)
     monkeypatch.setattr(catalog, "resolve", lambda name: SimpleNamespace(metadata=META))
     seen = []
     real = comparison._load_by_time

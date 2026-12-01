@@ -31,7 +31,7 @@ highest, is:
 1. **Shipped catalogs**: the reference catalogs inside the installed package (see
    {doc}`shipped-catalogs`).
 2. **Shared tier**: the directories in `OCEAN_METRICS_CATALOGS`, in order, then any
-   directory registered with {func}`om.catalog.add_search_path <ocean_skill.catalog.add_search_path>`
+   directory registered with {func}`om.catalog.add_search_path <ocean_metrics.catalog.add_search_path>`
    (later registrations shadow earlier ones). A suite YAML's `catalog_search_paths:` key
    registers into this tier too.
 3. **OS user config directory**: `catalogs/` inside the platformdirs user config
@@ -113,4 +113,3 @@ the environment variables:
 
 See {doc}`guide/suites`.
 
-% deprecated names added after the rename

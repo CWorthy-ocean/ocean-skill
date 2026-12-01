@@ -1,7 +1,7 @@
 """``contours=``: a second variable's section, paired with the panels it is drawn over.
 
 Only the pairing is tested here -- which overlay lands on which plotted item, and the
-refusals -- by capturing the :class:`~ocean_skill.plot.spec.PlotSpec` handed to the
+refusals -- by capturing the :class:`~ocean_metrics.plot.spec.PlotSpec` handed to the
 renderer registry. Drawing the lines is the renderers' business (see the section
 contour tests).
 """
@@ -11,9 +11,9 @@ from __future__ import annotations
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill.comparison import ComparisonSet
-from ocean_skill.field import FieldSet
+import ocean_metrics as om
+from ocean_metrics.comparison import ComparisonSet
+from ocean_metrics.field import FieldSet
 from tests.test_combine import (  # noqa: F401  (captured is a fixture)
     _section_comparisons,
     _slab_fields,
@@ -30,7 +30,7 @@ from tests.test_slab_section import BOX, DEPTHS, VAR, patched_woa  # noqa: F401
 
 def _map(patched_woa, *, depth):
     """Return a map (or a depth-faceted map) of the patched climatology at ``depth``."""
-    return osk.field(
+    return om.field(
         patched_woa(), VAR, select={**BOX, "depth": depth}, cache=False
     )
 
@@ -173,8 +173,8 @@ def test_a_bare_vertical_map_overlay_gets_the_surface_default(patched_woa, captu
     # surface, for the map and for its overlay alike
     name = patched_woa(meta={"featureType": "grid"})
     box = {**BOX}
-    fill = osk.field(name, VAR, select=box, cache=False)
-    lines = osk.field(name, VAR, select=box, cache=False)
+    fill = om.field(name, VAR, select=box, cache=False)
+    lines = om.field(name, VAR, select=box, cache=False)
     fill.plot(contours=lines)
     (item,) = captured["spec"].items
     assert "depth" not in item["contour"].dims
@@ -186,7 +186,7 @@ def test_a_map_overlay_over_a_series_is_refused(patched_woa, captured):
 
     ds = _point_time_depth().rename("v").to_dataset()
     name = patched_woa(ds)
-    series = osk.field(name, "v", select={"depth": [0.0, 50.0, 100.0]}, cache=False)
+    series = om.field(name, "v", select={"depth": [0.0, 50.0, 100.0]}, cache=False)
     with pytest.raises(ValueError, match="over a vertical section or a map"):
         series.plot(contours=series)
 
@@ -199,7 +199,7 @@ def test_contours_true_is_the_plotted_section_itself(patched_woa, captured):
     items = captured["spec"].items
     assert items[0]["contour"] is first.data
     assert items[1]["contour"] is second.data
-    osk.plot([first, second], contours=True)
+    om.plot([first, second], contours=True)
     assert captured["spec"].items[1]["contour"] is second.data
     first.plot(contours=False)
     assert "contour" not in captured["spec"].items[0]
@@ -214,18 +214,18 @@ def test_contours_true_is_the_plotted_map_itself(patched_woa, captured):
     FieldSet([first, second]).plot(contours=True)
     items = captured["spec"].items
     assert all(i["contour"].identical(i["field"]) for i in items)
-    osk.plot([first, second], contours=True)
+    om.plot([first, second], contours=True)
     assert captured["spec"].family == "field_map_grid"
     assert all(i["contour"].identical(i["field"]) for i in captured["spec"].items)
-    osk.plot({"A": first, "B": second}, contours=True)
+    om.plot({"A": first, "B": second}, contours=True)
     assert len(captured["spec"].items) == 2
     first.plot(contours=False)
     assert "contour" not in captured["spec"].items[0]
 
 
-def test_osk_plot_pairs_a_dict_overlay_by_label(patched_woa, captured):
+def test_om_plot_pairs_a_dict_overlay_by_label(patched_woa, captured):
     first, second = _slab_fields(patched_woa)
-    osk.plot(
+    om.plot(
         {"A": first, "B": second}, contours={"B": first, "A": second}, mark="contourf"
     )
     items = captured["spec"].items
@@ -234,10 +234,10 @@ def test_osk_plot_pairs_a_dict_overlay_by_label(patched_woa, captured):
     assert captured["spec"].options["mark"] == "contourf"
 
 
-def test_osk_plot_refuses_a_dict_overlay_with_other_labels(patched_woa, captured):
+def test_om_plot_refuses_a_dict_overlay_with_other_labels(patched_woa, captured):
     first, second = _slab_fields(patched_woa)
     with pytest.raises(ValueError, match="missing \\['B'\\]"):
-        osk.plot({"A": first, "B": second}, contours={"A": second})
+        om.plot({"A": first, "B": second}, contours={"A": second})
 
 
 def test_a_comparison_overlay_carries_its_test_and_reference(
@@ -253,7 +253,7 @@ def test_a_comparison_overlay_carries_its_test_and_reference(
 
 def test_a_comparison_set_overlay_pairs_rows_by_position(patched_sources, captured):
     transect, slab = _section_comparisons(patched_sources)
-    osk.plot([transect, slab], contours=[ComparisonSet([slab]), transect])
+    om.plot([transect, slab], contours=[ComparisonSet([slab]), transect])
     items = captured["spec"].items
     assert items[0]["contour"]["test"].identical(slab.aligned["test"])
     assert items[1]["contour"]["test"].identical(transect.aligned["test"])
@@ -272,7 +272,7 @@ def _map_comparisons(patched_sources, *, depth=50.0):
     )
 
     def make(label, select):
-        return osk.Comparison(
+        return om.Comparison(
             label=label,
             test="roms_test",
             reference="woa_ref",
@@ -316,7 +316,7 @@ def test_comparison_contours_true_is_the_plotted_row(patched_sources, captured):
     row, other = _map_comparisons(patched_sources)
     row.plot(contours=True)
     assert captured["spec"].items[0]["contour"]["test"].identical(row.aligned["test"])
-    osk.plot([row, other], contours=True)
+    om.plot([row, other], contours=True)
     items = captured["spec"].items
     assert items[1]["contour"]["reference"].identical(other.aligned["reference"])
     row.plot(contours=False)

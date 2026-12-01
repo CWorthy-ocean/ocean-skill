@@ -1,19 +1,19 @@
-"""Tests for grid-aligned vertical slices: ocean_skill.transect and its wiring.
+"""Tests for grid-aligned vertical slices: ocean_metrics.transect and its wiring.
 
 Grid-aligned sections -- exactly along a grid dimension, a free ``isel`` with no
 interpolation, read off ``select={"transect": {"<dim>": <index>}}`` -- are this
 file's subject. The arbitrary-path pathway (waypoints, a fixed lon/lat line, or a
 resolved ``points`` list, sampled by nearest-neighbour or bilinear interpolation)
 lives in ``tests/test_transect_paths.py``; the two share :func:`_attach_along_coord`
-and the rest of :mod:`ocean_skill.transect`'s output contract, but are different
+and the rest of :mod:`ocean_metrics.transect`'s output contract, but are different
 enough operations (a pure index vs. a sampled/interpolated grid) to test apart.
 
 Three layers, the house convention (see ``tests/test_isopycnal.py``): the pure
-functions (:func:`ocean_skill.transect.as_transect`/``grid_slice``,
-:func:`ocean_skill.align.path_of`), the wiring into
-:func:`ocean_skill.comparison._prepare` (including the ``roms.to_depth``/
+functions (:func:`ocean_metrics.transect.as_transect`/``grid_slice``,
+:func:`ocean_metrics.align.path_of`), the wiring into
+:func:`ocean_metrics.comparison._prepare` (including the ``roms.to_depth``/
 ``to_sigma0`` guard fix a sliced lane needs), and an end-to-end
-:class:`~ocean_skill.field.Field` built the way a real ROMS run would be.
+:class:`~ocean_metrics.field.Field` built the way a real ROMS run would be.
 """
 
 from __future__ import annotations
@@ -22,9 +22,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
-from ocean_skill.align import ALONG_DIM, path_of
-from ocean_skill.transect import apply_transect, as_transect, grid_slice
+from ocean_metrics import roms
+from ocean_metrics.align import ALONG_DIM, path_of
+from ocean_metrics.transect import apply_transect, as_transect, grid_slice
 
 N = 20
 HC = 250.0

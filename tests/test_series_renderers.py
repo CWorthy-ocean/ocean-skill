@@ -3,7 +3,7 @@
 The standing rule for this package is that a plot change lands in the static *and* the
 interactive renderer, and that a test asserts the two **agree** rather than that each
 runs. So the first test here compares the drawn lines one by one, and the rest pin the
-policy (:mod:`ocean_skill.plot.style`) independently of either backend — the two drifted
+policy (:mod:`ocean_metrics.plot.style`) independently of either backend — the two drifted
 apart once before, on a legend that had been fixed in one of them.
 
 Items are built by hand, exactly as ``tests/test_renderers.py`` does, so a renderer is
@@ -20,10 +20,10 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.plot import series as _series
-from ocean_skill.plot import style as _style
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot import series as _series
+from ocean_metrics.plot import style as _style
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 TEMPERATURE = "sea_water_temperature"
 SALINITY = "sea_water_practical_salinity"
@@ -45,7 +45,7 @@ def _item(
     ``depth_band`` mirrors ``as_item()``'s own ``item["depth_band"]`` -- a band's
     range label ("0-5 m"), set instead of (not alongside) ``depth``: a real band
     request has no realized single depth for ``depth``/``actual_depth`` to carry
-    (see ``ocean_skill.plot.series._depth_channel``), and a pooled ``.average()``
+    (see ``ocean_metrics.plot.series._depth_channel``), and a pooled ``.average()``
     of several stations' bands drops ``actual_depth`` entirely, which is exactly
     what a bare aligned pair with neither set reproduces here.
     """
@@ -976,10 +976,10 @@ def test_panel_title_reads_a_curvilinear_scalar_position():
 
 def test_a_box_mean_comparison_reads_mean_over_the_region_not_a_place():
     """A box-mean lands on the box midpoint -- the same scalar-coord machinery a
-    station's point sample uses (see ocean_skill.operators._horizontal_mean) -- but
+    station's point sample uses (see ocean_metrics.operators._horizontal_mean) -- but
     the title must say what it actually is, not claim a station that isn't there.
     """
-    from ocean_skill.comparison import _region_label
+    from ocean_metrics.comparison import _region_label
 
     item = _item()
     region = [-149.0, 47.0, -142.0, 53.0]
@@ -994,7 +994,7 @@ def test_a_box_mean_comparison_reads_mean_over_the_region_not_a_place():
 
 
 def test_a_box_mean_single_source_item_reads_mean_over_the_region_too():
-    from ocean_skill.comparison import _region_label
+    from ocean_metrics.comparison import _region_label
 
     item = _single_item()
     region = [-149.0, 47.0, -142.0, 53.0]
@@ -1008,7 +1008,7 @@ def test_a_box_mean_single_source_item_reads_mean_over_the_region_too():
 
 def test_a_list_region_attr_formats_too():
     """A zarr round trip turns the tuple region attr into a list -- must still format."""
-    from ocean_skill.comparison import _region_label
+    from ocean_metrics.comparison import _region_label
 
     item = _item()
     region = [-149.0, 47.0, -142.0, 53.0]  # list, as a lane cache round-trip gives it
@@ -1043,7 +1043,7 @@ def test_a_whole_domain_mean_reads_domain_mean_not_its_midpoint():
 
 def test_a_box_mean_beats_domain_mean_when_both_attrs_are_present():
     """A select box drove this mean: ``region`` is the more specific statement."""
-    from ocean_skill.comparison import _region_label
+    from ocean_metrics.comparison import _region_label
 
     item = _single_item()
     region = [-149.0, 47.0, -142.0, 53.0]
@@ -1431,7 +1431,7 @@ def test_mark_reaches_both_renderers_rather_than_being_dropped():
 def test_series_specs_carry_spread_and_season_fields_but_draw_unchanged():
     """A pin for the deferred scope: ``line_specs`` already reads a scalar
     ``season`` coordinate and a ``spread`` coordinate off aligned data (the same
-    readers :mod:`ocean_skill.plot.profile` uses), but neither a season facet
+    readers :mod:`ocean_metrics.plot.profile` uses), but neither a season facet
     nor an envelope is drawn for a series yet -- that plumbing landed once,
     for both families, ahead of the series-specific drawing work it is there
     to support later.
@@ -1462,15 +1462,15 @@ def test_series_accepts_no_kwargs_catch_all():
     """A ``**kwargs`` in the signature would silently disable option validation."""
     import inspect
 
-    from ocean_skill.plot.matplotlib_renderer import series
+    from ocean_metrics.plot.matplotlib_renderer import series
 
     kinds = [p.kind for p in inspect.signature(series).parameters.values()]
     assert inspect.Parameter.VAR_KEYWORD not in kinds
 
 
 def test_series_is_registered_everywhere_it_has_to_be():
-    from ocean_skill.plot.matplotlib_renderer import _top_level_options
-    from ocean_skill.plot.spec import FAMILIES
+    from ocean_metrics.plot.matplotlib_renderer import _top_level_options
+    from ocean_metrics.plot.spec import FAMILIES
 
     assert "series" in FAMILIES
     for option in (
@@ -1573,7 +1573,7 @@ def test_highlight_ends_of_the_record_extend_half_a_step():
     ],
 )
 def test_highlight_time_forms_select_the_points_select_would(form):
-    from ocean_skill import operators
+    from ocean_metrics import operators
 
     probe = xr.DataArray(np.arange(8), coords={"time": MONTH_STARTS}, dims="time")
     expected = operators.select(probe, {"time": form}).time.values
@@ -1814,7 +1814,7 @@ def test_highlight_none_changes_nothing_in_either_renderer():
 def test_highlight_is_a_declared_option_of_both_renderers():
     import inspect
 
-    from ocean_skill.plot.matplotlib_renderer import _top_level_options, series
+    from ocean_metrics.plot.matplotlib_renderer import _top_level_options, series
 
     assert "highlight" in _top_level_options()
     assert "highlight" in inspect.signature(series).parameters
@@ -1837,7 +1837,7 @@ def test_a_mean_along_a_strip_does_not_read_domain_mean():
 
 
 def test_horizontal_mean_over_one_shared_dimension_is_marked_along_transect():
-    from ocean_skill.operators import _horizontal_mean
+    from ocean_metrics.operators import _horizontal_mean
 
     n = 6
     strip = xr.DataArray(
@@ -1908,7 +1908,7 @@ def _data_and_overlays_overlap(fig) -> bool:
     fig.canvas.draw()
     for ax in fig.axes:
         boxes = []
-        text = getattr(ax, "_osk_metrics_text", None)
+        text = getattr(ax, "_om_metrics_text", None)
         if text is not None:
             boxes.append(text.get_window_extent())
         if ax.get_legend() is not None:

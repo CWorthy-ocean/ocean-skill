@@ -2,8 +2,8 @@
 cell of the test grid -- no valid data to sample there at all.
 
 The motivating failure: a real CTD station near a coastline sat in an entirely masked
-ROMS cell, so :func:`ocean_skill.align.sample_at` raised
-:class:`~ocean_skill.align.NoValidData` (a ``ValueError`` subclass) from inside
+ROMS cell, so :func:`ocean_metrics.align.sample_at` raised
+:class:`~ocean_metrics.align.NoValidData` (a ``ValueError`` subclass) from inside
 ``Comparison.align``. Before this fix, ``compare()``'s align-loop `try`/`except` caught
 only ``KeyError`` there, so ``skip_missing=True`` did not save the run -- one uncoverable
 station aborted every other station's comparison too, after minutes of real reads.
@@ -20,7 +20,7 @@ from unittest import mock
 
 import pytest
 
-from ocean_skill import align, comparison
+from ocean_metrics import align, comparison
 
 TEMPERATURE = "sea_water_potential_temperature"
 
@@ -43,7 +43,7 @@ def _align_dry_station_raises(self, refresh=False):
 
 def test_a_masked_cell_station_is_skipped_not_fatal(capsys):
     with mock.patch(
-        "ocean_skill.catalog.resolve", lambda n: SimpleNamespace(metadata=DECLARED[n])
+        "ocean_metrics.catalog.resolve", lambda n: SimpleNamespace(metadata=DECLARED[n])
     ), mock.patch.object(comparison.Comparison, "align", _align_dry_station_raises):
         out = comparison.compare(
             reference=["wet_station", "dry_station"],
@@ -59,7 +59,7 @@ def test_a_masked_cell_station_is_skipped_not_fatal(capsys):
 def test_skip_missing_false_raises_the_masked_cell_error_instead():
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: SimpleNamespace(metadata=DECLARED[n]),
         ),
         mock.patch.object(comparison.Comparison, "align", _align_dry_station_raises),

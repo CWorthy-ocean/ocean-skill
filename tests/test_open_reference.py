@@ -1,22 +1,22 @@
 """``build.open_reference``: kerchunk references open with one dask layer.
 
-ocean-skill opened kerchunk references through intake with
+ocean-metrics opened kerchunk references through intake with
 ``engine="kerchunk", chunks={}``. kerchunk's backend already hands back dask arrays (it
 calls ``xr.open_zarr``), so xarray wrapped them in a *second* dask layer, and every
 outer task then ``compute()``-d the inner array: about a second per storage chunk on a
 long record, and a read of a few time steps paid for every chunk the outer task spanned.
-:func:`ocean_skill.build.open_reference` opens with one layer instead
+:func:`ocean_metrics.build.open_reference` opens with one layer instead
 (``open_dataset_options={"chunks": None}`` inside the engine), chunks it at the
 **storage chunks** (the default, ``chunks="auto"`` / ``{}``: one dask chunk per stored
 chunk, so a read never fetches more bytes than it needs -- ROMS reads do lazy land-mask
 arithmetic first, and dask loads every dask chunk it touches whole), offers multi-step
-time blocks sized by bytes (:data:`ocean_skill.build.KERCHUNK_CHUNK_BYTES`) only as the
+time blocks sized by bytes (:data:`ocean_metrics.build.KERCHUNK_CHUNK_BYTES`) only as the
 opt-in ``chunks="time_blocks"``, and passes ``storage_options={"remote_protocol": ...}``
 so fsspec does not scan the reference to guess the protocol (a scan that raises
 ``TypeError: boolean value of NA is ambiguous`` on a parquet reference under pandas 3,
 depending on ``PYTHONHASHSEED``).
 
-The references are tiny and built with :func:`ocean_skill.build.make_kerchunk` from a
+The references are tiny and built with :func:`ocean_metrics.build.make_kerchunk` from a
 few compressed, chunked netCDF files, in both ROMS layouts: classic (record dimension
 ``ocean_time``) and UCLA (record dimension ``time``, ``ocean_time`` a coordinate on
 it, or -- as in real UCLA output -- a 1-D data variable stored as one chunk).
@@ -38,8 +38,8 @@ import xarray as xr
 import yaml
 from fsspec.implementations.local import LocalFileSystem
 
-import ocean_skill as osk
-from ocean_skill import build, catalog
+import ocean_metrics as om
+from ocean_metrics import build, catalog
 
 NS, NY, NX = 4, 6, 8
 NFILES, STEPS_PER_FILE = 3, 2
@@ -205,7 +205,7 @@ def test_open_reference_builds_one_dask_layer(ref, layout, chunks):
 def test_the_direct_kerchunk_open_nests_a_second_dask_layer(ref):
     """CONTRAST (documents the bug): ``engine="kerchunk", chunks={}`` nests dask.
 
-    This is not ``open_reference``: it is the open ocean-skill used to do, kept here so
+    This is not ``open_reference``: it is the open ocean-metrics used to do, kept here so
     the test above is shown to detect the problem it guards against.
     """
     ds = _direct_open(ref)
@@ -608,7 +608,7 @@ def test_a_callers_remote_protocol_wins_over_the_detected_one(ref, monkeypatch):
 def test_a_catalog_entry_reads_with_one_dask_layer_and_an_unchanged_definition(
     tmp_path, layout, isolated_catalogs
 ):
-    """``build_catalog`` -> ``osk.read``: the new open is a read-time change only.
+    """``build_catalog`` -> ``om.read``: the new open is a read-time change only.
 
     The YAML still says ``chunks: {}`` (the reader definition is what the cache is keyed
     on), so the entry's fingerprint is identical before and after a read, and caches
@@ -623,7 +623,7 @@ def test_a_catalog_entry_reads_with_one_dask_layer_and_an_unchanged_definition(
     before = catalog.fingerprint("kc:run")
     assert before
 
-    ds = osk.read("kc:run")
+    ds = om.read("kc:run")
 
     assert len(ds.data_vars) == 2, list(ds.data_vars)
     for var in ds.data_vars.values():
@@ -636,10 +636,10 @@ def test_a_catalog_entry_reads_with_one_dask_layer_and_an_unchanged_definition(
     assert "chunks: {}" in text, "the catalog definition still says chunks: {}"
 
 
-def test_a_roms_read_through_osk_is_storage_chunked_and_reads_one_step_per_step(
+def test_a_roms_read_through_om_is_storage_chunked_and_reads_one_step_per_step(
     tmp_path, isolated_catalogs, monkeypatch
 ):
-    """``osk.read`` of a UCLA ROMS store: one layer at the storage chunks, no blocks.
+    """``om.read`` of a UCLA ROMS store: one layer at the storage chunks, no blocks.
 
     ``roms.standardize`` masks land with ``.where(mask_rho)`` on the fields, so this is
     the lazy-arithmetic-first path real reads take. One full-field step of temperature
@@ -659,10 +659,10 @@ def test_a_roms_read_through_osk_is_storage_chunked_and_reads_one_step_per_step(
     )
     sizes = _count_bytes(monkeypatch)
 
-    ds = osk.read("romsstore:run")
+    ds = om.read("romsstore:run")
     temp = ds["sea_water_potential_temperature"]
 
-    assert ds.attrs["ocean_skill_model"] == "roms"
+    assert ds.attrs["ocean_metrics_model"] == "roms"
     assert temp.chunks[0] == (1,) * 6
     assert da.Array not in _wrapped_arrays(temp)
     sizes.clear()
@@ -688,7 +688,7 @@ def test_a_parquet_reference_opens_under_every_hash_seed(tmp_path, seed):
     ref = _make_ref(tmp_path, "classic", suffix=".parquet", nfiles=2)
     code = (
         "import sys\n"
-        "from ocean_skill.build import open_reference\n"
+        "from ocean_metrics.build import open_reference\n"
         "ds = open_reference(sys.argv[1])\n"
         "v = float(ds['zeta'].isel(ocean_time=0, eta_rho=0, xi_rho=0))\n"
         "assert v == v\n"

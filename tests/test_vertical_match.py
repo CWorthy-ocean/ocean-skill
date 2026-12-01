@@ -2,7 +2,7 @@
 
 The vertical twin of ``tests/test_axis_match.py``, and deliberately narrower: a
 water column has no "composite vs instantaneous" question the way a time axis does
-(see ``ocean_skill.align._match_vertical``'s docstring), so ``mean``/``exact`` have
+(see ``ocean_metrics.align._match_vertical``'s docstring), so ``mean``/``exact`` have
 no vertical counterpart -- but a real choice remains between snapping the test lane
 to its nearest real level (``depth_method="nearest"``, the default) and linearly
 interpolating it onto the reference's own levels (``"interp"``/``"linear"``).
@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
+from ocean_metrics import align as A
 
 LON = np.array([-95.0, -94.0])
 LAT = np.array([25.0, 26.0])

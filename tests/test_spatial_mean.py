@@ -16,8 +16,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
-from ocean_skill.operators import aggregate, spatial_mean_in_spec
+from ocean_metrics import roms
+from ocean_metrics.operators import aggregate, spatial_mean_in_spec
 
 # --------------------------------------------------------------- spatial_mean_in_spec
 

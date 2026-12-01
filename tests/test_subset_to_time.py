@@ -1,4 +1,4 @@
-"""``ocean_skill.align.subset_to_time``/``subset_to_time_targets`` on an
+"""``ocean_metrics.align.subset_to_time``/``subset_to_time_targets`` on an
 irregular test time axis.
 
 Both are crops along a test lane's time axis derived from a *different*
@@ -23,7 +23,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.align import _sorted_unique_on, subset_to_time, subset_to_time_targets
+from ocean_metrics.align import _sorted_unique_on, subset_to_time, subset_to_time_targets
 
 
 def _dataset(times) -> xr.Dataset:

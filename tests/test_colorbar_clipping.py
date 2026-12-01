@@ -18,15 +18,15 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.matplotlib_renderer import (
+from ocean_metrics.plot.matplotlib_renderer import (
     _clip_text,
     _data_range,
     _extend,
     _extend_of,
     _with_range,
 )
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 NITRATE = "mole_concentration_of_nitrate_in_sea_water"
 TEMPERATURE = "sea_water_temperature"
@@ -120,7 +120,7 @@ def _mappables(fig):
     return [
         artist
         for ax in fig.axes
-        if not getattr(ax, "_osk_cbar_parents", None)  # a bar's own `solids` mesh
+        if not getattr(ax, "_om_cbar_parents", None)  # a bar's own `solids` mesh
         for artist in ax.collections
         if isinstance(artist, QuadMesh | ContourSet)
     ]
@@ -135,7 +135,7 @@ def _cbar_texts(fig):
     return [
         t.get_text()
         for ax in fig.axes
-        if getattr(ax, "_osk_cbar_parents", None)
+        if getattr(ax, "_om_cbar_parents", None)
         for t in ax.texts
     ]
 
@@ -219,7 +219,7 @@ def test_label_clipped_also_works_on_a_contourf_bar():
 
 
 def test_label_clipped_is_a_known_option_of_the_static_families():
-    from ocean_skill.plot.matplotlib_renderer import _top_level_options
+    from ocean_metrics.plot.matplotlib_renderer import _top_level_options
 
     assert "colorbar_label_clipped" in _top_level_options()
 
@@ -290,10 +290,10 @@ def test_an_arrowed_bar_still_spans_the_panels_it_describes(orientation):
         robust=True,
     )
     fig.canvas.draw()
-    bars = [ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]
+    bars = [ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]
     assert len(bars) == 2
     for cax in bars:
-        boxes = [p.get_position() for p in cax._osk_cbar_parents]
+        boxes = [p.get_position() for p in cax._om_cbar_parents]
         body = cax.get_position()
         if orientation == "horizontal":
             span = max(b.x1 for b in boxes) - min(b.x0 for b in boxes)
@@ -355,7 +355,7 @@ def test_a_movie_scaled_to_every_frame_has_nothing_to_flag():
 
 
 def test_metric_colors_records_the_extremes_of_the_values_it_scaled_to():
-    from ocean_skill.colormaps import metric_colors
+    from ocean_metrics.colormaps import metric_colors
 
     values = np.r_[np.random.default_rng(0).normal(size=500), 9.0]
     colors = metric_colors("bias", values, standard_name=TEMPERATURE)
@@ -366,7 +366,7 @@ def test_metric_colors_records_the_extremes_of_the_values_it_scaled_to():
 
 
 def test_metric_colors_without_values_has_no_range_and_no_arrow():
-    from ocean_skill.colormaps import metric_colors
+    from ocean_metrics.colormaps import metric_colors
 
     colors = metric_colors("bias", None)
     assert colors.data_range() is None
@@ -374,7 +374,7 @@ def test_metric_colors_without_values_has_no_range_and_no_arrow():
 
 
 def test_covering_widens_the_recorded_extremes_but_never_the_limits():
-    from ocean_skill.colormaps import metric_colors
+    from ocean_metrics.colormaps import metric_colors
 
     values = np.random.default_rng(0).normal(size=500)
     colors = metric_colors("bias", values, standard_name=TEMPERATURE)
@@ -387,8 +387,8 @@ def test_covering_widens_the_recorded_extremes_but_never_the_limits():
 def test_a_metric_bar_arrows_the_ends_its_percentile_scale_cuts_off():
     import matplotlib.pyplot as plt
 
-    from ocean_skill.colormaps import metric_colors
-    from ocean_skill.plot.matplotlib_renderer import _draw_colorbar
+    from ocean_metrics.colormaps import metric_colors
+    from ocean_metrics.plot.matplotlib_renderer import _draw_colorbar
 
     values = np.r_[np.random.default_rng(0).normal(size=500), 9.0]
     colors = metric_colors("bias", values, standard_name=TEMPERATURE)
@@ -425,8 +425,8 @@ def _end_marks(opts) -> dict:
 
 def test_clip_opts_tick_an_unclipped_bar_round_with_no_end_marks():
     """Nothing clipped: the shared round ticks, and no end is marked."""
-    from ocean_skill.plot._colorbar import colorbar_ticks
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot._colorbar import colorbar_ticks
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     round_ticks = colorbar_ticks(0.0, 10.0, log=False)
     for data_range in ((0.0, 10.0), None):
@@ -439,7 +439,7 @@ def test_clip_opts_tick_an_unclipped_bar_round_with_no_end_marks():
 
 
 def test_clip_opts_force_and_label_a_tick_on_each_clipped_end():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts((3.0, 27.0), (-1.8, 29.9))
     assert _end_marks(opts) == {
@@ -451,14 +451,14 @@ def test_clip_opts_force_and_label_a_tick_on_each_clipped_end():
 
 
 def test_clip_opts_mark_only_the_clipped_end():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts((3.0, 27.0), (3.0, 29.9))
     assert _end_marks(opts) == {27.0: "≥ 27"}
 
 
 def test_clip_opts_label_clipped_adds_the_true_extreme():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts((3.0, 27.0), (-1.8, 29.9), label_clipped=True)
     assert _end_marks(opts) == {
@@ -468,7 +468,7 @@ def test_clip_opts_label_clipped_adds_the_true_extreme():
 
 
 def test_clip_opts_keep_interior_ticks_off_the_end_labels():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts((14.0, 25.0), (-10.0, 40.0))
     span = 25.0 - 14.0
@@ -479,7 +479,7 @@ def test_clip_opts_keep_interior_ticks_off_the_end_labels():
 
 
 def test_clip_opts_under_log_use_positive_ticks():
-    from ocean_skill.plot.holoviews_renderer import _clip_colorbar_opts
+    from ocean_metrics.plot.holoviews_renderer import _clip_colorbar_opts
 
     opts = _clip_colorbar_opts((0.01, 10.0), (0.001, 50.0), log=True)
     assert all(t > 0 for t in opts["ticker"].ticks)
@@ -645,7 +645,7 @@ def test_every_interactive_family_marks_and_labels_its_clipped_top(
 
 def test_skill_map_bars_mark_the_tail_their_percentile_scale_cuts_off():
     """A skill_map bar is scaled to a percentile, so a lone bad station is past its end."""
-    from ocean_skill.plot.map_metrics import build_items
+    from ocean_metrics.plot.map_metrics import build_items
     from tests.test_map_metrics import _records
 
     df = _records(n=24)

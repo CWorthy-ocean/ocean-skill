@@ -1,11 +1,11 @@
-"""Round colour-bar ticks and limits (ocean_skill.plot._colorbar)."""
+"""Round colour-bar ticks and limits (ocean_metrics.plot._colorbar)."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-from ocean_skill.plot._colorbar import (
+from ocean_metrics.plot._colorbar import (
     _snap_step,
     colorbar_ticks,
     difference_limit,

@@ -1,9 +1,9 @@
 """``time_method="interp"`` reaches a ``profile`` reference, not only a time series.
 
 A CTD cast is one instant, and the model lane is matched to it by the snapshot nearest
-the cast (:func:`ocean_skill.align._sample_test_at_instant`). ``time_method="interp"``
+the cast (:func:`ocean_metrics.align._sample_test_at_instant`). ``time_method="interp"``
 used to be silently ignored there: the discrete cast-time targets that interpolate a
-whole lane onto a reference's own instants (:func:`ocean_skill.align.
+whole lane onto a reference's own instants (:func:`ocean_metrics.align.
 subset_to_time_targets`, whole dataset, so the free surface and the depth frame move
 with it) were only ever offered to a repeat-visit or fixed-position reference, never
 to a ``profile``. Now they are, and the default (``"auto"``/``"nearest"``) is untouched.
@@ -23,10 +23,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import ocean_skill as osk
-from ocean_skill import catalog, comparison
-from ocean_skill.align import NoValidData
-from ocean_skill.comparison import Comparison, compare
+import ocean_metrics as om
+from ocean_metrics import catalog, comparison
+from ocean_metrics.align import NoValidData
+from ocean_metrics.comparison import Comparison, compare
 from tests._tidal_roms import tidal_roms
 
 POINT = (200.01, 50.01)  # the middle cell of the fixture's 3 x 3 grid
@@ -48,8 +48,8 @@ def _install(monkeypatch, sources, reads=None):
             reads.append(name)
         return sources[name][0]
 
-    monkeypatch.setattr(osk, "read", read)
-    monkeypatch.setattr("ocean_skill.sources.read", read)
+    monkeypatch.setattr(om, "read", read)
+    monkeypatch.setattr("ocean_metrics.sources.read", read)
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )

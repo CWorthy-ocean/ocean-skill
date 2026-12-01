@@ -1,7 +1,7 @@
 """The cast layer: each cast of a ``trajectoryProfile`` entry is a ``profile`` source.
 
-``"<entry>[<cast id>]"`` resolves (:func:`ocean_skill.catalog.resolve`) to the cast's
-own metadata and reads (:func:`ocean_skill.sources.read`) as its samples alone, so a
+``"<entry>[<cast id>]"`` resolves (:func:`ocean_metrics.catalog.resolve`) to the cast's
+own metadata and reads (:func:`ocean_metrics.sources.read`) as its samples alone, so a
 cast compares like a profile registered by itself. Offline: tiny CSV and NetCDF
 transects, catalogs written into the ``isolated_catalogs`` directory.
 """
@@ -18,8 +18,8 @@ import pytest
 import xarray as xr
 from intake.readers import datatypes, readers
 
-import ocean_skill as osk
-from ocean_skill import build, casts, catalog, tabular
+import ocean_metrics as om
+from ocean_metrics import build, casts, catalog, tabular
 
 pytestmark = pytest.mark.usefixtures("isolated_catalogs")
 
@@ -86,7 +86,7 @@ def _write(tmp_path, **entries):
             url, reader = None, readers.PandasCSV(datatypes.CSV(url=str(csv)))
         meta = {"featureType": "trajectoryProfile", **meta}
         build.add_source(cat, name, url, reader=reader, name_map=None, **meta)
-    return build.save(cat, Path(os.environ["OCEAN_SKILL_CATALOGS"]) / "c.yaml")
+    return build.save(cat, Path(os.environ["OCEAN_METRICS_CATALOGS"]) / "c.yaml")
 
 
 def test_canonicalize_stores_the_declaration_in_canonical_form():
@@ -122,7 +122,7 @@ def test_casts_by_an_id_column_in_time_order_with_a_revisit(tmp_path):
     assert list(found["id"]) == ["A", "B", "A#2", "C"]
     assert list(found["n"]) == [3, 4, 3, 1]
     assert casts.names("c:t") == ["c:t[A]", "c:t[B]", "c:t[A#2]", "c:t[C]"]
-    assert osk.cast_names("t") == ["t[A]", "t[B]", "t[A#2]", "t[C]"]
+    assert om.cast_names("t") == ["t[A]", "t[B]", "t[A#2]", "t[C]"]
     assert found["time"][1] == pd.Timestamp("2024-07-01 02:00")
     assert found["lon"][1] == pytest.approx(-150.0999)  # B drifts: the median
     # the table is memoized, until the catalog file changes
@@ -158,7 +158,7 @@ def test_casts_nothing_identifies_are_not_guessed(tmp_path):
     _write(tmp_path, t=(TRANSECT, {}), nc=(_nc(tmp_path, "flat"), {}))
     for name in ("t", "nc"):
         with pytest.raises(casts.NoCasts, match=r"not identified.*casts=\{'id'"):
-            osk.cast_names(name)
+            om.cast_names(name)
     with pytest.raises(KeyError, match="not identified"):
         catalog.resolve("t[1]")
 
@@ -195,7 +195,7 @@ def test_a_netcdf_transect_has_the_casts_of_the_csv_one(tmp_path, kind):
     assert list(found["id"]) == ["A", "B", "A#2", "C"]
     assert list(found["n"]) == [3, 4, 3, 1]
     assert list(found["lon"]) == pytest.approx([-150.0, -150.0999, -150.0, -150.2])
-    cast = osk.read("t[A#2]")
+    cast = om.read("t[A#2]")
     assert dict(cast.sizes) == {"depth": 2} and cast.attrs["featureType"] == "profile"
     assert list(cast["depth"]) == [1.0, 2.0]  # ascending; of 2 m (twice), the first
     assert list(cast["val"]) == {"flat": [8, 7], "multi": [9, 8]}[kind]
@@ -243,9 +243,9 @@ def test_a_name_that_is_no_cast_is_a_key_error(tmp_path):
 def test_reading_a_drifting_cast_gives_its_rows_and_one_position(tmp_path):
     _write(tmp_path, t=(TRANSECT, ID))
     ref = catalog.resolve("t[B]")
-    frame = osk.read(ref)
+    frame = om.read(ref)
     assert list(frame["station"]) == ["B"] * 4 and frame["time"].is_monotonic_increasing
-    assert list(osk.read("t[C]")["depth (m)"]) == [5]  # not the memoized B
+    assert list(om.read("t[C]")["depth (m)"]) == [5]  # not the memoized B
     with warnings.catch_warnings():
         warnings.simplefilter("error")  # no "time varies across the cast"
         ds = tabular.to_dataset(frame, ref.metadata)
@@ -260,10 +260,10 @@ def test_a_cast_is_the_profile_its_rows_alone_would_be(tmp_path, cast, rows):
     ref = catalog.resolve(f"t[{cast}]")
     with warnings.catch_warnings():
         warnings.simplefilter("error")  # a cast does not warn "time varies across it"
-        made = tabular.to_dataset(osk.read(ref), ref.metadata)
+        made = tabular.to_dataset(om.read(ref), ref.metadata)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # the same rows as an entry of their own do
-        expected = tabular.to_dataset(osk.read("own"), catalog.resolve("own").metadata)
+        expected = tabular.to_dataset(om.read("own"), catalog.resolve("own").metadata)
     xr.testing.assert_identical(made, expected)
 
 
@@ -272,5 +272,5 @@ def test_clearing_the_cache_reads_the_transect_again(tmp_path):
     assert len(casts.table("t")) == 4
     csv = tmp_path / "t.csv"
     csv.write_text("".join(line for line in csv.open() if not line.startswith("C,")))
-    osk.cache.clear()
+    om.cache.clear()
     assert list(casts.table("t")["id"]) == ["A", "B", "A#2"]

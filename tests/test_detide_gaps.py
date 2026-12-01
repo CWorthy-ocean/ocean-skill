@@ -1,4 +1,4 @@
-"""``osk.detide`` across gaps: no invented samples, no tide leaking out of a gap.
+"""``om.detide`` across gaps: no invented samples, no tide leaking out of a gap.
 
 ``oceans.filters.pl33tn`` fills every NaN in a DataArray with a straight line before
 it filters, however long the gap -- so a multi-day outage came back as invented values,
@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.detide import _half_window, detide
+from ocean_metrics.detide import _half_window, detide
 
 pytest.importorskip("oceans", reason="detide needs the 'oceans' package (pl33tn)")
 
@@ -337,7 +337,7 @@ def test_long_gap_at_a_non_hourly_step():
 
 
 def test_pairs_detide_picks_up_the_gap_handling():
-    from ocean_skill import pairs
+    from ocean_metrics import pairs
 
     v = _gappy()
     ds = xr.Dataset(

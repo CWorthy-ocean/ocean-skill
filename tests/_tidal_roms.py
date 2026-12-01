@@ -41,7 +41,7 @@ level apart: ``10 + hour + 0.5 * xi_index + 0.1 * z_rho`` (``hour`` = the step i
 ``zeta_name`` chooses the free-surface variable's name, ``"zeta"`` (ROMS's own) or
 ``"sea_surface_height_above_geoid"`` (what the catalog's ``standard_names`` rename it
 to). ``land=True`` masks one corner column (``mask_rho = 0``), which
-:func:`ocean_skill.roms.standardize` turns into NaN ``zeta`` / ``level`` / ``height``
+:func:`ocean_metrics.roms.standardize` turns into NaN ``zeta`` / ``level`` / ``height``
 there -- and so a NaN frame. ``chunks`` re-chunks the standardized dataset
 (``{"time": 1}`` is the usual one) so a test can check that a match stays lazy.
 """
@@ -51,7 +51,7 @@ from __future__ import annotations
 import numpy as np
 import xarray as xr
 
-from ocean_skill import roms
+from ocean_metrics import roms
 
 REFERENCE_DATE = "2024-07-01"
 FREE_SURFACE_STANDARD_NAME = "sea_surface_height_above_geoid"

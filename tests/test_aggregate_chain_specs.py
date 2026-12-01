@@ -3,9 +3,9 @@
 One axis of an ``aggregate=`` may be a *chain* -- ``{"time": [{"groupby": "month",
 "reduce": "mean"}, "var"]}`` -- whose last step decides whether the axis ends up
 collapsed, folded into a climatology, or resampled. These cover the read-free
-helpers in :mod:`ocean_skill.comparison` and :mod:`ocean_skill.field` that
+helpers in :mod:`ocean_metrics.comparison` and :mod:`ocean_metrics.field` that
 type-check an aggregate value (they used to misread a list), and the title text a
-chain earns (:func:`ocean_skill.comparison.describe_aggregate`). Mirrors
+chain earns (:func:`ocean_metrics.comparison.describe_aggregate`). Mirrors
 ``test_select_aggregate_pair_spec.py`` / ``test_field_map_grid.py`` in style.
 """
 
@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.comparison import (
+from ocean_metrics.comparison import (
     Comparison,
     _collapses_time,
     _collapses_vertical,
@@ -121,7 +121,7 @@ WINDOW = {"time": {"min": "2012-01-01", "max": "2012-12-31"}}
     ],
 )
 def test_map_time_label_reads_a_chain(aggregate, select, expected):
-    from ocean_skill.field import _map_time_label
+    from ocean_metrics.field import _map_time_label
 
     assert _map_time_label(_scalarless_map(), select, aggregate) == expected
 
@@ -214,8 +214,8 @@ def test_comparison_repr_names_a_chain_statistic():
 
 
 def test_a_field_map_title_names_a_chain_in_both_renderers(monkeypatch):
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     da = xr.DataArray(
         np.ones((8, 10)),

@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.build import (
+from ocean_metrics.build import (
     _reader_for,
     _resolve_files,
     add_catalog,
@@ -96,7 +96,7 @@ def test_build_catalog_rejects_a_spaced_file_name(netcdfs, tmp_path):
 
 
 def test_save_rejects_a_spaced_file_name(tmp_path):
-    from ocean_skill.build import new_catalog, save
+    from ocean_metrics.build import new_catalog, save
 
     cat = new_catalog(title="Whatever")
     with pytest.raises(ValueError, match="whitespace"):
@@ -108,7 +108,7 @@ def test_save_prints_a_vocabulary_match_summary_not_a_persisted_map(
 ):
     """The summary is stdout only -- nothing written into the catalog file itself.
 
-    See ocean_skill.vocabulary.MatchReport on why: a persisted ``{nickname:
+    See ocean_metrics.vocabulary.MatchReport on why: a persisted ``{nickname:
     [variables]}`` map would go stale the moment the vocabulary changes and this
     catalog isn't rebuilt.
     """
@@ -301,7 +301,7 @@ def test_a_custom_reader_can_be_named_in_a_spec(tmp_path):
     out = build_catalog(
         {
             "glodap": {
-                "reader": "ocean_skill.readers:PoochTarNetCDF",
+                "reader": "ocean_metrics.readers:PoochTarNetCDF",
                 "reader_kwargs": {
                     "url": "https://example.invalid/GLODAP.tar.gz",
                     "member_glob": "*.nc",
@@ -324,7 +324,7 @@ def test_reader_and_url_sources_mix_in_one_catalog(netcdfs, tmp_path):
         {
             "plain": netcdfs["jan"],
             "custom": {
-                "reader": "ocean_skill.readers:PoochTarNetCDF",
+                "reader": "ocean_metrics.readers:PoochTarNetCDF",
                 "reader_kwargs": {"url": "https://example.invalid/x.tar.gz"},
                 "probe": False,
             },
@@ -347,7 +347,7 @@ def test_copernicus_source_adds_one_entry_per_chunking(tmp_path):
         probe=False,  # would need copernicusmarine + a login: assert the entries only
     )
     out = tmp_path / "cmems.yaml"
-    from ocean_skill.build import save
+    from ocean_metrics.build import save
 
     reloaded = intake.from_yaml_file(str(save(cat, out)))
     assert sorted(reloaded) == [
@@ -394,7 +394,7 @@ def test_copernicus_reader_without_the_toolbox_is_a_clear_error():
     if find_spec("copernicusmarine") is not None:
         pytest.skip("copernicusmarine is installed; cannot test the missing-dep path")
 
-    from ocean_skill.readers import CopernicusMarineReader
+    from ocean_metrics.readers import CopernicusMarineReader
 
     reader = CopernicusMarineReader(
         dataset_id="cmems_obs-oc_glo_bgc-plankton_my_l4-gapfree-multi-4km_P1D",
@@ -451,7 +451,7 @@ def test_extra_metadata_reaches_catalog_entries(prebuilt, tmp_path):
 
 def test_a_catalog_is_not_mistaken_for_a_spec_mapping(prebuilt):
     """Dispatch has to be unambiguous: a Catalog is not a dict and has no .items()."""
-    from ocean_skill.build import _is_catalog
+    from ocean_metrics.build import _is_catalog
 
     assert _is_catalog(prebuilt)
     assert not _is_catalog({"a": "http://x/y.nc"})
@@ -482,7 +482,7 @@ def test_a_readable_but_unprobeable_source_is_kept_with_a_warning(tmp_path):
     """
     from unittest import mock
 
-    from ocean_skill import build
+    from ocean_metrics import build
 
     path = tmp_path / "x.nc"
     xr.Dataset({"v": (("i",), np.ones(3))}).to_netcdf(path)
@@ -518,7 +518,7 @@ def test_add_catalog_tolerates_one_bad_entry_in_a_sweep(prebuilt, tmp_path):
 
 def test_probe_retries_a_transient_read_then_succeeds(tmp_path):
     """A flaky server's read that recovers on a later try must not cost the entry."""
-    from ocean_skill import build
+    from ocean_metrics import build
 
     path = tmp_path / "x.nc"
     xr.Dataset({"v": (("i",), np.ones(3))}).to_netcdf(path)
@@ -544,7 +544,7 @@ def test_probe_retries_a_transient_read_then_succeeds(tmp_path):
 
 def test_probe_retries_are_bounded_then_give_up(tmp_path, monkeypatch):
     """A read that never recovers is retried PROBE_RETRIES times, then propagates."""
-    from ocean_skill import build
+    from ocean_metrics import build
 
     monkeypatch.setattr(build, "PROBE_RETRIES", 2)
     path = tmp_path / "x.nc"
@@ -570,7 +570,7 @@ def test_time_coverage_falls_back_to_global_attributes(tmp_path):
     Reading only the time *axis* left every such entry untimed, so a `time=` search
     could never match them — even though the file says exactly when it is from.
     """
-    from ocean_skill.build import _probe
+    from ocean_metrics.build import _probe
 
     path = tmp_path / "l3m.nc"
     xr.Dataset(
@@ -589,7 +589,7 @@ def test_time_coverage_falls_back_to_global_attributes(tmp_path):
 
 def test_a_real_time_axis_still_wins_over_global_attributes(tmp_path):
     """The data is the authority; the attribute is only a fallback."""
-    from ocean_skill.build import _probe
+    from ocean_metrics.build import _probe
 
     path = tmp_path / "withaxis.nc"
     xr.Dataset(
@@ -639,7 +639,7 @@ def test_probe_falls_back_to_the_vocabulary_when_name_map_misses():
     two names that map coincidentally overlaps), since GLODAP's files carry no
     standard_name attrs and nothing else recognized the rest.
     """
-    from ocean_skill.build import ROMS_STANDARD_NAMES, _probe
+    from ocean_metrics.build import ROMS_STANDARD_NAMES, _probe
 
     md = _probe(_glodap_like_dataset(), ROMS_STANDARD_NAMES)
 
@@ -659,7 +659,7 @@ def test_probe_falls_back_to_the_vocabulary_when_name_map_misses():
 
 def test_probe_falls_back_to_the_vocabulary_with_no_name_map_at_all():
     """``name_map=None`` skips straight to the vocabulary, not to attrs-only."""
-    from ocean_skill.build import _probe
+    from ocean_metrics.build import _probe
 
     md = _probe(_glodap_like_dataset(), None)
     assert md["standard_names"]["temperature"] == "sea_water_potential_temperature"
@@ -667,7 +667,7 @@ def test_probe_falls_back_to_the_vocabulary_with_no_name_map_at_all():
 
 def test_name_map_still_wins_over_the_vocabulary_on_conflict():
     """The caller's name_map is checked before the shared vocabulary, not after."""
-    from ocean_skill.build import _probe
+    from ocean_metrics.build import _probe
 
     ds = xr.Dataset({"NO3": (("x",), np.ones(2))}, coords={"x": [0, 1]})
     md = _probe(ds, {"NO3": "a_custom_standard_name"})
@@ -676,7 +676,7 @@ def test_name_map_still_wins_over_the_vocabulary_on_conflict():
 
 def test_declared_attr_still_wins_over_the_vocabulary():
     """A file's own standard_name attr is authoritative over any fallback tier."""
-    from ocean_skill.build import _probe
+    from ocean_metrics.build import _probe
 
     ds = xr.Dataset(
         {"NO3": ("x", np.ones(2), {"standard_name": "a_declared_standard_name"})},
@@ -765,7 +765,7 @@ def test_the_hbls_map_entry_is_the_mixing_scheme_name():
     -- so the bare ``ocean_mixed_layer_thickness`` (which any MLD criterion could claim)
     is not what it should be filed under.
     """
-    from ocean_skill.build import ROMS_STANDARD_NAMES
+    from ocean_metrics.build import ROMS_STANDARD_NAMES
 
     assert (
         ROMS_STANDARD_NAMES["hbls"]
@@ -878,11 +878,11 @@ def test_a_reader_chain_makes_the_holte_talley_month_axis_selectable(
     """Catalogue the H&T file through a reader chain; ``month`` becomes an axis.
 
     Build it the README way (a ``set_coords``/``swap_dims`` pipeline passed as
-    ``"reader"``), read it back through ocean-skill's own read path, and pick August:
+    ``"reader"``), read it back through ocean-metrics's own read path, and pick August:
     the month dimension is gone, the scalar ``month`` is 8, and the cells are the
     August ones.
     """
-    from ocean_skill import operators, sources
+    from ocean_metrics import operators, sources
 
     path = _holte_talley_like(
         tmp_path / "ht.nc", n_months=12, month_valued=True, fmt="NETCDF3_CLASSIC"
@@ -932,7 +932,7 @@ def test_a_bare_url_leaves_the_holte_talley_month_axis_unselectable(
     coordinate, so ``select={"month": 8}`` matches nothing and quietly returns all
     twelve months.
     """
-    from ocean_skill import operators, sources
+    from ocean_metrics import operators, sources
 
     path = _holte_talley_like(
         tmp_path / "ht.nc", n_months=12, month_valued=True, fmt="NETCDF3_CLASSIC"
@@ -1003,7 +1003,7 @@ def test_the_callers_map_stands_alone_when_the_probe_fails(tmp_path):
     """A source that reads but cannot be probed is kept, with the caller's map."""
     from unittest import mock
 
-    from ocean_skill import build
+    from ocean_metrics import build
 
     path = _holte_talley_like(tmp_path / "ht.nc")
     with (
@@ -1073,8 +1073,8 @@ def test_a_caller_name_leaves_a_roms_sources_derived_velocities_alone(tmp_path):
     ``standard_names`` would silently drop them. Renaming ``hbls`` must swap that one
     name and leave the derived ones where the probe put them.
     """
-    from ocean_skill import build
-    from ocean_skill.roms import GEOGRAPHIC_VELOCITY_NAMES, GRID_RELATIVE_VELOCITY_NAMES
+    from ocean_metrics import build
+    from ocean_metrics.roms import GEOGRAPHIC_VELOCITY_NAMES, GRID_RELATIVE_VELOCITY_NAMES
 
     path = tmp_path / "his.nc"
     xr.Dataset(
@@ -1176,7 +1176,7 @@ def _woa_like_probe():
 
 
 def test_merge_without_a_caller_map_hands_the_metadata_back_as_it_was():
-    from ocean_skill.build import _merge_standard_names
+    from ocean_metrics.build import _merge_standard_names
 
     caller = {"institution": "NASA OB.DAAC", "variables": ["x"]}
     assert _merge_standard_names(_woa_like_probe(), caller) == caller
@@ -1184,7 +1184,7 @@ def test_merge_without_a_caller_map_hands_the_metadata_back_as_it_was():
 
 def test_a_variable_the_caller_promotes_swaps_places_with_the_probed_winner():
     """Naming ``n_mn`` the nitrate demotes ``n_an``; ``n_mn`` stops being a loser."""
-    from ocean_skill.build import _merge_standard_names
+    from ocean_metrics.build import _merge_standard_names
 
     got = _merge_standard_names(
         _woa_like_probe(), {"standard_names": {"n_mn": NITRATE}}
@@ -1201,7 +1201,7 @@ def test_a_stale_duplicate_record_is_cleared_rather_than_left_standing():
     An empty mapping is written rather than the key being omitted: omitting it would
     leave the probe's now-untrue record in the reader's metadata.
     """
-    from ocean_skill.build import _merge_standard_names
+    from ocean_metrics.build import _merge_standard_names
 
     got = _merge_standard_names(
         _woa_like_probe(), {"standard_names": {"n_mn": "some_other_name"}}
@@ -1218,7 +1218,7 @@ def test_a_stale_duplicate_record_is_cleared_rather_than_left_standing():
 
 def test_the_probes_existing_duplicates_are_merged_not_overwritten():
     """A displaced entry joins the probe's own duplicates instead of replacing them."""
-    from ocean_skill.build import _merge_standard_names
+    from ocean_metrics.build import _merge_standard_names
 
     got = _merge_standard_names(
         _woa_like_probe(), {"standard_names": {"other": SALINITY}}
@@ -1231,7 +1231,7 @@ def test_the_probes_existing_duplicates_are_merged_not_overwritten():
 
 def test_a_caller_supplied_duplicate_record_is_never_overwritten():
     """Only ``standard_names`` merges; another key the caller passed simply wins."""
-    from ocean_skill.build import _merge_standard_names
+    from ocean_metrics.build import _merge_standard_names
 
     got = _merge_standard_names(
         _woa_like_probe(),
@@ -1261,7 +1261,7 @@ def _add_erddap_table(monkeypatch, tmp_path, **kw):
     flag columns, so there is no request and no qc warning. ``kw`` goes to
     ``add_erddap_source``.
     """
-    from ocean_skill.build import add_erddap_source
+    from ocean_metrics.build import add_erddap_source
     from tests.test_qc import _fake_table_dap_reader_factory
 
     csv = tmp_path / "papa.csv"
@@ -1375,7 +1375,7 @@ def test_an_unprobeable_erddap_table_is_kept_with_a_warning(monkeypatch, tmp_pat
     """
     from unittest import mock
 
-    from ocean_skill import build
+    from ocean_metrics import build
 
     with (
         mock.patch.object(build, "_probe", side_effect=RuntimeError("no axes")),
@@ -1426,7 +1426,7 @@ def test_a_bare_column_name_is_pointed_at_its_units_spelling_not_its_flag():
     """
     import pandas as pd
 
-    from ocean_skill.build import _drop_absent_standard_names
+    from ocean_metrics.build import _drop_absent_standard_names
 
     df = pd.DataFrame(
         columns=[
@@ -1467,7 +1467,7 @@ def test_a_bare_column_name_is_pointed_at_its_units_spelling_not_its_flag():
 
 def test_probe_writes_a_domain_outline_for_a_curvilinear_grid():
     """A 2-D lon/lat grid gets its true grid-edge ring recorded, JSON-plain."""
-    from ocean_skill.build import _probe
+    from ocean_metrics.build import _probe
 
     ny, nx = 8, 10
     lon = np.linspace(150.0, 200.0, nx)[None, :] * np.ones((ny, 1))
@@ -1496,7 +1496,7 @@ def test_probe_writes_a_domain_outline_for_a_curvilinear_grid():
 
 def test_probe_writes_no_domain_outline_for_a_rectilinear_grid():
     """A 1-D lon/lat grid's bbox already is its perimeter -- no separate key needed."""
-    from ocean_skill.build import _probe
+    from ocean_metrics.build import _probe
 
     ds = xr.Dataset(
         {"temp": (("lat", "lon"), np.ones((4, 5)))},
@@ -1515,7 +1515,7 @@ def test_add_source_extracts_a_domain_outline_from_a_separate_roms_grid(tmp_path
     exactly the ``pac_dt_ramp``-shaped case: the grid file is read again, once, for
     its shape.
     """
-    from ocean_skill import build
+    from ocean_metrics import build
 
     ny, nx = 8, 10
     lon = np.linspace(150.0, 200.0, nx)[None, :] * np.ones((ny, 1))
@@ -1554,7 +1554,7 @@ def test_add_source_extracts_a_domain_outline_from_a_separate_roms_grid(tmp_path
 
 def test_a_missing_roms_grid_warns_but_keeps_the_entry(tmp_path):
     """No outline without a real grid file -- but the entry still lands, per pattern."""
-    from ocean_skill import build
+    from ocean_metrics import build
 
     ny, nx = 8, 10
     out_path = tmp_path / "out.nc"
@@ -1589,7 +1589,7 @@ def test_the_extension_picks_the_kerchunk_format(tmp_path):
     Parquet targets are *directories*, so the mismatch produces a directory named
     ``x.json`` and only fails much later, on read, as ``IsADirectoryError``.
     """
-    from ocean_skill.build import _kerchunk_format
+    from ocean_metrics.build import _kerchunk_format
 
     assert _kerchunk_format(tmp_path / "refs.json") == "json"
     assert _kerchunk_format(tmp_path / "refs.JSON") == "json"
@@ -1612,7 +1612,7 @@ def test_a_parquet_reference_opens_whichever_variable_fsspec_visits_first(
     """
     from fsspec.implementations.reference import LazyReferenceMapper
 
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"o.{i}.nc", "NETCDF4", value=i + 1, t0=i * 86400.0)
@@ -1646,7 +1646,7 @@ def test_parquet_padding_is_trimmed_only_past_each_variables_last_chunk(tmp_path
     import pandas as pd
     from fsspec.implementations.reference import LazyReferenceMapper
 
-    from ocean_skill.build import _trim_parquet_padding, make_kerchunk
+    from ocean_metrics.build import _trim_parquet_padding, make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"o.{i}.nc", "NETCDF4", value=i + 1, t0=i * 86400.0)
@@ -1683,7 +1683,7 @@ def test_parquet_padding_is_trimmed_only_past_each_variables_last_chunk(tmp_path
 
 def test_a_json_reference_round_trips_as_one_file(tmp_path):
     """End-to-end: build a JSON reference over two files and read the values back."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     paths = []
     for i in range(2):
@@ -1708,7 +1708,7 @@ def test_a_json_reference_round_trips_as_one_file(tmp_path):
 
 def test_a_remote_url_survives_path_normalization():
     """``Path("http://h/f.nc")`` collapses the ``//``, which silently breaks URLs."""
-    from ocean_skill.build import _is_remote, _store_for
+    from ocean_metrics.build import _is_remote, _store_for
 
     url = "https://example.org/data/f.nc"
     assert _is_remote(url)
@@ -1792,7 +1792,7 @@ def _grid(path, fmt):
 
 def test_the_container_format_is_sniffed_not_assumed(tmp_path):
     """``.nc`` says nothing about which of the two formats is inside."""
-    from ocean_skill.build import _file_format
+    from ocean_metrics.build import _file_format
 
     assert _file_format(_roms_like(tmp_path / "n4.nc", "NETCDF4")) == "hdf5"
     assert _file_format(_roms_like(tmp_path / "n3.nc", "NETCDF3_CLASSIC")) == "netcdf3"
@@ -1802,7 +1802,7 @@ def test_the_container_format_is_sniffed_not_assumed(tmp_path):
 
 def test_a_netcdf3_grid_merges_into_netcdf4_output(tmp_path):
     """The real ROMS combination, and the one that used to raise OSError."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"out.{i}.nc", "NETCDF4", value=i + 1, t0=i * 86400.0)
@@ -1828,7 +1828,7 @@ def test_a_netcdf3_grid_merges_into_netcdf4_output(tmp_path):
     ],
 )
 def test_every_format_combination_builds(tmp_path, out_fmt, grid_fmt):
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"o.{i}.nc", out_fmt, t0=i * 86400.0) for i in range(2)
@@ -1855,14 +1855,14 @@ def _cdf5(path):
 
 
 def test_cdf5_is_distinguished_from_other_netcdf3(tmp_path):
-    from ocean_skill.build import _file_format
+    from ocean_metrics.build import _file_format
 
     assert _file_format(_cdf5(tmp_path / "c5.nc")) == "cdf5"
     assert _file_format(_roms_like(tmp_path / "c1.nc", "NETCDF3_CLASSIC")) == "netcdf3"
 
 
 def _reads_cdf5():
-    from ocean_skill.build import _netcdf3_reads_cdf5
+    from ocean_metrics.build import _netcdf3_reads_cdf5
 
     return _netcdf3_reads_cdf5()
 
@@ -1874,7 +1874,7 @@ def test_cdf5_is_refused_with_the_conversion_command(tmp_path):
     Left to itself it dies with ``IndexError: index 0 is out of bounds`` inside scipy,
     which names neither the file nor the format. A real ROMS grid file hit this.
     """
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"o.{i}.nc", "NETCDF4", t0=i * 86400.0) for i in range(2)
@@ -1899,7 +1899,7 @@ def test_cdf5_grid_values_survive_the_reference(tmp_path):
     values against what the C library reads from the same file, not just that a
     reference was produced.
     """
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"o.{i}.nc", "NETCDF4", t0=i * 86400.0) for i in range(2)
@@ -1926,7 +1926,7 @@ def test_cdf5_grid_values_survive_the_reference(tmp_path):
 
 def test_a_well_ordered_series_says_nothing(tmp_path):
     """The warning is worthless if the ordinary multi-file build also trips it."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"o.{i}.nc", "NETCDF4", t0=i * 86400.0) for i in range(3)
@@ -1948,7 +1948,7 @@ def test_two_streams_in_one_reference_are_warned_about(tmp_path):
     placeholder value, so nothing here disagrees for it to raise over) before this
     test ever gets to see them.
     """
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"cdr.{i}.nc", "NETCDF4", t0=i * 86400.0)
@@ -1978,7 +1978,7 @@ def test_last_is_the_default_and_collapses_identical_duplicates(tmp_path):
     Every file here carries the same placeholder value, so the duplicates truly
     agree and ``keep="last"`` (the default) collapses them quietly.
     """
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"cdr.{i}.nc", "NETCDF4", t0=i * 86400.0)
@@ -2004,7 +2004,7 @@ def test_last_collapses_a_genuine_disagreement_with_a_loud_warning(tmp_path):
     would -- it keeps the last-globbed (newer) record and says loudly that the
     two disagreed, rather than raising or staying silent.
     """
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / "cdr.nc", "NETCDF4", value=1.0, t0=0.0),
@@ -2030,7 +2030,7 @@ def test_last_collapses_a_genuine_disagreement_with_a_loud_warning(tmp_path):
 
 def test_first_keeps_the_earlier_globbed_record(tmp_path):
     """The mirror of the default: ``keep="first"`` keeps cdr's value, not rst's."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / "cdr.nc", "NETCDF4", value=1.0, t0=0.0),
@@ -2053,7 +2053,7 @@ def test_unique_raises_when_duplicates_actually_disagree(tmp_path):
     uncompressed chunk's size is fixed by shape/dtype, not content) -- this is
     exactly why the values themselves are read back and compared.
     """
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / "cdr.nc", "NETCDF4", value=1.0, t0=0.0),
@@ -2071,7 +2071,7 @@ def test_unique_raises_when_duplicates_actually_disagree(tmp_path):
 
 def test_a_clean_series_is_left_alone_under_every_dedup_mode(tmp_path):
     """No repeats -> no warning, no change -- dedup costs nothing here."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     for keep in ("last", "first", "unique"):
         files = [
@@ -2095,7 +2095,7 @@ def test_the_warning_names_a_date_not_a_raw_roms_time(tmp_path):
     "first at index 4 (410313150.0)" tells you nothing about *when* the axis doubled
     back, which is the one thing you need to identify the offending stream.
     """
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     def roms_times(path, times):
         xr.Dataset(
@@ -2143,7 +2143,7 @@ def _roms_restart_like(path, fmt, records):
 
 def test_keep_latest_per_file_drops_the_earlier_record(tmp_path):
     """Two two-record restart files -> one kept record each, from the latest time."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     day = 86400.0
     files = [
@@ -2169,7 +2169,7 @@ def test_keep_latest_per_file_drops_the_earlier_record(tmp_path):
 
 def test_keep_latest_per_file_uses_the_time_value_not_the_last_slot(tmp_path):
     """Cycling restarts can write the newest record to any slot, not just the last."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         # the newer record (later time, value 2) sits in slot 0 here, not slot 1
@@ -2188,7 +2188,7 @@ def test_keep_latest_per_file_uses_the_time_value_not_the_last_slot(tmp_path):
 
 def test_keep_latest_per_file_works_on_netcdf3(tmp_path):
     """The classic ROMS restart format, not just netCDF-4."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_restart_like(
@@ -2213,7 +2213,7 @@ def test_keep_latest_per_file_also_collapses_a_between_file_repeat(tmp_path):
     wrote) still goes through the default cross-file dedup, since only
     ``keep="all"`` opts out of it.
     """
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         # kept record here (latest in the file) is (43200.0, 2)
@@ -2233,7 +2233,7 @@ def test_keep_latest_per_file_also_collapses_a_between_file_repeat(tmp_path):
 
 def test_keep_latest_per_file_via_build_kerchunk(tmp_path):
     """The stream-dict wrapper forwards keep= like any other kerchunk kwarg."""
-    from ocean_skill.build import build_kerchunk
+    from ocean_metrics.build import build_kerchunk
 
     for i in range(2):
         _roms_restart_like(
@@ -2260,7 +2260,7 @@ def test_keep_latest_per_file_via_build_kerchunk(tmp_path):
 
 
 def test_an_unrecognized_keep_value_is_rejected(tmp_path):
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [_roms_like(tmp_path / "o.nc", "NETCDF4")]
 
@@ -2286,14 +2286,14 @@ def fake_home(tmp_path, monkeypatch):
 
 def test_file_format_expands_tilde(fake_home):
     """A None here would silently downgrade format detection to the HDF default."""
-    from ocean_skill.build import _file_format
+    from ocean_metrics.build import _file_format
 
     _roms_like(fake_home / "f.nc", "NETCDF4")
     assert _file_format("~/f.nc") == "hdf5"
 
 
 def test_store_for_expands_tilde(fake_home):
-    from ocean_skill.build import _store_for
+    from ocean_metrics.build import _store_for
 
     _roms_like(fake_home / "f.nc", "NETCDF4")
     url, _store = _store_for("~/f.nc")
@@ -2303,7 +2303,7 @@ def test_store_for_expands_tilde(fake_home):
 
 def test_build_kerchunk_accepts_tilde_for_every_path(fake_home):
     """root, grid and out_dir all take ``~`` — grid used to be the odd one out."""
-    from ocean_skill.build import build_kerchunk
+    from ocean_metrics.build import build_kerchunk
 
     (fake_home / "runs").mkdir()
     for i in range(2):
@@ -2329,7 +2329,7 @@ def test_build_kerchunk_accepts_tilde_for_every_path(fake_home):
 
 def test_build_kerchunk_resolves_relative_paths_against_cwd(tmp_path, monkeypatch):
     """A relative grid reached obstore as ``file://grid.nc``, an empty store root."""
-    from ocean_skill.build import build_kerchunk
+    from ocean_metrics.build import build_kerchunk
 
     monkeypatch.chdir(tmp_path)
     (tmp_path / "runs").mkdir()
@@ -2350,7 +2350,7 @@ def test_build_kerchunk_resolves_relative_paths_against_cwd(tmp_path, monkeypatc
 
 
 def test_store_for_anchors_a_relative_path_to_the_cwd(tmp_path, monkeypatch):
-    from ocean_skill.build import _store_for
+    from ocean_metrics.build import _store_for
 
     monkeypatch.chdir(tmp_path)
     _grid(tmp_path / "grid.nc", "NETCDF4")
@@ -2366,7 +2366,7 @@ def test_store_for_anchors_a_relative_path_to_the_cwd(tmp_path, monkeypatch):
 
 
 def test_store_for_names_the_missing_file(tmp_path):
-    from ocean_skill.build import _store_for
+    from ocean_metrics.build import _store_for
 
     with pytest.raises(FileNotFoundError, match=r"no such file: .*absent\.nc"):
         _store_for(tmp_path / "absent.nc")
@@ -2374,7 +2374,7 @@ def test_store_for_names_the_missing_file(tmp_path):
 
 def test_build_kerchunk_rejects_a_missing_grid_before_opening_output(tmp_path):
     """A months-long run should not be virtualized only to trip over the grid path."""
-    from ocean_skill.build import build_kerchunk
+    from ocean_metrics.build import build_kerchunk
 
     (tmp_path / "runs").mkdir()
     for i in range(2):
@@ -2401,7 +2401,7 @@ def test_build_kerchunk_rejects_a_missing_grid_before_opening_output(tmp_path):
 
 def test_a_truncated_file_is_skipped_with_a_warning(tmp_path):
     """The build succeeds from whatever's readable, naming what it skipped."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"his.{i}.nc", "NETCDF4", t0=i * 86400.0)
@@ -2421,7 +2421,7 @@ def test_a_truncated_file_is_skipped_with_a_warning(tmp_path):
 
 def test_an_empty_file_is_skipped_with_a_warning(tmp_path):
     """A file created but not yet written to (0 bytes) is the same kind of gap."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"his.{i}.nc", "NETCDF4", t0=i * 86400.0)
@@ -2445,7 +2445,7 @@ def test_min_age_also_excludes_recently_modified_files(tmp_path):
     import os
     import time
 
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     files = [
         _roms_like(tmp_path / f"his.{i}.nc", "NETCDF4", t0=i * 86400.0)
@@ -2478,7 +2478,7 @@ def test_the_grid_file_is_never_probed_for_unfinished(tmp_path):
     A broken grid is a real error the caller needs to see, not something to
     silently drop.
     """
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     his = _roms_like(tmp_path / "his.0.nc", "NETCDF4")
     bad_grid = _grid(tmp_path / "grid.nc", "NETCDF4")
@@ -2563,7 +2563,7 @@ _CLASSIC_FORMATS = ["NETCDF3_CLASSIC", "NETCDF3_64BIT_OFFSET", "NETCDF3_64BIT_DA
     ],
 )
 def test_expected_size_matches_a_finished_file(tmp_path, fmt, kind, kw):
-    from ocean_skill.build import _netcdf3_expected_size
+    from ocean_metrics.build import _netcdf3_expected_size
 
     path = _classic_nc(tmp_path / f"{fmt}_{kind}.nc", fmt, **kw)
     assert _netcdf3_expected_size(path) == path.stat().st_size
@@ -2576,7 +2576,7 @@ def test_a_truncated_data_section_is_caught(tmp_path, fmt, cut):
 
     Runs across a lone-record-var's own unpadded layout too.
     """
-    from ocean_skill.build import _unfinished_reason
+    from ocean_metrics.build import _unfinished_reason
 
     path = _classic_nc(tmp_path / f"{fmt}.nc", fmt)
     data = path.read_bytes()
@@ -2591,7 +2591,7 @@ def test_a_header_region_cut_is_caught(tmp_path):
 
     The parser demands every structural field be fully present, no exceptions.
     """
-    from ocean_skill.build import _unfinished_reason
+    from ocean_metrics.build import _unfinished_reason
 
     path = _classic_nc(tmp_path / "g.nc", "NETCDF3_64BIT_DATA")
     data = path.read_bytes()
@@ -2603,7 +2603,7 @@ def test_a_header_region_cut_is_caught(tmp_path):
 
 def test_extra_trailing_bytes_are_not_flagged(tmp_path):
     """A new record being appended (numrecs not yet bumped) is not a broken file."""
-    from ocean_skill.build import _unfinished_reason
+    from ocean_metrics.build import _unfinished_reason
 
     path = _classic_nc(tmp_path / "g.nc", "NETCDF3_64BIT_DATA")
     path.write_bytes(path.read_bytes() + b"\x00" * 100)
@@ -2619,7 +2619,7 @@ def test_the_streaming_numrecs_sentinel_is_not_flagged(tmp_path):
     """
     import struct
 
-    from ocean_skill.build import _unfinished_reason
+    from ocean_metrics.build import _unfinished_reason
 
     path = _classic_nc(tmp_path / "g.nc", "NETCDF3_64BIT_DATA")
     data = bytearray(path.read_bytes())
@@ -2631,7 +2631,7 @@ def test_the_streaming_numrecs_sentinel_is_not_flagged(tmp_path):
 
 def test_a_truncated_file_with_no_record_dimension_is_caught(tmp_path):
     """The grid-file shape: fixed variables only, no unlimited dimension at all."""
-    from ocean_skill.build import _unfinished_reason
+    from ocean_metrics.build import _unfinished_reason
 
     path = _classic_nc(tmp_path / "g.nc", "NETCDF3_64BIT_DATA", fixed_only=True)
     path.write_bytes(path.read_bytes()[:-8])
@@ -2642,7 +2642,7 @@ def test_a_truncated_file_with_no_record_dimension_is_caught(tmp_path):
 
 def test_a_truncated_classic_file_is_skipped_via_make_kerchunk(tmp_path):
     """End to end: readable by the scipy-backed parser this virtualizarr ships with."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     good = [
         _classic_nc(tmp_path / f"o.{i}.nc", "NETCDF3_CLASSIC", nrec=2, t0=i * 86400.0)
@@ -2663,7 +2663,7 @@ def test_a_truncated_classic_file_is_skipped_via_make_kerchunk(tmp_path):
 )
 def test_a_truncated_cdf5_file_is_skipped_via_make_kerchunk(tmp_path):
     """The user's actual case: ROMS output written as CDF-5."""
-    from ocean_skill.build import make_kerchunk
+    from ocean_metrics.build import make_kerchunk
 
     good = [
         _classic_nc(
@@ -2765,7 +2765,7 @@ def fake_thredds(monkeypatch):
 
 def test_discover_tds_joins_urlpath_onto_opendap_service(fake_thredds):
     """TDS leaves resolve under /dodsC/, not under the /catalog/ browse path."""
-    from ocean_skill.build import discover_opendap_files
+    from ocean_metrics.build import discover_opendap_files
 
     pages, _ = fake_thredds
     pages[
@@ -2782,7 +2782,7 @@ def test_discover_tds_joins_urlpath_onto_opendap_service(fake_thredds):
 
 
 def test_discover_tds_recurses_through_catalogref(fake_thredds):
-    from ocean_skill.build import discover_opendap_files
+    from ocean_metrics.build import discover_opendap_files
 
     pages, _ = fake_thredds
     root = "https://www.ncei.noaa.gov/thredds-ocean/catalog/ndbc/oceansites/DATA/WHOTS/"
@@ -2799,7 +2799,7 @@ def test_discover_tds_recurses_through_catalogref(fake_thredds):
 
 def test_discover_hyrax_still_joins_directory_with_name(fake_thredds):
     """Hyrax's declared service base is untrustworthy — base+name must survive."""
-    from ocean_skill.build import discover_opendap_files
+    from ocean_metrics.build import discover_opendap_files
 
     pages, _ = fake_thredds
     base = "http://oceandata.sci.gsfc.nasa.gov/opendap/MODISA/L3SMI/2003/0101/"
@@ -2941,7 +2941,7 @@ def test_a_units_map_gives_a_gridded_variable_its_units_on_read(
     does not rename) is stamped too. The reader chain's one longitude comes through as
     a coordinate.
     """
-    from ocean_skill import sources
+    from ocean_metrics import sources
 
     _build_cravatte(isolated_catalogs, tmp_path)
     ds = sources.read("cravatte")
@@ -2957,7 +2957,7 @@ def test_a_units_map_overrides_a_wrong_units_attribute_and_skips_absent_names(
     isolated_catalogs, tmp_path
 ):
     """The catalog is the authority over the file, and an unknown name is ignored."""
-    from ocean_skill import sources
+    from ocean_metrics import sources
 
     path = tmp_path / "cravatte.cdf"
     ds = xr.open_dataset(_cravatte_like(path, unit_attr="units")).load()

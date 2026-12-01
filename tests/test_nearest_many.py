@@ -9,8 +9,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from ocean_skill import align
-from ocean_skill.align import _nearest_indices, _nearest_indices_many
+from ocean_metrics import align
+from ocean_metrics.align import _nearest_indices, _nearest_indices_many
 
 
 @pytest.fixture(autouse=True)

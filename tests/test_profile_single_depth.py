@@ -18,9 +18,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import ocean_skill as osk
-from ocean_skill import catalog, comparison, depth_convention
-from ocean_skill.comparison import _prepare, compare
+import ocean_metrics as om
+from ocean_metrics import catalog, comparison, depth_convention
+from ocean_metrics.comparison import _prepare, compare
 from tests._tidal_roms import tidal_roms
 
 POINT = (200.01, 50.01)  # the middle cell of the fixture's 3 x 3 grid
@@ -39,8 +39,8 @@ HEIGHT_SPEC = {
 
 def _install(monkeypatch, sources):
     """Stub the catalog and the reader for ``{name: (data, metadata)}``."""
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: sources[name][0])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -159,8 +159,8 @@ def test_a_scalar_depth_is_still_squeezed_but_a_list_of_one_is_not():
 
 def test_a_one_level_list_lane_is_keyed_apart_from_a_squeezed_one(monkeypatch):
     """A lane cached before the axis was kept must not be served in its place."""
-    from ocean_skill import cache
-    from ocean_skill.comparison import prepare_source
+    from ocean_metrics import cache
+    from ocean_metrics.comparison import prepare_source
 
     seen = []
     real = cache.key_for_prepared

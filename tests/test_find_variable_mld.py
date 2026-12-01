@@ -27,7 +27,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.units import find_variable
+from ocean_metrics.units import find_variable
 
 MLD = "ocean_mixed_layer_thickness"
 BY_SIGMA_THETA = "ocean_mixed_layer_thickness_defined_by_sigma_theta"
@@ -288,12 +288,12 @@ def test_the_ambiguous_case_is_not_an_error():
 def test_the_broad_to_specific_match_is_plain_cf_xarray():
     """cf-xarray's own lookup, with the registered criteria, finds the definition.
 
-    No ocean-skill code decides it -- which is what lets another tool that registers
+    No ocean-metrics code decides it -- which is what lets another tool that registers
     the same criteria (ROMS-Tools, xroms) behave the same way.
     """
     import cf_xarray  # noqa: F401  (registers the .cf accessor)
 
-    import ocean_skill.vocabulary  # noqa: F401  (registers the criteria)
+    import ocean_metrics.vocabulary  # noqa: F401  (registers the criteria)
 
     ds = _dataset({BY_SIGMA_THETA: {}, "temp": {}})
     assert ds.cf["ocean_mixed_layer_thickness"].name == BY_SIGMA_THETA

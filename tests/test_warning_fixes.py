@@ -16,8 +16,8 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import roms, tabular, units
-from ocean_skill.align import is_composite
+from ocean_metrics import roms, tabular, units
+from ocean_metrics.align import is_composite
 
 # -- 1. degree_C -----------------------------------------------------------------------
 
@@ -153,7 +153,7 @@ def _qcd_dataset():
 
 
 def test_cf_lookup_is_quiet_about_a_dropped_flag_variable():
-    from ocean_skill.cf import find_coord
+    from ocean_metrics.cf import find_coord
 
     ds = _qcd_dataset()
     with warnings.catch_warnings():
@@ -178,7 +178,7 @@ def test_without_the_helper_cf_xarray_does_warn():
 
 
 def test_the_quiet_helper_lets_other_warnings_through():
-    from ocean_skill.cf import quiet_dropped_ancillaries
+    from ocean_metrics.cf import quiet_dropped_ancillaries
 
     with pytest.warns(UserWarning, match="something else"), quiet_dropped_ancillaries():
         warnings.warn("something else", UserWarning)

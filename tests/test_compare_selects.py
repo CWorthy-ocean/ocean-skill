@@ -15,10 +15,10 @@ from unittest import mock
 import pandas as pd
 import pytest
 
-from ocean_skill import comparison
-from ocean_skill.comparison import Comparison, ComparisonSet
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import pages as P
+from ocean_metrics import comparison
+from ocean_metrics.comparison import Comparison, ComparisonSet
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import pages as P
 
 DECLARED = {"model": {"variables": []}, "obs": {"variables": []}}
 
@@ -41,7 +41,7 @@ def _compare(**kwargs):
     }
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
         ),
         mock.patch.object(Comparison, "align", lambda self, refresh=False: None),
     ):
@@ -141,7 +141,7 @@ def test_the_refusal_comes_before_any_member_is_built():
     built = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
         ),
         mock.patch.object(
             Comparison, "align", lambda self, refresh=False: built.append(self)
@@ -166,7 +166,7 @@ INDEX = pd.date_range("2010-01-05", periods=10, freq="7D")
 
 @pytest.fixture
 def _stub_time_index(monkeypatch):
-    monkeypatch.setattr("ocean_skill.extrema._native_time_index", lambda source: INDEX)
+    monkeypatch.setattr("ocean_metrics.extrema._native_time_index", lambda source: INDEX)
 
 
 def _suite(**compare_kwargs):
@@ -203,7 +203,7 @@ def test_a_suite_page_builds_a_stacked_set(_stub_time_index):
     plotted = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
         ),
         mock.patch.object(Comparison, "align", lambda self, refresh=False: None),
         mock.patch.object(Comparison, "metrics", lambda self: {"label": self.label}),
@@ -231,8 +231,8 @@ def test_a_suite_page_builds_a_stacked_set(_stub_time_index):
 def _model_and_climatology(monkeypatch):
     from types import SimpleNamespace
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
     from tests.test_section_comparison import HC, _climatology, _roms_run
 
     sources = {
@@ -242,17 +242,17 @@ def _model_and_climatology(monkeypatch):
             {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}},
         ),
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
 
 
 def _two_sections():
-    import ocean_skill as osk
+    import ocean_metrics as om
     from tests.test_section_comparison import VAR
 
-    return osk.compare(
+    return om.compare(
         reference="clim",
         test="roms_test",
         variables=[VAR],
@@ -395,7 +395,7 @@ def test_a_bad_aggregate_list_is_refused_before_any_member_is_built():
     built = []
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
+            "ocean_metrics.catalog.resolve", lambda n: mock.Mock(metadata=DECLARED[n])
         ),
         mock.patch.object(
             Comparison, "align", lambda self, refresh=False: built.append(self)
@@ -426,8 +426,8 @@ def _two_variable_sources(monkeypatch):
     import numpy as np
     import xarray as xr
 
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
     from tests.test_section_comparison import (
         HC,
         VAR,
@@ -452,7 +452,7 @@ def _two_variable_sources(monkeypatch):
             {"model": "roms", "vertical": {"s_dim": "s_rho", "hc": HC}},
         ),
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )
@@ -479,9 +479,9 @@ FINAL_SELECTS = {
 
 
 def _final_report(variables, **extra):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    return osk.compare(
+    return om.compare(
         reference="woa",
         test="roms_test",
         variables=variables,
@@ -546,10 +546,10 @@ def test_contours_with_a_different_member_count_are_refused_by_their_length():
 @pytest.mark.usefixtures("_two_variable_sources")
 def test_a_roms_slab_narrower_than_the_grid_cuts_its_bathymetry_to_the_box():
     """The bathymetry rejoined to a slab is cut to the field's box (it was not)."""
-    import ocean_skill as osk
+    import ocean_metrics as om
     from tests.test_section_comparison import VAR
 
-    f = osk.field(
+    f = om.field(
         "roms_test",
         VAR,
         select={

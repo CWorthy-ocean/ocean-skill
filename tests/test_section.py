@@ -1,7 +1,7 @@
 """End-to-end tests for vertical sections: Field.family, _prepare wiring, plotting.
 
 Stage A: a grid-aligned transect (``select={"transect": {"xi_rho": ...}}``) reduces a
-model-only :class:`~ocean_skill.field.Field` to a (vertical, along-path) section,
+model-only :class:`~ocean_metrics.field.Field` to a (vertical, along-path) section,
 drawn through the new ``section`` plot family in both renderers. See
 ``tests/test_transect.py`` for the pure extraction layer this builds on.
 """
@@ -15,13 +15,13 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog, roms
-from ocean_skill.align import ALONG_DIM
-from ocean_skill.cache import key_for_prepared
-from ocean_skill.field import Field
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+import ocean_metrics as om
+from ocean_metrics import catalog, roms
+from ocean_metrics.align import ALONG_DIM
+from ocean_metrics.cache import key_for_prepared
+from ocean_metrics.field import Field
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 N = 12
 HC = 250.0
@@ -74,10 +74,10 @@ def _roms_run(*, with_time: bool = False) -> xr.Dataset:
 
 @pytest.fixture
 def patched_read(monkeypatch):
-    """Patch osk.read/catalog.resolve so a real osk.field() pipeline runs."""
+    """Patch om.read/catalog.resolve so a real om.field() pipeline runs."""
 
     def _patch(ds: xr.Dataset, *, name: str = "roms_run"):
-        monkeypatch.setattr(osk, "read", lambda n, **kw: ds if n == name else None)
+        monkeypatch.setattr(om, "read", lambda n, **kw: ds if n == name else None)
         monkeypatch.setattr(
             catalog,
             "resolve",
@@ -95,7 +95,7 @@ def patched_read(monkeypatch):
 
 def test_a_transect_with_no_depth_key_leaves_native_levels_standing(patched_read):
     name = patched_read(_roms_run())
-    f = osk.field(name, VAR, select={"transect": {"xi_rho": 1}}, cache=False)
+    f = om.field(name, VAR, select={"transect": {"xi_rho": 1}}, cache=False)
     da = f.data
     assert set(da.dims) == {"s_rho", ALONG_DIM}
     assert "z_rho" in da.coords  # attached even though nothing was transformed
@@ -105,7 +105,7 @@ def test_a_transect_with_no_depth_key_leaves_native_levels_standing(patched_read
 def test_a_transect_does_not_hoist_to_the_surface_by_default(patched_read):
     """The plain-surface hoist (surface is the default depth) must not fire here."""
     name = patched_read(_roms_run())
-    f = osk.field(name, VAR, select={"transect": {"xi_rho": 1}}, cache=False)
+    f = om.field(name, VAR, select={"transect": {"xi_rho": 1}}, cache=False)
     assert f.data.sizes["s_rho"] == N  # every level survives, not just the top one
 
 
@@ -114,7 +114,7 @@ def test_a_transect_does_not_hoist_to_the_surface_by_default(patched_read):
 
 def test_a_transect_with_a_depth_list_interpolates_to_fixed_z(patched_read):
     name = patched_read(_roms_run())
-    f = osk.field(
+    f = om.field(
         name,
         VAR,
         select={"transect": {"xi_rho": 1}, "depth": [50.0, 500.0]},
@@ -131,7 +131,7 @@ def test_a_transect_with_a_depth_list_interpolates_to_fixed_z(patched_read):
 
 def test_a_waypoint_transect_reaches_family_section(patched_read):
     name = patched_read(_roms_run())
-    f = osk.field(
+    f = om.field(
         name,
         VAR,
         select={"transect": {"waypoints": [[-95.5, 24.0], [-94.0, 27.0]]}},
@@ -147,7 +147,7 @@ def test_a_waypoint_transect_with_depths_matches_the_grid_aligned_shape(patched_
     (built once, against that contract) needs no changes to draw either one.
     """
     name = patched_read(_roms_run())
-    f = osk.field(
+    f = om.field(
         name,
         VAR,
         select={
@@ -163,14 +163,14 @@ def test_a_waypoint_transect_with_depths_matches_the_grid_aligned_shape(patched_
 
 def test_a_fixed_lon_line_transect_reaches_family_section(patched_read):
     name = patched_read(_roms_run())
-    f = osk.field(name, VAR, select={"transect": {"lon": -94.5}}, cache=False)
+    f = om.field(name, VAR, select={"transect": {"lon": -94.5}}, cache=False)
     assert f.family == "section"
     assert set(f.data.dims) == {"s_rho", ALONG_DIM}
 
 
 def test_a_bounded_lat_line_transect_stays_inside_its_bounds(patched_read):
     name = patched_read(_roms_run())
-    f = osk.field(
+    f = om.field(
         name,
         VAR,
         select={"transect": {"lat": 25.0, "lon": {"min": -95.8, "max": -93.2}}},
@@ -309,7 +309,7 @@ def test_section_renders_interactively():
 # below-bathymetry grey) but raises on NaN in its x/y coordinate arrays -- this
 # used to reach real ROMS output (an `esper` run) as a bare ValueError.
 #
-# The fix lives upstream of prepare_section: ocean_skill.comparison._prepare builds
+# The fix lives upstream of prepare_section: ocean_metrics.comparison._prepare builds
 # a section's z_rho/z_w with roms.add_depth_coord(..., zero_zeta=True), which is
 # finite everywhere -- land included -- because it is built from h (bathymetry,
 # never masked) alone, dropping zeta rather than trying to fill around its absence.
@@ -353,7 +353,7 @@ def test_prepare_section_no_longer_fills_a_nan_depth_column():
     than silently patching one guards against the mean-profile fill (and the
     bathymetry "dips" it drew into land boundaries) quietly coming back.
     """
-    from ocean_skill.plot.section import prepare_section
+    from ocean_metrics.plot.section import prepare_section
 
     da = _native_s_item_with_land()
     assert bool(np.isnan(da["z_rho"]).any())  # the land column is genuinely NaN
@@ -366,7 +366,7 @@ def test_prepare_section_no_longer_fills_a_nan_depth_column():
 
 def test_prepare_section_all_wet_section_is_finite():
     """An all-wet grid, or a fixed-depth section's 1-D z, draw with a finite mesh."""
-    from ocean_skill.plot.section import prepare_section
+    from ocean_metrics.plot.section import prepare_section
 
     values, _ = prepare_section(_section_item()["field"])  # fixed-depth "z", all-wet
     assert bool(np.isfinite(np.asarray(values["depth"])).all())
@@ -430,7 +430,7 @@ def test_native_s_section_depth_over_land_matches_zero_zeta_formula(patched_read
     cs_r = np.asarray(ds["Cs_r"])
 
     name = patched_read(ds)
-    f = osk.field(name, VAR, select={"transect": {"eta_rho": 2}}, cache=False)
+    f = om.field(name, VAR, select={"transect": {"eta_rho": 2}}, cache=False)
     z_rho = np.asarray(f.data["z_rho"])  # (s_rho, along)
     assert bool(np.isfinite(z_rho).all())
 
@@ -456,12 +456,12 @@ def test_a_native_s_transect_through_land_renders_statically(patched_read):
     profile, which drew bathymetry "dips" into the land boundary (a deep guessed
     depth meshed against a shallow real one). ``_roms_run_with_land`` reproduces
     the masked-zeta chain that *would* leave ``z_rho`` NaN over land, but
-    ``osk.field`` (via ``comparison._prepare``'s ``zero_zeta=True`` section
+    ``om.field`` (via ``comparison._prepare``'s ``zero_zeta=True`` section
     handling) rebuilds it from ``h`` alone first, so it is finite here already --
     the render below no longer needs to (and does not) fill anything.
     """
     name = patched_read(_roms_run_with_land())
-    f = osk.field(name, VAR, select={"transect": {"eta_rho": 2}}, cache=False)
+    f = om.field(name, VAR, select={"transect": {"eta_rho": 2}}, cache=False)
     assert bool(np.isfinite(np.asarray(f.data["z_rho"])).all())
     fig = f.plot()
     assert fig.axes
@@ -471,7 +471,7 @@ def test_a_native_s_transect_through_land_renders_interactively(patched_read):
     pytest.importorskip("holoviews")
     pytest.importorskip("hvplot")
     name = patched_read(_roms_run_with_land())
-    f = osk.field(name, VAR, select={"transect": {"eta_rho": 2}}, cache=False)
+    f = om.field(name, VAR, select={"transect": {"eta_rho": 2}}, cache=False)
     obj = f.plot(renderer="holoviews")
     assert obj is not None
 
@@ -615,9 +615,9 @@ def test_section_row_metrics_land_in_the_difference_panels_corner_box():
         PlotSpec(family="section_row", items=[_section_row_item()]),
         renderer="matplotlib",
     )
-    boxed = [ax for ax in fig.axes[:3] if getattr(ax, "_osk_metrics_text", None)]
+    boxed = [ax for ax in fig.axes[:3] if getattr(ax, "_om_metrics_text", None)]
     assert len(boxed) == 1
-    text = boxed[0]._osk_metrics_text.get_text()
+    text = boxed[0]._om_metrics_text.get_text()
     assert "bias=0.125" in text
     assert "rmse=0.5" in text
 
@@ -857,11 +857,11 @@ def _stacked_row_items(n: int = 2, *, same_path: bool = False) -> list[dict]:
 
 def _panels(fig):
     """Return the figure's data panels: every axes that is not a colorbar."""
-    return [ax for ax in fig.axes if not getattr(ax, "_osk_cbar_parents", None)]
+    return [ax for ax in fig.axes if not getattr(ax, "_om_cbar_parents", None)]
 
 
 def _colorbars(fig):
-    return [ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]
+    return [ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]
 
 
 @pytest.mark.parametrize("n", [2, 3])
@@ -881,7 +881,7 @@ def test_stacked_section_row_labels_each_row_and_titles_it_from_its_own_labels()
     )
     panels = _panels(fig)
     row_labels = [
-        ax._osk_row_label.get_text() for ax in panels if hasattr(ax, "_osk_row_label")
+        ax._om_row_label.get_text() for ax in panels if hasattr(ax, "_om_row_label")
     ]
     assert len(row_labels) == 3
     # the rows' paths differ, so each row's own path rides on its test-panel title --
@@ -900,9 +900,9 @@ def test_stacked_section_row_with_a_shared_path_names_it_once_in_the_suptitle():
     )
     assert "→" in fig._suptitle.get_text()
     labels = [
-        ax._osk_row_label.get_text()
+        ax._om_row_label.get_text()
         for ax in _panels(fig)
-        if hasattr(ax, "_osk_row_label")
+        if hasattr(ax, "_om_row_label")
     ]
     assert labels == ["row 0", "row 1"]  # nothing to add to the labels
 
@@ -934,7 +934,7 @@ def test_stacked_section_row_takes_each_rows_x_label_from_its_own_geometry(monke
     """A meridian row (degrees) beside a transect (km) keeps both x labels."""
     import dataclasses
 
-    from ocean_skill.plot import section as section_module
+    from ocean_metrics.plot import section as section_module
 
     real = section_module.prepare_section_row
     calls = {"n": 0}
@@ -998,9 +998,9 @@ def test_stacked_section_row_metrics_box_sits_in_every_rows_difference_panel():
         PlotSpec(family="section_row", items=_stacked_row_items(2)),
         renderer="matplotlib",
     )
-    boxed = [ax for ax in _panels(fig) if getattr(ax, "_osk_metrics_text", None)]
+    boxed = [ax for ax in _panels(fig) if getattr(ax, "_om_metrics_text", None)]
     assert len(boxed) == 2
-    assert all("bias=0.125" in ax._osk_metrics_text.get_text() for ax in boxed)
+    assert all("bias=0.125" in ax._om_metrics_text.get_text() for ax in boxed)
 
 
 def test_stacked_section_row_titles_takes_three_per_row():
@@ -1034,7 +1034,7 @@ def test_a_single_item_section_row_still_draws_one_row_with_no_row_label():
         renderer="matplotlib",
     )
     assert len(_panels(fig)) == 3
-    assert not any(hasattr(ax, "_osk_row_label") for ax in _panels(fig))
+    assert not any(hasattr(ax, "_om_row_label") for ax in _panels(fig))
 
 
 def test_domain_is_not_an_option_of_a_stacked_section_row():
@@ -1270,7 +1270,7 @@ def test_stacked_section_cols_variable_facets_a_grid():
 def test_stacked_section_takes_each_panels_x_label_from_its_own_geometry(monkeypatch):
     import dataclasses
 
-    from ocean_skill.plot import section as section_module
+    from ocean_metrics.plot import section as section_module
 
     real = section_module.prepare_section
     calls = {"n": 0}

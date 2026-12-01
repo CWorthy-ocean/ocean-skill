@@ -72,8 +72,8 @@ def _daily_test_grid(n_time: int = 366) -> xr.Dataset:
 
 @pytest.fixture
 def station_and_daily_model(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
 
     lanes = {"ctd_station": _station_dataset(), "his": _daily_test_grid()}
     metas = {
@@ -93,7 +93,7 @@ def station_and_daily_model(monkeypatch):
         },
         "his": {"standard_names": {TEMPERATURE: TEMPERATURE}},
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -113,7 +113,7 @@ def _time_targets_spy(monkeypatch):
     (method, input time size, output time size) -- the prune/interpolate step
     itself, before the groupby/resample fold ever runs. Patching the *align*
     module's own attribute is what matters: prepare_source's own
-    ``from ocean_skill.align import subset_to_time_targets`` is a local import,
+    ``from ocean_metrics.align import subset_to_time_targets`` is a local import,
     re-resolved from that module's namespace at call time.
 
     The steps the targets use are picked out ahead of the spatial crop, by
@@ -121,7 +121,7 @@ def _time_targets_spy(monkeypatch):
     already holds only those steps: where the record is cut down from its full length
     is the pre-selection's call, recorded in ``calls.pre`` the same way.
     """
-    import ocean_skill.align as align_mod
+    import ocean_metrics.align as align_mod
 
     calls = _TimeTargetCalls()
     real = align_mod.subset_to_time_targets
@@ -149,7 +149,7 @@ def test_a_groupby_climatology_prunes_the_model_to_cast_times(
 ):
     """The default (nearest): the model lane is pruned from ~366 days to the
     4 cast-nearest steps before the monthly fold ever runs."""
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     calls = _time_targets_spy(monkeypatch)
     with warnings.catch_warnings():
@@ -180,7 +180,7 @@ def test_a_resample_fold_prunes_the_model_to_cast_times_too(
 ):
     """Part 1 covers resample identically to groupby -- both are recognized by
     _time_is_climatology."""
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     calls = _time_targets_spy(monkeypatch)
     with warnings.catch_warnings():
@@ -205,7 +205,7 @@ def test_time_method_interp_lands_the_model_on_the_cast_instants(
 ):
     """time_method="interp" switches the prune to a linear interpolation onto
     the cast times, keeping only the bracketing steps."""
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     calls = _time_targets_spy(monkeypatch)
     with warnings.catch_warnings():
@@ -236,7 +236,7 @@ def test_time_method_interp_lands_the_model_on_the_cast_instants(
 def test_time_method_auto_still_uses_nearest():
     """The default "auto" (and any value that isn't "interp"/"linear") maps to
     the ordinary nearest-step prune, unchanged."""
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

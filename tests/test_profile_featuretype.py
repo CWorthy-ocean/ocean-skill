@@ -13,13 +13,13 @@ import warnings
 
 import pytest
 
-from ocean_skill.comparison import PROFILE_FEATURE_TYPES, Comparison
+from ocean_metrics.comparison import PROFILE_FEATURE_TYPES, Comparison
 
 TEMPERATURE = "sea_water_temperature"
 
 
 def _feature(monkeypatch, name: str) -> None:
-    import ocean_skill.comparison as comparison
+    import ocean_metrics.comparison as comparison
 
     monkeypatch.setattr(comparison, "_feature_type", lambda source: name)
 
@@ -72,7 +72,7 @@ def test_timeseriesprofile_with_no_depth_select_implies_over_time(monkeypatch):
     at align() (the same default compare() writes), and so decides ``over`` as if they
     were already there -- both axes kept, at construction, not only after the align.
     """
-    from ocean_skill.align import TIME_DEPTH_OVER
+    from ocean_metrics.align import TIME_DEPTH_OVER
 
     _feature(monkeypatch, "timeSeriesProfile")
     c = _comparison()
@@ -104,7 +104,7 @@ def test_timeseriesprofile_with_neither_axis_collapsed_keeps_both(monkeypatch):
     left ambiguous -- see comparison.py's own timeSeriesProfile branch of
     _implied_over.
     """
-    from ocean_skill.align import TIME_DEPTH_OVER
+    from ocean_metrics.align import TIME_DEPTH_OVER
 
     _feature(monkeypatch, "timeSeriesProfile")
     c = _comparison(select={"depth": [0.0, 25.0, 50.0]})

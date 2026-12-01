@@ -1,7 +1,7 @@
 """Tests for the point-series path on a single, uncompared source (:class:`Field`).
 
 Mirrors ``tests/test_facet.py``'s stub pattern (``comparison.prepare_source`` swapped
-out, so these exercise :class:`~ocean_skill.field.Field`'s own logic rather than a
+out, so these exercise :class:`~ocean_metrics.field.Field`'s own logic rather than a
 catalog) but for the *other* shape a reduction can take: a select that narrows both
 horizontal axes to one position has nothing left to lay out as columns, so it draws as
 a line instead of map panels (see :attr:`Field.family`).
@@ -86,7 +86,7 @@ def _point_with_depth(n: int = 6, depths=(0.0, 50.0, 100.0)):
 @pytest.fixture
 def stub(monkeypatch):
     """Return a setter that swaps ``comparison.prepare_source`` for one field."""
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def use(field_da):
         monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (field_da, None))
@@ -95,13 +95,13 @@ def stub(monkeypatch):
 
 
 def _make(**kwargs):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     return make_field("stub", NITRATE, **kwargs)
 
 
 def _make_set(variables, **kwargs):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     return make_field("stub", variables, **kwargs)
 
@@ -155,10 +155,10 @@ def _point_month_climatology_no_depth(n_years: int = 2):
     """A station's month climatology with the vertical axis collapsed too --
     the shape ``aggregate={"time": {"groupby": "month", "reduce": "mean"},
     "depth": "mean"}`` leaves standing: one line, month on x. Built through
-    the real reduction (:func:`ocean_skill.operators.aggregate`) so ``month``
-    carries the marker :func:`~ocean_skill.operators.time_axis_dim` reads.
+    the real reduction (:func:`ocean_metrics.operators.aggregate`) so ``month``
+    carries the marker :func:`~ocean_metrics.operators.time_axis_dim` reads.
     """
-    from ocean_skill.operators import aggregate
+    from ocean_metrics.operators import aggregate
 
     n = 12 * n_years
     time = pd.date_range("2015-01-01", periods=n, freq="MS")
@@ -289,7 +289,7 @@ def test_a_non_season_extra_axis_on_a_profile_is_still_refused(stub):
     """Fanning stays season- (or marked-month-) specific: an ordinary axis
     just named ``month`` -- one that never went through a real
     ``aggregate={"time": {"groupby": "month", ...}}`` reduction, so its
-    coordinate carries none of :data:`~ocean_skill.operators.TIME_GROUPBY_ATTR`
+    coordinate carries none of :data:`~ocean_metrics.operators.TIME_GROUPBY_ATTR`
     -- keeps today's error. See
     ``test_a_month_climatology_fans_into_one_item_per_selected_month`` for the
     marked case, name-only magic being deliberately excluded here.
@@ -307,7 +307,7 @@ def _point_month_climatology_for_fan(n_years: int = 2, depths=(0.0, 50.0, 100.0)
     reused here for the escape hatch that routes it to the profile family
     instead: an explicit ``select={"month": [...]}`` list.
     """
-    from ocean_skill.operators import aggregate
+    from ocean_metrics.operators import aggregate
 
     n = 12 * n_years
     time = pd.date_range("2015-01-01", periods=n, freq="MS")
@@ -327,8 +327,8 @@ def test_a_month_climatology_fans_into_one_item_per_selected_month(stub):
     """A marked month axis, narrowed by an explicit ``select={"month": [...]}``
     list, fans into one profile item per month -- the same idiom
     ``fan_season`` already gives a season axis (see
-    :func:`ocean_skill.plot.profile.fan_season`), and mirrors the depth-list
-    exception :attr:`~ocean_skill.field.Field.is_time_depth` already makes.
+    :func:`ocean_metrics.plot.profile.fan_season`), and mirrors the depth-list
+    exception :attr:`~ocean_metrics.field.Field.is_time_depth` already makes.
     """
     climatology = _point_month_climatology_for_fan()
     stub(climatology.sel(month=[1, 4, 7]))
@@ -393,7 +393,7 @@ def test_movie_refuses_a_point_series(stub):
 
 
 def test_save_writes_a_figure_for_a_point_series(tmp_path, stub):
-    from ocean_skill import outputs
+    from ocean_metrics import outputs
 
     outputs.set_base(tmp_path)
     try:
@@ -408,7 +408,7 @@ def test_save_writes_a_figure_for_a_point_series(tmp_path, stub):
 
 
 def test_a_list_of_variables_returns_a_fieldset(stub):
-    from ocean_skill.field import Field, FieldSet
+    from ocean_metrics.field import Field, FieldSet
 
     stub(_point_series())
     fs = _make_set([NITRATE, SILICATE])
@@ -419,7 +419,7 @@ def test_a_list_of_variables_returns_a_fieldset(stub):
 
 
 def test_a_one_element_list_is_still_a_set(stub):
-    from ocean_skill.field import FieldSet
+    from ocean_metrics.field import FieldSet
 
     stub(_point_series())
     fs = _make_set([NITRATE])
@@ -481,7 +481,7 @@ def test_depth_fanout_multiplies_items_per_variable(stub):
 
 
 def test_a_list_passed_to_field_itself_is_refused():
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     with pytest.raises(TypeError, match="list of variable specs"):
         Field("some_source", [NITRATE, SILICATE])
@@ -504,7 +504,7 @@ def test_duplicate_variables_are_dropped(stub, capsys):
 
 def _resolve_stub(monkeypatch, variables):
     """Mock ``catalog.resolve("stub")`` to declare ``variables`` in its metadata."""
-    from ocean_skill import catalog
+    from ocean_metrics import catalog
 
     def resolve(source):
         if source == "stub":
@@ -515,7 +515,7 @@ def _resolve_stub(monkeypatch, variables):
 
 
 def test_variable_all_expands_to_every_declared_variable(stub, monkeypatch):
-    from ocean_skill.field import FieldSet
+    from ocean_metrics.field import FieldSet
 
     stub(_point_series())
     _resolve_stub(monkeypatch, [NITRATE, SILICATE, "oxygen"])
@@ -536,7 +536,7 @@ def test_variable_all_deduplicates_aliases(stub, monkeypatch, capsys):
 
 
 def test_variable_all_with_a_source_list_is_refused():
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     with pytest.raises(ValueError, match='variable="all"'):
         make_field(["stub_a", "stub_b"], "all")
@@ -568,7 +568,7 @@ def test_movie_refuses_a_fieldset(stub):
 
 
 def test_fieldset_save_writes_one_figure(tmp_path, stub):
-    from ocean_skill import outputs
+    from ocean_metrics import outputs
 
     outputs.set_base(tmp_path)
     try:
@@ -609,20 +609,20 @@ def test_secondary_x_false_stacks_two_profile_variables(stub):
 
 # -- several sources of one variable (FieldSet, fanned by source) -----------------------
 #
-# ``osk.find(...)`` always returns a list of source names, even a single match, so
-# ``osk.field(osk.find(...), "temp")`` is the chain this exercises -- one Field per
+# ``om.find(...)`` always returns a list of source names, even a single match, so
+# ``om.field(om.find(...), "temp")`` is the chain this exercises -- one Field per
 # source, sharing this same stubbed data (the stub does not care what source name it
 # is called with), pooled the same way a list of variables already is.
 
 
 def _make_source_set(sources, **kwargs):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     return make_field(sources, NITRATE, **kwargs)
 
 
 def test_a_list_of_sources_returns_a_fieldset(stub):
-    from ocean_skill.field import Field, FieldSet
+    from ocean_metrics.field import Field, FieldSet
 
     stub(_point_series())
     fs = _make_source_set(["stub_a", "stub_b"])
@@ -633,7 +633,7 @@ def test_a_list_of_sources_returns_a_fieldset(stub):
 
 
 def test_a_one_element_source_list_is_still_a_set(stub):
-    from ocean_skill.field import FieldSet
+    from ocean_metrics.field import FieldSet
 
     stub(_point_series())
     fs = _make_source_set(["stub_a"])
@@ -662,7 +662,7 @@ def test_two_sources_overlay_as_lines_in_one_panel(stub):
 
 
 def test_source_list_and_variable_list_fan_the_cross_product(stub):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(_point_series())
     fs = make_field(["stub_a", "stub_b"], [NITRATE, SILICATE])
@@ -672,7 +672,7 @@ def test_source_list_and_variable_list_fan_the_cross_product(stub):
 
 
 def test_a_source_list_passed_to_field_itself_is_refused():
-    from ocean_skill.field import Field
+    from ocean_metrics.field import Field
 
     with pytest.raises(TypeError, match="list of sources"):
         Field(["stub_a", "stub_b"], NITRATE)
@@ -706,7 +706,7 @@ def test_the_vocabulary_warning_fires_once_across_many_sources(stub):
 
 
 def test_sel_by_variable_narrows_to_matching_members(stub):
-    from ocean_skill.field import FieldSet
+    from ocean_metrics.field import FieldSet
 
     stub(_point_series())
     fs = _make_set([NITRATE, SILICATE])
@@ -741,7 +741,7 @@ def test_sel_by_source_narrows_to_one_station(stub):
 
 
 def test_sel_combines_variable_and_source(stub):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(_point_series())
     fs = make_field(["stub_a", "stub_b"], [NITRATE, SILICATE])
@@ -768,7 +768,7 @@ def test_sel_with_unknown_key_raises(stub):
 def test_sel_never_touches_data(stub, monkeypatch):
     """.sel() reads only construction-time metadata -- narrowing a set never loads
     the members it drops (or the ones it keeps)."""
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     stub(_point_series())
     fs = _make_set([NITRATE, SILICATE])
@@ -790,7 +790,7 @@ def test_sel_then_plot_renders_only_the_selected_variable(stub):
 
 
 def test_sel_then_plot_rows_by_source(stub):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(_point_series())
     fs = make_field(["stub_a", "stub_b"], [NITRATE, SILICATE])
@@ -800,7 +800,7 @@ def test_sel_then_plot_rows_by_source(stub):
 
 # -- a member whose source doesn't actually carry the requested variable ----------------
 #
-# Regression for `osk.field([...], "alkalinity").plot()` raising a bare KeyError when
+# Regression for `om.field([...], "alkalinity").plot()` raising a bare KeyError when
 # one station's source never carried the variable at all (`.sel()` matches by the
 # *requested* name only, never touching data -- see FieldSet.sel's own docstring --
 # so a station like that survives narrowing and only fails at .plot() time). Mirrors
@@ -811,7 +811,7 @@ def test_sel_then_plot_rows_by_source(stub):
 @pytest.fixture
 def unavailable_on(monkeypatch):
     """Report the given sources as not carrying whatever variable is asked for."""
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def use(*missing_sources: str):
         real = comparison._variable_available
@@ -827,7 +827,7 @@ def unavailable_on(monkeypatch):
 
 
 def test_plot_skips_a_member_whose_source_lacks_the_variable(stub, unavailable_on):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(_point_series())
     unavailable_on("stub_b")
@@ -840,7 +840,7 @@ def test_plot_skips_a_member_whose_source_lacks_the_variable(stub, unavailable_o
 
 
 def test_plot_raises_a_clear_error_when_nothing_is_available(stub, unavailable_on):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(_point_series())
     unavailable_on("stub_a", "stub_b")
@@ -850,7 +850,7 @@ def test_plot_raises_a_clear_error_when_nothing_is_available(stub, unavailable_o
 
 
 def test_plot_is_unchanged_and_silent_when_every_member_is_available(stub, unavailable_on):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     stub(_point_series())
     fs = make_field(["stub_a", "stub_b"], NITRATE)
@@ -888,7 +888,7 @@ def test_a_set_without_a_title_draws_none(stub):
 
 
 def test_a_set_title_is_the_default_figure_title_in_both_renderers(stub):
-    from ocean_skill.field import FieldSet
+    from ocean_metrics.field import FieldSet
 
     stub(_point_series())
     fs = FieldSet(list(_make_set([NITRATE, SILICATE])), title="Why this is here")
@@ -899,7 +899,7 @@ def test_a_set_title_is_the_default_figure_title_in_both_renderers(stub):
 
 
 def test_a_set_title_survives_sel(stub):
-    from ocean_skill.field import FieldSet
+    from ocean_metrics.field import FieldSet
 
     stub(_point_series())
     fs = FieldSet(list(_make_set([NITRATE, SILICATE])), title="Kept")
@@ -909,7 +909,7 @@ def test_a_set_title_survives_sel(stub):
 
 def test_a_set_title_reaches_the_lone_map_branch_too(stub):
     """A one-member set of maps hands off to Field.plot, which must see the title."""
-    from ocean_skill.field import FieldSet
+    from ocean_metrics.field import FieldSet
 
     stub(_gridded_map(nt=1))
     members = list(_make_set([NITRATE], select={"time": "2012-01"}))
@@ -1008,7 +1008,7 @@ def test_a_domain_mean_series_is_titled_a_domain_mean_not_a_station(stub):
 
 
 def test_a_box_mean_keeps_reading_mean_over_its_region(stub):
-    from ocean_skill.comparison import _region_label
+    from ocean_metrics.comparison import _region_label
 
     region = [165.0, 5.0, 175.0, 15.0]
     stub(_domain_mean_levels(region=region))
@@ -1176,11 +1176,11 @@ def _roms_time_column(n: int = 5):
 def test_a_roms_domain_mean_over_surface_100_200_end_to_end(monkeypatch):
     """Run a ROMS domain mean over surface/100/200 through the real pipeline.
 
-    ``osk.field(src, [temp, salt], select={"depth": ["surface", 100, 200]},
+    ``om.field(src, [temp, salt], select={"depth": ["surface", 100, 200]},
     aggregate={"lon": "mean", "lat": "mean"}).plot()`` -- the real pipeline's attrs
     (spatial_mean, the z coordinate's level_labels) must be what the plot reads.
     """
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     ds, meta = _roms_time_column()
     monkeypatch.setattr(

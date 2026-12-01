@@ -25,8 +25,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 TEMP = "sea_water_temperature"
 IRON = "mole_concentration_of_dissolved_iron_in_sea_water"
@@ -136,7 +136,7 @@ def test_maps_of_several_variables_keep_their_variable_titles(renderer):
 
 
 def test_map_title_helper_names_only_the_parts_that_differ():
-    from ocean_skill.plot._titles import map_panel_titles
+    from ocean_metrics.plot._titles import map_panel_titles
 
     a = _map_item("mean", depth="0 m")
     b = _map_item("mean", depth="200 m")
@@ -188,9 +188,9 @@ def test_depth_by_statistic_is_a_grid_with_a_bar_per_statistic_column():
     # statistics across the top, titled once; levels down the left edge
     assert _mpl_titles(fig) == ["mean", "std of monthly means"]
     row_labels = [
-        ax._osk_row_label.get_text()
+        ax._om_row_label.get_text()
         for ax in fig.axes[:4]
-        if hasattr(ax, "_osk_row_label")
+        if hasattr(ax, "_om_row_label")
     ]
     assert row_labels == ["0 m", "200 m"]
     # the two panels of a column are on one scale; the columns are not
@@ -252,16 +252,16 @@ def test_the_transposed_depth_statistic_grid_titles_by_its_margins_too():
     )
     assert _mpl_titles(fig) == ["0 m", "200 m"]
     labels = [
-        ax._osk_row_label.get_text()
+        ax._om_row_label.get_text()
         for ax in fig.axes[:4]
-        if hasattr(ax, "_osk_row_label")
+        if hasattr(ax, "_om_row_label")
     ]
     assert labels == ["mean", "std of monthly means"]
 
 
 def _stub_fields(monkeypatch):
     """Stub a source whose iron field is cut at the depths ``select`` asks for."""
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def fake(source, variable, select, aggregate, **kwargs):
         std = "reduce" in str(aggregate)
@@ -284,7 +284,7 @@ _AGGREGATES = [
 
 
 def test_a_fieldset_over_levels_and_statistics_draws_the_grid(monkeypatch):
-    from ocean_skill.field import field
+    from ocean_metrics.field import field
 
     _stub_fields(monkeypatch)
     fs = field("run", "iron", select={"depth": [0, 200]}, aggregate=_AGGREGATES)
@@ -300,7 +300,7 @@ def test_a_fieldset_over_levels_and_statistics_draws_the_grid(monkeypatch):
 
 
 def test_a_fieldset_that_does_not_factor_keeps_the_free_grid(monkeypatch):
-    from ocean_skill.field import field
+    from ocean_metrics.field import field
 
     _stub_fields(monkeypatch)
     # statistics only (one level each): the free grid, titled by statistic
@@ -309,20 +309,20 @@ def test_a_fieldset_that_does_not_factor_keeps_the_free_grid(monkeypatch):
     )
     assert _mpl_titles(fig) == ["mean", "std of monthly means"]
     # a bar per panel, not one per column
-    assert len([ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]) == 2
-    assert not any(getattr(ax, "_osk_row_label", None) for ax in fig.axes)
+    assert len([ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]) == 2
+    assert not any(getattr(ax, "_om_row_label", None) for ax in fig.axes)
 
 
 def test_depth_by_statistic_is_left_to_a_caller_who_arranged_the_grid_themselves(
     monkeypatch,
 ):
-    from ocean_skill.field import field
+    from ocean_metrics.field import field
 
     _stub_fields(monkeypatch)
     fs = field("run", "iron", select={"depth": [0, 200]}, aggregate=_AGGREGATES)
     fig = fs.plot(tiles=False, ncols=1, shared_limits=False)
     assert fig.axes[0].get_gridspec().ncols == 1
-    assert len([ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]) == 4
+    assert len([ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]) == 4
     assert _mpl_titles(fig) == [
         "mean · 0 m",
         "mean · 200 m",
@@ -364,7 +364,7 @@ def test_a_long_difference_bar_label_is_stacked_to_fit_its_bar():
     bars = [
         ax
         for ax in fig.axes
-        if getattr(ax, "_osk_cbar_parents", None)
+        if getattr(ax, "_om_cbar_parents", None)
         and "test" in ax.yaxis.label.get_text()
     ]
     assert len(bars) == 5
@@ -597,7 +597,7 @@ def test_a_lone_section_comparison_can_ask_for_its_difference_alone():
 
 
 def test_a_comparison_set_of_one_draws_its_difference_through_the_grid():
-    from ocean_skill.comparison import ComparisonSet
+    from ocean_metrics.comparison import ComparisonSet
 
     class _Comparison:
         family = "field_row"
@@ -704,7 +704,7 @@ def test_a_long_row_label_does_not_shrink_the_maps(recwarn):
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     for ax in fig.axes:
-        label = getattr(ax, "_osk_row_label", None)
+        label = getattr(ax, "_om_row_label", None)
         if label is not None:  # wrapped to sit beside its own row
             assert label.get_window_extent(renderer).height <= (
                 ax.get_window_extent(renderer).height * 1.02
@@ -715,9 +715,9 @@ def test_a_long_row_label_is_wrapped_at_word_boundaries():
     items = [_row("sea surface chlorophyll a std of monthly means", 0.2)] * 2
     fig = render(_grid(items), renderer="matplotlib")
     texts = [
-        ax._osk_row_label.get_text()
+        ax._om_row_label.get_text()
         for ax in fig.axes
-        if getattr(ax, "_osk_row_label", None) is not None
+        if getattr(ax, "_om_row_label", None) is not None
     ]
     assert all("\n" in t for t in texts)
     assert all(
@@ -729,9 +729,9 @@ def test_a_long_row_label_is_wrapped_at_word_boundaries():
 def test_a_short_row_label_is_left_on_one_line():
     fig = render(_grid([_row("temp", 0.5), _row("salt", 0.2)]), renderer="matplotlib")
     assert all(
-        "\n" not in ax._osk_row_label.get_text()
+        "\n" not in ax._om_row_label.get_text()
         for ax in fig.axes
-        if getattr(ax, "_osk_row_label", None) is not None
+        if getattr(ax, "_om_row_label", None) is not None
     )
 
 
@@ -751,7 +751,7 @@ def _map_panels(fig):
         ax
         for ax in fig.axes
         if ax.get_visible()
-        and not getattr(ax, "_osk_cbar_parents", None)
+        and not getattr(ax, "_om_cbar_parents", None)
         and ax.get_subplotspec() is not None
     ]
 
@@ -783,8 +783,8 @@ def _text_boxes(fig):
     for i, ax in enumerate(fig.axes):
         if not ax.get_visible():
             continue
-        if getattr(ax, "_osk_cbar_parents", None):
-            horizontal = ax._osk_cbar_horizontal
+        if getattr(ax, "_om_cbar_parents", None):
+            horizontal = ax._om_cbar_horizontal
             axis = ax.xaxis if horizontal else ax.yaxis
             texts = [axis.label, *(axis.get_ticklabels())]
             out += [
@@ -795,7 +795,7 @@ def _text_boxes(fig):
             continue
         if ax.get_title():
             out.append((f"title{i}", ax.title.get_window_extent(renderer)))
-        label = getattr(ax, "_osk_row_label", None)
+        label = getattr(ax, "_om_row_label", None)
         if label is not None:
             out.append((f"row{i}", label.get_window_extent(renderer)))
         for artist in ax.artists:
@@ -843,7 +843,7 @@ def test_a_compare_grids_maps_fill_their_columns():
 
 
 def test_the_height_follows_the_larger_maps():
-    from ocean_skill.plot.typography import SUPTITLE_ALLOWANCE
+    from ocean_metrics.plot.typography import SUPTITLE_ALLOWANCE
 
     fig = _four_row_grid()
     width, height = fig.get_size_inches()
@@ -867,7 +867,7 @@ def test_an_explicit_figsize_is_left_exactly_as_asked():
 
 
 def test_a_capped_canvas_bounds_how_tall_the_figure_grows():
-    from ocean_skill.plot.typography import SUPTITLE_ALLOWANCE
+    from ocean_metrics.plot.typography import SUPTITLE_ALLOWANCE
 
     fig = _four_row_grid(size=(8.5, 5.5))
     assert fig.get_size_inches()[1] <= 5.5 - SUPTITLE_ALLOWANCE + 1e-6
@@ -898,13 +898,13 @@ def test_a_depth_by_statistic_grid_fills_its_columns():
 
 
 def test_stacked_sections_reach_their_design_shape_and_the_page_width():
-    from ocean_skill.plot.typography import SECTION_ASPECT
+    from ocean_metrics.plot.typography import SECTION_ASPECT
 
     items = [_section_row_item(f"s{i}", 0.5 * (i + 1)) for i in range(3)]
     fig = render(_grid(items, family="section_row"), renderer="matplotlib")
     fig.canvas.draw()
     width, height = fig.get_size_inches()
-    panels = [ax for ax in fig.axes if not getattr(ax, "_osk_cbar_parents", None)]
+    panels = [ax for ax in fig.axes if not getattr(ax, "_om_cbar_parents", None)]
     assert len(panels) == 9
     for ax in panels:
         box = ax.get_position()
@@ -924,7 +924,7 @@ def test_interactive_frames_already_follow_the_map_aspect():
     """
     from bokeh.plotting import figure
 
-    from ocean_skill.plot.typography import clamp_aspect
+    from ocean_metrics.plot.typography import clamp_aspect
 
     rows = [_row("a", 1.0), _row("b", 2.0)]
     obj = render(_grid(rows, tiles=False), renderer="holoviews")

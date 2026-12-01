@@ -13,9 +13,9 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import ocean_skill as osk
-from ocean_skill.comparison import _flatten
-from ocean_skill.suites.pages import MetricRecord
+import ocean_metrics as om
+from ocean_metrics.comparison import _flatten
+from ocean_metrics.suites.pages import MetricRecord
 
 
 def _row(variable, depth, corr, bias):
@@ -72,6 +72,6 @@ def test_the_summary_figure_draws_every_record():
     ]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fig = osk.summary(_records(rows), kind="target", color_by="variable")
+        fig = om.summary(_records(rows), kind="target", color_by="variable")
     points = sum(len(c.get_offsets()) for a in fig.axes for c in a.collections)
     assert points >= 3

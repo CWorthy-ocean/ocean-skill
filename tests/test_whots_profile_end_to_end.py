@@ -1,10 +1,10 @@
 """A WHOTS-shaped ``timeSeriesProfile`` source, read and compared end to end.
 
-Mocks only ``osk.read``/``catalog.resolve`` (mirroring ``tests/test_comparison.py``'s
+Mocks only ``om.read``/``catalog.resolve`` (mirroring ``tests/test_comparison.py``'s
 own pattern), so the real ``_prepare``/``align``/``match_axis`` pipeline runs against
 a source shaped exactly like the real catalog entry: ``axes: {Z: DEPTH, T: TIME}``,
 ``featureType: timeSeriesProfile``, the axis left spelled uppercase since nothing in
-the catalog renames it (see ``ocean_skill/catalogs/whots.yaml``).
+the catalog renames it (see ``ocean_metrics/catalogs/whots.yaml``).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.align import TIME_DEPTH_OVER
+from ocean_metrics.align import TIME_DEPTH_OVER
 
 TEMPERATURE = "sea_water_temperature"
 
@@ -69,8 +69,8 @@ def _gridded_test_lane(n_time: int = 6) -> xr.Dataset:
 
 @pytest.fixture
 def whots_and_model(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog, comparison
+    import ocean_metrics as om
+    from ocean_metrics import catalog, comparison
 
     lanes = {"whots_station": _whots_dataset(), "run_new": _gridded_test_lane()}
     metas = {
@@ -78,7 +78,7 @@ def whots_and_model(monkeypatch):
         "run_new": {"standard_names": {"sea_water_temperature": "sea_water_temperature"}},
     }
 
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -89,8 +89,8 @@ def whots_and_model(monkeypatch):
 
 def test_whots_depth_axis_resolves_despite_being_uppercase(whots_and_model):
     """The core Stage-1/Stage-3 claim: DEPTH (uppercase, no CF attrs) is found."""
-    from ocean_skill.comparison import _prepare
-    from ocean_skill.tabular import is_frame
+    from ocean_metrics.comparison import _prepare
+    from ocean_metrics.tabular import is_frame
 
     obj = whots_and_model["whots_station"]
     meta = _whots_meta()
@@ -105,7 +105,7 @@ def test_a_bare_read_of_whots_implies_a_profile(whots_and_model, monkeypatch):
     depth defaults to the station's own levels, not a scalar surface) keeps both axes,
     pooled to one metric, decided at construction exactly as compare() decides it.
     """
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -121,7 +121,7 @@ def test_a_depth_list_with_time_pinned_reads_as_a_profile_end_to_end(
     """select={"depth": [...], "time": <instant>}: time collapses, depth survives
     -- over="Z" is implied, and the comparison draws as a profile.
     """
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

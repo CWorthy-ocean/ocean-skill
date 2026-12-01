@@ -21,7 +21,7 @@ Usage:
 
 Environment:
     GH_TOKEN: token for the GitHub API fallback (the workflow's GITHUB_TOKEN).
-    GITHUB_REPOSITORY: owner/repo to query; defaults to CWorthy-ocean/ocean-skill.
+    GITHUB_REPOSITORY: owner/repo to query; defaults to CWorthy-ocean/ocean-metrics.
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def pr_from_subject(subject: str) -> int | None:
 
 def pr_from_github(sha: str) -> int | None:
     """Return the merged PR GitHub associates with commit *sha*, if any."""
-    repo = os.environ.get("GITHUB_REPOSITORY", "CWorthy-ocean/ocean-skill")
+    repo = os.environ.get("GITHUB_REPOSITORY", "CWorthy-ocean/ocean-metrics")
     try:
         result = subprocess.run(
             [

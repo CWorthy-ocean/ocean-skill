@@ -3,7 +3,7 @@ requires = ["setuptools>=77", "setuptools-scm>=8", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ocean-skill"
+name = "ocean-metrics"
 dynamic = ["version"]
 description = "Model–data validation for ocean models: align model output with observations, compute skill metrics, and plot the comparison."
 readme = "README.md"
@@ -44,7 +44,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Visualization",
 ]
 
-# `pip install ocean-skill` gives a working core: reading, aligning, metrics, static
+# `pip install ocean-metrics` gives a working core: reading, aligning, metrics, static
 # plots, and the reference readers (virtualizarr and friends). Interactive plots, tides
 # and Copernicus access are extras. The heavy geoscience libraries are still imported
 # inside function bodies, so the package imports quickly.
@@ -57,23 +57,23 @@ classifiers = [
 dependencies = [
     "numpy",
     "pandas",
-    "scipy",  # interpolation in ocean_skill.align; also xarray's scipy netCDF3 engine
+    "scipy",  # interpolation in ocean_metrics.align; also xarray's scipy netCDF3 engine
     "xarray",
     "dask",
     "netcdf4",
     "h5netcdf",
-    "zarr",  # storage format for the aligned-result cache (ocean_skill.cache)
+    "zarr",  # storage format for the aligned-result cache (ocean_metrics.cache)
     "fsspec",
     "aiohttp",  # fsspec's http(s):// filesystem needs this for remote reads
     "requests",  # some fsspec/pooch remote-fetch paths use this instead
     "intake>=2",  # the Take2 API (intake.readers) that the catalogs are built on
     "intake-erddap",
     "cf_pandas",  # intake-erddap hard-imports this; it is not pulled in as a dependency
-    # Imported with ocean_skill: the vocabulary registers its criteria with cf-xarray,
-    # and the units registry is cf_xarray.units' (see ocean_skill/vocab/).
+    # Imported with ocean_metrics: the vocabulary registers its criteria with cf-xarray,
+    # and the units registry is cf_xarray.units' (see ocean_metrics/vocab/).
     "cf_xarray",
     # Units: one shared pint registry so gridded (xarray) and point/timeseries
-    # (pandas) data are directly comparable -- see ocean_skill.units.
+    # (pandas) data are directly comparable -- see ocean_metrics.units.
     "pint",
     "pint-xarray",
     "pint-pandas",
@@ -115,13 +115,13 @@ interactive = [
     "panel",  # hosts static + interactive side by side
     "anywidget",
 ]
-# PL33 tidal low-pass filter (ocean_skill.detide). Tidal harmonic analysis needs pyfes,
+# PL33 tidal low-pass filter (ocean_metrics.detide). Tidal harmonic analysis needs pyfes,
 # which is conda-only -- see the note on dependencies.
 tides = ["oceans"]
 copernicus = ["copernicusmarine"]
 # psutil is optional at runtime (per-page memory in the suite log) so it is only here.
 all = [
-    "ocean-skill[interactive,tides,copernicus]",
+    "ocean-metrics[interactive,tides,copernicus]",
     "psutil",
 ]
 dev = [
@@ -145,36 +145,36 @@ docs = [
 ]
 
 [project.scripts]
-ocean-skill-run = "ocean_skill.suites.run:main"
-ocean-skill-suite = "ocean_skill.suites.new:main"
+ocean-metrics-run = "ocean_metrics.suites.run:main"
+ocean-metrics-suite = "ocean_metrics.suites.new:main"
 
 [project.urls]
-Homepage = "https://github.com/CWorthy-ocean/ocean-skill"
+Homepage = "https://github.com/CWorthy-ocean/ocean-metrics"
 Documentation = "https://ocean-metrics.readthedocs.io"
-Source = "https://github.com/CWorthy-ocean/ocean-skill"
-Issues = "https://github.com/CWorthy-ocean/ocean-skill/issues"
+Source = "https://github.com/CWorthy-ocean/ocean-metrics"
+Issues = "https://github.com/CWorthy-ocean/ocean-metrics/issues"
 Changelog = "https://ocean-metrics.readthedocs.io/en/latest/releases.html"
 
 [tool.setuptools_scm]
 fallback_version = "9999"
 
 [tool.setuptools.packages.find]
-include = ["ocean_skill*"]
+include = ["ocean_metrics*"]
 exclude = ["tests", "tests.*", "docs", "docs.*", "examples", "examples.*", "ci", "ci.*"]
 
 [tool.setuptools.package-data]
-# Ship the packaged reference catalogs. ocean_skill/catalogs/ is data, not a package
+# Ship the packaged reference catalogs. ocean_metrics/catalogs/ is data, not a package
 # (no __init__.py), so it needs its own entry -- a top-level "*" glob doesn't recurse
 # into it.
-"ocean_skill" = [
+"ocean_metrics" = [
     "catalogs/*.yaml", "catalogs/*.yml", "catalogs/README.md",
     # The shared vocabulary and units definitions -- data, not a package, and laid out
     # so the folder can move to its own home unchanged.
     "vocab/*.yaml", "vocab/*.txt", "vocab/README.md",
 ]
-# The suite templates `ocean-skill-suite new` fills in: data inside a package
-# (ocean_skill.suites has an __init__.py), so they ship as its package data.
-"ocean_skill.suites" = ["templates/*.yaml"]
+# The suite templates `ocean-metrics-suite new` fills in: data inside a package
+# (ocean_metrics.suites has an __init__.py), so they ship as its package data.
+"ocean_metrics.suites" = ["templates/*.yaml"]
 
 # check-manifest builds a clean sdist from a git-free copy of the tree, so files that
 # setuptools_scm's VCS file finder would normally pick up (it needs .git) are reported
@@ -241,7 +241,7 @@ issue_pattern = "\\d+"
 # misnamed file in docs/changes/ instead of silently leaving it out of the release.
 # (README.md is always ignored.)
 ignore = []
-issue_format = "[#{issue}](https://github.com/CWorthy-ocean/ocean-skill/pull/{issue})"
+issue_format = "[#{issue}](https://github.com/CWorthy-ocean/ocean-metrics/pull/{issue})"
 
 [[tool.towncrier.type]]
 directory = "breaking"
@@ -292,7 +292,7 @@ show-fixes = true
 # _taylor.py is vendored upstream code (public domain); keep it byte-close to
 # its source so it stays diffable against the gist. .claude holds agent worktrees,
 # which live under the repo root.
-extend-exclude = ["docs", "ocean_skill/plot/_taylor.py", ".claude"]
+extend-exclude = ["docs", "ocean_metrics/plot/_taylor.py", ".claude"]
 
 [tool.ruff.lint]
 # I=isort, E/W=pycodestyle, F=pyflakes, D=pydocstyle, RUF=ruff, UP=pyupgrade.

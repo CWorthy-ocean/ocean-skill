@@ -54,7 +54,7 @@ def lanes():
 @pytest.fixture
 def stub(monkeypatch, lanes):
     """Serve the two lanes in place of real sources, and draw no domain box."""
-    import ocean_skill.comparison as comparison
+    import ocean_metrics.comparison as comparison
 
     monkeypatch.setattr(
         comparison, "prepare_source", lambda source, *a, **k: (lanes[source], None)
@@ -70,7 +70,7 @@ def _scored(*, quiet: bool = True, **kwargs):
     reference with no declared period, a 30-step overlap — so a test asserting on a
     *particular* warning turns it off rather than fishing that one out of the noise.
     """
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with warnings.catch_warnings():
         if quiet:
@@ -115,7 +115,7 @@ def test_coverage_is_computed_once_for_a_static_mask(stub):
 
 
 def test_a_moving_mask_pays_for_itself_and_says_so(monkeypatch, lanes):
-    import ocean_skill.comparison as comparison
+    import ocean_metrics.comparison as comparison
 
     gappy = lanes["model"].copy()
     # a whole *bin* missing at one cell, not a few hours of it: the bin average skips
@@ -134,7 +134,7 @@ def test_a_moving_mask_pays_for_itself_and_says_so(monkeypatch, lanes):
 
 def test_a_second_surviving_axis_is_still_refused(stub, lanes):
     """One axis is scored over; a figure has nothing to do with a further one."""
-    import ocean_skill.comparison as comparison
+    import ocean_metrics.comparison as comparison
 
     with_depth = lanes["sat"].expand_dims(depth=[0.0, 50.0])
     monkeypatch = pytest.MonkeyPatch()
@@ -166,7 +166,7 @@ def test_the_default_maps_are_the_taylor_and_target_quantities(stub):
 
 def test_a_map_cell_is_that_cells_own_series_scored(stub):
     """The maps must be the metric, not something adjacent to it."""
-    from ocean_skill import metrics as _metrics
+    from ocean_metrics import metrics as _metrics
 
     comparison = _scored()
     maps = comparison.pointwise_metrics("bias", "corr")
@@ -192,7 +192,7 @@ def test_the_overall_record_says_it_was_scored_over_an_axis(stub):
 
 def test_the_overall_number_describes_the_cells_the_maps_show(stub):
     """A number beside a figure that covers a different domain is worse than none."""
-    from ocean_skill import metrics as _metrics
+    from ocean_metrics import metrics as _metrics
 
     comparison = _scored(min_pairs=25)
     enough = comparison.pointwise_metrics("n")["n"] >= 25
@@ -202,7 +202,7 @@ def test_the_overall_number_describes_the_cells_the_maps_show(stub):
 
 def test_thin_cells_are_masked_in_every_map_but_counted_in_n(monkeypatch, lanes):
     """Cloud gaps: bias and corr have to cover the same cells to be readable."""
-    import ocean_skill.comparison as comparison
+    import ocean_metrics.comparison as comparison
 
     gapped = lanes["sat"].copy()
     gapped[3:, 0, :] = np.nan  # a southern strip observed on only three days
@@ -226,7 +226,7 @@ def test_thin_cells_are_masked_in_every_map_but_counted_in_n(monkeypatch, lanes)
 
 
 def test_maps_need_an_axis_to_score_along(stub):
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     plain = Comparison(
         reference="sat",
@@ -244,7 +244,7 @@ def test_maps_need_an_axis_to_score_along(stub):
 
 def test_a_plain_comparison_of_the_same_pair_is_still_refused(stub):
     """The gate is intact, and now names over= as a third way forward."""
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     with pytest.raises(ValueError) as excinfo:
         Comparison(reference="sat", test="model", variable=NITRATE, cache=False).align()

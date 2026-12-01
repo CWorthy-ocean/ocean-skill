@@ -3,7 +3,7 @@
 A suite page can compare two model runs' initial conditions -- single restart
 snapshots dated months apart -- with ``aggregate={"time": "mean"}``. The read-free
 "no declared overlap in time" skip
-(:func:`ocean_skill.comparison._provably_disjoint_axes`) used to drop every such
+(:func:`ocean_metrics.comparison._provably_disjoint_axes`) used to drop every such
 pair before it was read. When *both* lanes' aggregates reduce the time axis away,
 the time check is moot -- as it already is for a climatology -- but *space* still
 disqualifies, and one lane reducing time while the other keeps a series is still a
@@ -24,9 +24,9 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog, comparison
-from ocean_skill.comparison import _both_lanes_reduce_time, compare
+import ocean_metrics as om
+from ocean_metrics import catalog, comparison
+from ocean_metrics.comparison import _both_lanes_reduce_time, compare
 
 VARIABLE = "sea_water_potential_temperature"
 LON = np.array([200.0, 200.5, 201.0])
@@ -84,8 +84,8 @@ def _install(monkeypatch, *, ref_lon=LON, ref_lat=LAT):
             _meta(REF_TIMES, ref_lon, ref_lat),
         ),
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: sources[name][0])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr(om, "read", lambda name, **kw: sources[name][0])
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: sources[name][0])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=sources[name][1])
     )

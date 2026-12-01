@@ -1,6 +1,6 @@
 """A ROMS file with a single horizontal cell is still a grid.
 
-:func:`ocean_skill.build.guess_feature_type` counts a horizontal dimension only when it
+:func:`ocean_metrics.build.guess_feature_type` counts a horizontal dimension only when it
 is longer than one, so a ROMS file cut down to one ``eta_rho`` x one ``xi_rho`` cell (a
 point extraction, a one-column test case) looked like a fixed point -- a
 ``timeSeriesProfile`` in the classic layout (valued ``s_rho``), a ``timeSeries`` in the
@@ -24,8 +24,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import build
+import ocean_metrics as om
+from ocean_metrics import build
 
 
 def _classic_roms(ny: int, nx: int, ns: int, nt: int) -> xr.Dataset:
@@ -185,7 +185,7 @@ def test_a_callers_featuretype_still_wins_over_the_grid_rule(tmp_path):
 def test_a_one_cell_roms_entry_reads_back_as_the_grid_it_is(
     tmp_path, isolated_catalogs
 ):
-    """Catalog -> ``osk.read``: a ``grid`` on one cell, with its depth coordinate."""
+    """Catalog -> ``om.read``: a ``grid`` on one cell, with its depth coordinate."""
     nc = tmp_path / "point_his.nc"
     _classic_roms(1, 1, 4, 3).to_netcdf(nc)
     out = build.build_catalog(
@@ -195,7 +195,7 @@ def test_a_one_cell_roms_entry_reads_back_as_the_grid_it_is(
     md = intake.from_yaml_file(str(out))["run"].metadata
     assert md["featureType"] == "grid"
 
-    ds = osk.read("onecell:run")
+    ds = om.read("onecell:run")
 
     assert ds.attrs["featureType"] == "grid"
     assert ds.sizes["eta_rho"] == 1

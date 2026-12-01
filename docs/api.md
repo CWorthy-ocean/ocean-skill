@@ -9,8 +9,8 @@ to its full documentation.
 Two of the names are objects that act as both a module and a function, so that
 `om.plot(...)` and `om.table(...)` work as calls while `om.plot.registry` and
 `om.table.MetricsTable` still work as modules. They are documented below through the
-functions they call: {func}`om.plot <ocean_skill.combine.plot>` and
-{func}`om.table <ocean_skill.comparison.table>`.
+functions they call: {func}`om.plot <ocean_metrics.combine.plot>` and
+{func}`om.table <ocean_metrics.comparison.table>`.
 
 ## Catalogs and discovery
 
@@ -22,21 +22,21 @@ is a live view of everything discovered on the {doc}`search path <configuration>
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.catalog.find
-   ~ocean_skill.catalog.find_catalogs
-   ~ocean_skill.catalog.describe
-   ~ocean_skill.catalog.match_report
-   ~ocean_skill.catalog.coord_report
-   ~ocean_skill.catalog.overlap
-   ~ocean_skill.catalog.Overlap
-   ~ocean_skill.catalog.add_search_path
-   ~ocean_skill.catalog.search_paths
-   ~ocean_skill.catalog.fingerprint
-   ~ocean_skill.casts.names
-   ~ocean_skill.pick.pick_path
+   ~ocean_metrics.catalog.find
+   ~ocean_metrics.catalog.find_catalogs
+   ~ocean_metrics.catalog.describe
+   ~ocean_metrics.catalog.match_report
+   ~ocean_metrics.catalog.coord_report
+   ~ocean_metrics.catalog.overlap
+   ~ocean_metrics.catalog.Overlap
+   ~ocean_metrics.catalog.add_search_path
+   ~ocean_metrics.catalog.search_paths
+   ~ocean_metrics.catalog.fingerprint
+   ~ocean_metrics.casts.names
+   ~ocean_metrics.pick.pick_path
 ```
 
-`om.cast_names` is {func}`ocean_skill.casts.names`, and `om.qc` is the module of provider
+`om.cast_names` is {func}`ocean_metrics.casts.names`, and `om.qc` is the module of provider
 quality-flag helpers ({doc}`guide/catalogs`).
 
 ## Building catalogs
@@ -50,22 +50,22 @@ catalog. Import the module: `from ocean_metrics import build`.
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.build.make_kerchunk
-   ~ocean_skill.build.build_kerchunk
-   ~ocean_skill.build.new_catalog
-   ~ocean_skill.build.add_source
-   ~ocean_skill.build.add_sources
-   ~ocean_skill.build.add_catalog
-   ~ocean_skill.build.add_boundary_sources
-   ~ocean_skill.build.add_forcing_source
-   ~ocean_skill.build.add_river_source
-   ~ocean_skill.build.add_initial_conditions
-   ~ocean_skill.build.add_erddap_source
-   ~ocean_skill.build.add_copernicus_source
-   ~ocean_skill.build.build_catalog
-   ~ocean_skill.build.ensure_catalog
-   ~ocean_skill.build.open_reference
-   ~ocean_skill.build.save
+   ~ocean_metrics.build.make_kerchunk
+   ~ocean_metrics.build.build_kerchunk
+   ~ocean_metrics.build.new_catalog
+   ~ocean_metrics.build.add_source
+   ~ocean_metrics.build.add_sources
+   ~ocean_metrics.build.add_catalog
+   ~ocean_metrics.build.add_boundary_sources
+   ~ocean_metrics.build.add_forcing_source
+   ~ocean_metrics.build.add_river_source
+   ~ocean_metrics.build.add_initial_conditions
+   ~ocean_metrics.build.add_erddap_source
+   ~ocean_metrics.build.add_copernicus_source
+   ~ocean_metrics.build.build_catalog
+   ~ocean_metrics.build.ensure_catalog
+   ~ocean_metrics.build.open_reference
+   ~ocean_metrics.build.save
 ```
 
 ## Vocabulary and extension points
@@ -78,12 +78,12 @@ change to the package itself.
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.vocabulary.register
-   ~ocean_skill.vocabulary.add_alias
-   ~ocean_skill.vocabulary.add_pattern
-   ~ocean_skill.operators.register_calculator
-   ~ocean_skill.operators.register_derived
-   ~ocean_skill.metrics.register
+   ~ocean_metrics.vocabulary.register
+   ~ocean_metrics.vocabulary.add_alias
+   ~ocean_metrics.vocabulary.add_pattern
+   ~ocean_metrics.operators.register_calculator
+   ~ocean_metrics.operators.register_derived
+   ~ocean_metrics.metrics.register
 ```
 
 ## Reading
@@ -93,8 +93,8 @@ change to the package itself.
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.sources.read
-   ~ocean_skill.detide.detide
+   ~ocean_metrics.sources.read
+   ~ocean_metrics.detide.detide
 ```
 
 ## Comparing
@@ -107,10 +107,10 @@ change to the package itself.
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.comparison.compare
-   ~ocean_skill.comparison.Comparison
-   ~ocean_skill.comparison.ComparisonSet
-   ~ocean_skill.comparison.summary
+   ~ocean_metrics.comparison.compare
+   ~ocean_metrics.comparison.Comparison
+   ~ocean_metrics.comparison.ComparisonSet
+   ~ocean_metrics.comparison.summary
 ```
 
 ## Fields, extrema and property plots
@@ -122,14 +122,14 @@ One source with no reference, and the plots that need two variables of the same 
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.field.field
-   ~ocean_skill.field.Field
-   ~ocean_skill.field.FieldSet
-   ~ocean_skill.field.Cross
-   ~ocean_skill.extrema.Extremum
-   ~ocean_skill.extrema.Extrema
-   ~ocean_skill.xy.XY
-   ~ocean_skill.xy.TS
+   ~ocean_metrics.field.field
+   ~ocean_metrics.field.Field
+   ~ocean_metrics.field.FieldSet
+   ~ocean_metrics.field.Cross
+   ~ocean_metrics.extrema.Extremum
+   ~ocean_metrics.extrema.Extrema
+   ~ocean_metrics.xy.XY
+   ~ocean_metrics.xy.TS
 ```
 
 ## Run health and inputs
@@ -141,12 +141,12 @@ Diagnostics for model runs and the input files that drove them.
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.run_health.health
-   ~ocean_skill.run_health.RunHealth
-   ~ocean_skill.river_inputs.rivers
-   ~ocean_skill.river_inputs.RiverInputs
-   ~ocean_skill.input_integrity.input_health
-   ~ocean_skill.input_integrity.InputHealth
+   ~ocean_metrics.run_health.health
+   ~ocean_metrics.run_health.RunHealth
+   ~ocean_metrics.river_inputs.rivers
+   ~ocean_metrics.river_inputs.RiverInputs
+   ~ocean_metrics.input_integrity.input_health
+   ~ocean_metrics.input_integrity.InputHealth
 ```
 
 ## Plots and summaries
@@ -156,9 +156,9 @@ Diagnostics for model runs and the input files that drove them.
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.combine.plot
-   ~ocean_skill.plot.map_locations.map_locations
-   ~ocean_skill.plot.map_metrics.map_metrics
+   ~ocean_metrics.combine.plot
+   ~ocean_metrics.plot.map_locations.map_locations
+   ~ocean_metrics.plot.map_metrics.map_metrics
 ```
 
 ## Tables
@@ -168,8 +168,8 @@ Diagnostics for model runs and the input files that drove them.
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.comparison.table
-   ~ocean_skill.table.MetricsTable
+   ~ocean_metrics.comparison.table
+   ~ocean_metrics.table.MetricsTable
 ```
 
 ## Caching and outputs
@@ -182,19 +182,19 @@ the outputs tree, which is yours to keep. See {doc}`configuration` for where eac
    :toctree: generated
    :nosignatures:
 
-   ~ocean_skill.cache.info
-   ~ocean_skill.cache.enable
-   ~ocean_skill.cache.disable
-   ~ocean_skill.cache.enabled
-   ~ocean_skill.cache.base_dir
-   ~ocean_skill.cache.path
-   ~ocean_skill.cache.obs_dir
-   ~ocean_skill.cache.clear
-   ~ocean_skill.cache.verbose
-   ~ocean_skill.outputs.info
-   ~ocean_skill.outputs.base_dir
-   ~ocean_skill.outputs.set_base
-   ~ocean_skill.outputs.project_dir
-   ~ocean_skill.outputs.figures_dir
-   ~ocean_skill.outputs.metrics_dir
+   ~ocean_metrics.cache.info
+   ~ocean_metrics.cache.enable
+   ~ocean_metrics.cache.disable
+   ~ocean_metrics.cache.enabled
+   ~ocean_metrics.cache.base_dir
+   ~ocean_metrics.cache.path
+   ~ocean_metrics.cache.obs_dir
+   ~ocean_metrics.cache.clear
+   ~ocean_metrics.cache.verbose
+   ~ocean_metrics.outputs.info
+   ~ocean_metrics.outputs.base_dir
+   ~ocean_metrics.outputs.set_base
+   ~ocean_metrics.outputs.project_dir
+   ~ocean_metrics.outputs.figures_dir
+   ~ocean_metrics.outputs.metrics_dir
 ```

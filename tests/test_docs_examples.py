@@ -7,8 +7,7 @@ nothing heavy runs. What is checked:
 * ``om.<name>...`` attribute chains must resolve (``om.cache.info``, ``om.Comparison.plot``);
 * ``from ocean_metrics import x``, ``from ocean_metrics.mod import y`` and
   ``import ocean_metrics.mod as m`` must import, and the names they bind are checked like
-  ``om`` (``build.add_source(...)``, ``vocabulary.register(...)``). ``ocean_metrics`` is
-  resolved to ``ocean_skill`` until the rename, and to itself once it exists. Aliasing the
+  ``om`` (``build.add_source(...)``, ``vocabulary.register(...)``). Aliasing the
   package as anything but ``om`` is an error;
 * a call must bind to the real signature: keyword names, positional count and *required
   arguments* (``inspect.Signature.bind``). A call with ``*args``/``**kwargs`` or a literal
@@ -30,17 +29,16 @@ from __future__ import annotations
 
 import ast
 import importlib
-import importlib.util
 import inspect
 import re
 from pathlib import Path
 
 import pytest
 
-import ocean_skill as om
-from ocean_skill.input_integrity import InputHealth
-from ocean_skill.river_inputs import RiverInputs
-from ocean_skill.run_health import RunHealth
+import ocean_metrics as om
+from ocean_metrics.input_integrity import InputHealth
+from ocean_metrics.river_inputs import RiverInputs
+from ocean_metrics.run_health import RunHealth
 
 ROOT = Path(__file__).resolve().parent.parent
 SKIP_MARKER = re.compile(r"^\s*(<!--\s*docs-check:\s*skip\s*-->|%\s*docs-check:\s*skip)\s*$")
@@ -101,19 +99,11 @@ def python_blocks(text: str) -> list[tuple[int, str]]:
     return blocks
 
 
-def _package_name() -> str:
-    """The importable package behind the docs' ``ocean_metrics`` (``ocean_skill`` until renamed)."""
-    return "ocean_metrics" if importlib.util.find_spec("ocean_metrics") else "ocean_skill"
-
-
-PACKAGE = _package_name()
 DOC_NAME = "ocean_metrics"
 
 
 def _import_module(name: str):
-    """Import ``ocean_metrics[.sub]`` from the package that currently provides it."""
-    if name == DOC_NAME or name.startswith(DOC_NAME + "."):
-        name = PACKAGE + name[len(DOC_NAME) :]
+    """Import ``ocean_metrics[.sub]``."""
     return importlib.import_module(name)
 
 

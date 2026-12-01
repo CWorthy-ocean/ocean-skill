@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from ocean_skill.plot.portrait import (
+from ocean_metrics.plot.portrait import (
     _fmt_value,
     _grid,
     _resolve_metric_names,
@@ -95,7 +95,7 @@ def _items(comparisons: list) -> list[dict]:
 
 
 def test_grid_orders_levels_by_first_appearance(comparisons):
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     recs = _records(comparisons)
     row_levels, col_levels, _ = _grid(recs, "variable", "test", "bias")
@@ -104,7 +104,7 @@ def test_grid_orders_levels_by_first_appearance(comparisons):
 
 
 def test_grid_masks_a_missing_combination(comparisons):
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     recs = _records(comparisons)
     row_levels, col_levels, matrix = _grid(recs, "variable", "test", "bias")
@@ -114,7 +114,7 @@ def test_grid_masks_a_missing_combination(comparisons):
 
 
 def test_grid_masks_a_present_but_nonfinite_value(comparisons):
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     recs = _records(comparisons)
     row_levels, col_levels, matrix = _grid(recs, "variable", "test", "corr")
@@ -124,7 +124,7 @@ def test_grid_masks_a_present_but_nonfinite_value(comparisons):
 
 
 def test_grid_refuses_two_comparisons_sharing_one_cell(comparisons):
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     dup = [
         *comparisons,
@@ -186,14 +186,14 @@ def test_portrait_col_by_band_depth_does_not_crash():
 
 
 def test_resolve_metric_names_accepts_a_single_string(comparisons):
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     recs = _records(comparisons)
     assert _resolve_metric_names(recs, "bias") == ("bias",)
 
 
 def test_resolve_metric_names_rejects_a_metric_no_record_carries(comparisons):
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     recs = _records(comparisons)
     with pytest.raises(ValueError, match="no metric"):
@@ -201,13 +201,13 @@ def test_resolve_metric_names_rejects_a_metric_no_record_carries(comparisons):
 
 
 def test_shared_standard_name_is_none_across_several_variables(comparisons):
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     assert _shared_standard_name(_records(comparisons)) is None
 
 
 def test_shared_standard_name_is_the_one_variable_when_there_is_only_one():
-    from ocean_skill.plot.summary import _records
+    from ocean_metrics.plot.summary import _records
 
     recs = _records(
         [
@@ -272,7 +272,7 @@ def test_titles_wrong_length_lists_the_current_titles_to_copy(comparisons):
 
 
 def test_default_metrics_are_the_four_canonical_statistics(comparisons):
-    from ocean_skill.metrics import DEFAULT_MAP_METRICS
+    from ocean_metrics.metrics import DEFAULT_MAP_METRICS
 
     fig = portrait(comparisons)
     assert len(_images(fig)) == len(DEFAULT_MAP_METRICS)
@@ -323,8 +323,8 @@ def test_no_comparisons_is_refused():
 
 
 def test_unknown_option_is_rejected_by_the_renderer_dispatch(comparisons):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = _items(comparisons)
     with pytest.raises(TypeError, match="not an option"):
@@ -335,8 +335,8 @@ def test_unknown_option_is_rejected_by_the_renderer_dispatch(comparisons):
 
 
 def test_portrait_is_reachable_through_plotspec_and_render(comparisons):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = _items(comparisons)
     fig = render(
@@ -347,7 +347,7 @@ def test_portrait_is_reachable_through_plotspec_and_render(comparisons):
 
 
 def test_comparisonset_portrait_and_summary_kind_reach_the_same_family(comparisons):
-    from ocean_skill.comparison import _SUMMARY_KINDS, ComparisonSet
+    from ocean_metrics.comparison import _SUMMARY_KINDS, ComparisonSet
 
     assert _SUMMARY_KINDS["portrait"] == "portrait"
 
@@ -365,8 +365,8 @@ def test_comparisonset_portrait_and_summary_kind_reach_the_same_family(compariso
 
 @pytest.mark.slow
 def test_interactive_portrait_returns_a_heatmap(comparisons):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = _items(comparisons)
     obj = render(
@@ -380,8 +380,8 @@ def test_interactive_portrait_returns_a_heatmap(comparisons):
 
 @pytest.mark.slow
 def test_interactive_portrait_several_metrics_returns_a_layout(comparisons):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = _items(comparisons)
     spec = PlotSpec(family="portrait", items=items, options={})
@@ -395,8 +395,8 @@ def test_interactive_portrait_several_metrics_returns_a_layout(comparisons):
 def test_interactive_titles_overrides_one_panel_and_keeps_the_others_auto(comparisons):
     import holoviews as hv
 
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = _items(comparisons)
     override = [None, "My Corr Panel", None]
@@ -415,8 +415,8 @@ def test_interactive_titles_overrides_one_panel_and_keeps_the_others_auto(compar
 
 @pytest.mark.slow
 def test_interactive_titles_wrong_length_lists_the_current_titles_to_copy(comparisons):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = _items(comparisons)
     with pytest.raises(ValueError, match="needs one entry per panel"):
@@ -434,8 +434,8 @@ def test_interactive_titles_wrong_length_lists_the_current_titles_to_copy(compar
 def test_interactive_missing_cell_uses_the_missing_color(comparisons):
     import holoviews as hv
 
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = _items(comparisons)
     obj = render(
@@ -455,8 +455,8 @@ def test_interactive_missing_cell_uses_the_missing_color(comparisons):
 
 @pytest.mark.slow
 def test_interactive_portrait_warns_on_a_static_only_kwarg(comparisons):
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = _items(comparisons)
     with pytest.warns(UserWarning, match="annot_kwargs"):
@@ -475,8 +475,8 @@ def test_portrait_is_not_delegated_to_matplotlib(comparisons):
     """Unlike taylor/paired, portrait has a real interactive form -- no fallback."""
     import warnings
 
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     items = _items(comparisons)
     with warnings.catch_warnings():
@@ -501,8 +501,8 @@ def test_interactive_portrait_bar_marks_a_cell_past_its_scale(comparisons):
     import holoviews as hv
     from bokeh.models import ColorBar
 
-    from ocean_skill.plot.registry import render
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.registry import render
+    from ocean_metrics.plot.spec import PlotSpec
 
     comparisons[0]._metrics["bias"] = 50.0
     obj = render(

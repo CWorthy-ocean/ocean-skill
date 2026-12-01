@@ -12,7 +12,7 @@ import datetime
 
 import pytest
 
-from ocean_skill.obs.modis import catalog_entry, catalog_metadata, nickname, parse
+from ocean_metrics.obs.modis import catalog_entry, catalog_metadata, nickname, parse
 
 BASE = "http://oceandata.sci.gsfc.nasa.gov/opendap/MODISA/L3SMI/2003/0101/"
 

@@ -14,8 +14,8 @@ import pytest
 from matplotlib.backends.backend_agg import RendererAgg
 from matplotlib.collections import QuadMesh
 
-from ocean_skill.plot.registry import render
-from ocean_skill.suites.report import PdfReport
+from ocean_metrics.plot.registry import render
+from ocean_metrics.suites.report import PdfReport
 from tests.test_grid_panels import _diff_items, _grid
 
 
@@ -62,7 +62,7 @@ def test_a_report_page_measures_its_figure_without_painting_it(mesh_paints, tmp_
 
 def test_a_measuring_pass_hides_data_artists_and_restores_them():
     """Meshes (not lines) are hidden while measuring, and restored even on failure."""
-    from ocean_skill.plot.matplotlib_renderer import _meshes_hidden
+    from ocean_metrics.plot.matplotlib_renderer import _meshes_hidden
 
     fig, ax = plt.subplots()
     mesh = ax.pcolormesh([[1.0, 2.0], [3.0, 4.0]])

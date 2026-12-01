@@ -18,9 +18,9 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import pytest
 
-from ocean_skill.config import SuiteConfig
-from ocean_skill.suites import pages as P
-from ocean_skill.suites.run import run_suite
+from ocean_metrics.config import SuiteConfig
+from ocean_metrics.suites import pages as P
+from ocean_metrics.suites.run import run_suite
 from tests.test_suites_run import (  # noqa: F401  (stub_model is a fixture)
     _write_suite,
     stub_model,
@@ -182,11 +182,11 @@ def test_a_diagram_only_summary_writes_no_table_frame():
 
 
 def test_table_options_do_not_reach_the_diagrams(monkeypatch):
-    import ocean_skill as osk
+    import ocean_metrics as om
 
     seen = []
     monkeypatch.setattr(
-        osk, "summary", lambda recs, **kw: seen.append(kw) or plt.figure()
+        om, "summary", lambda recs, **kw: seen.append(kw) or plt.figure()
     )
     page = _page({"kind": ["target", "table"], "max_rows": 5, "color_by": "variable"})
     P.build(page, pooled_records=_records(3))
@@ -378,7 +378,7 @@ def test_a_depth_band_and_a_time_window_are_spelled_not_printed_as_dicts():
 
 def test_sources_sharing_a_catalog_label_are_named_by_what_differs(monkeypatch):
     """Two sides of one boundary file, both "boundary file", read south and west."""
-    from ocean_skill import catalog
+    from ocean_metrics import catalog
 
     monkeypatch.setattr(catalog, "source_label", lambda name: "boundary file")
     records = [
@@ -483,7 +483,7 @@ def test_source_names_and_phrases_are_not_taken_for_standard_names():
 
 
 def test_table_text_wraps_at_words_and_cuts_long_tokens_only_at_underscores():
-    from ocean_skill.table import _wrap_cell
+    from ocean_metrics.table import _wrap_cell
 
     assert _wrap_cell("temperature · surface · 2010-01", 20) == [
         "temperature ·",

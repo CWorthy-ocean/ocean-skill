@@ -1,10 +1,10 @@
-"""Tests for the shared vocabulary file, ``ocean_skill/vocab/vocabulary.yaml``.
+"""Tests for the shared vocabulary file, ``ocean_metrics/vocab/vocabulary.yaml``.
 
 The file is the vocabulary's one source of truth and is written in cf-xarray's own
-``custom_criteria`` shape so other packages can load it with no ocean-skill code
-(see ``ocean_skill/vocab/README.md``). These pin that promise from both ends: the
-file obeys its own rules and round-trips through ocean-skill's parser without loss,
-and plain cf-xarray / cf-pandas -- with ocean-skill not even imported -- resolve
+``custom_criteria`` shape so other packages can load it with no ocean-metrics code
+(see ``ocean_metrics/vocab/README.md``). These pin that promise from both ends: the
+file obeys its own rules and round-trips through ocean-metrics's parser without loss,
+and plain cf-xarray / cf-pandas -- with ocean-metrics not even imported -- resolve
 names through it. Name resolution itself is ``test_vocabulary.py``'s business.
 """
 
@@ -25,10 +25,10 @@ import pytest
 import xarray as xr
 import yaml
 
-from ocean_skill import vocabulary
+from ocean_metrics import vocabulary
 from tests.test_vocabulary import pristine_vocabulary  # noqa: F401  (fixture)
 
-VOCAB_FILE = Path(str(resources.files("ocean_skill") / "vocab" / "vocabulary.yaml"))
+VOCAB_FILE = Path(str(resources.files("ocean_metrics") / "vocab" / "vocabulary.yaml"))
 CRITERIA = yaml.safe_load(VOCAB_FILE.read_text(encoding="utf-8"))
 
 MLD_SIGMA_THETA = "ocean_mixed_layer_thickness_defined_by_sigma_theta"
@@ -239,13 +239,13 @@ _PLAIN_CF_XARRAY = textwrap.dedent(
         # and a QC companion is not the data variable.
         assert not finds(xr.Dataset({"NO3_qc_agg": var()}), "nitrate")
 
-    assert not [m for m in sys.modules if m.split(".")[0] == "ocean_skill"]
+    assert not [m for m in sys.modules if m.split(".")[0] == "ocean_metrics"]
     """
 )
 
 
 def test_plain_cf_xarray_resolves_names_through_the_file(tmp_path):
-    """No ocean-skill import at all: the file alone is enough."""
+    """No ocean-metrics import at all: the file alone is enough."""
     result = subprocess.run(
         [sys.executable, "-c", _PLAIN_CF_XARRAY, str(VOCAB_FILE)],
         capture_output=True,
@@ -315,7 +315,7 @@ def test_a_live_register_keeps_the_third_party_dict(
     assert all(options.count(c) == 1 for c in options)  # nothing registered twice
 
 
-# -- tidal harmonics / baroclinic pressure flux (osk-custom names) -------------------
+# -- tidal harmonics / baroclinic pressure flux (ocean-metrics custom names) -------------------
 
 _TIDAL_AND_FLUX = {
     "tidal_amplitude": "sea_surface_height_tidal_amplitude",
@@ -363,7 +363,7 @@ def test_tidal_names_and_ssh_do_not_collide_either_way():
     ],
 )
 def test_tidal_and_flux_labels_and_units(key, label, units):
-    from ocean_skill.vars import lookup, short_name
+    from ocean_metrics.vars import lookup, short_name
 
     assert short_name(key) == label
     assert lookup(key).units == units

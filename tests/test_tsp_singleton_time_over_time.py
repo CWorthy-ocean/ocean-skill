@@ -14,12 +14,12 @@ test's own record. ``compare()``'s ``skip_missing=True`` does not catch a bare
 ``ValueError`` (only ``KeyError``/``NoValidData``), so this aborted the whole
 batch of comparisons rather than skipping the one problematic station.
 
-Root cause: ``_prepare()`` (``ocean_skill/comparison.py``) has always
+Root cause: ``_prepare()`` (``ocean_metrics/comparison.py``) has always
 unconditionally squeezed a ``timeSeriesProfile`` lane's time dimension to a
 non-dimensional scalar *coordinate* whenever narrowing happens to leave exactly
 one step standing -- written for the genuinely single-instant case (a period
 string select like ``"2024-06-11"``, scored with ``over="Z"``/``None``, where
-``ocean_skill.align._sample_test_at_instant`` needs that stamp kept but not as
+``ocean_metrics.align._sample_test_at_instant`` needs that stamp kept but not as
 a standing axis). It never checked whether the *caller* actually wanted time
 kept standing (``over="time"``, or the ``TIME_DEPTH_OVER`` sentinel) -- in
 which case a single surviving cast is still one point to score, not zero
@@ -66,7 +66,7 @@ def _singleton_tsp_dataset() -> xr.Dataset:
 def test_prepare_still_squeezes_when_time_is_not_the_scored_axis(over):
     """Unchanged behavior: over=None/"Z" still collapses the singleton time
     dimension to a scalar coordinate, exactly as before this fix."""
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.comparison import _prepare
 
     meta = {"featureType": "timeSeriesProfile", "standard_names": {"TEMP": TEMPERATURE}}
     with pytest.warns(UserWarning):
@@ -83,8 +83,8 @@ def test_prepare_keeps_time_standing_when_it_is_the_scored_axis(over_name):
     """The fix: over="time" (or the TIME_DEPTH_OVER sentinel, which also keeps
     time standing) leaves the singleton time dimension in place -- one point
     to score, not zero dimensions."""
-    from ocean_skill.align import TIME_DEPTH_OVER
-    from ocean_skill.comparison import _prepare
+    from ocean_metrics.align import TIME_DEPTH_OVER
+    from ocean_metrics.comparison import _prepare
 
     over = TIME_DEPTH_OVER if over_name == "TIME_DEPTH_OVER" else over_name
     meta = {"featureType": "timeSeriesProfile", "standard_names": {"TEMP": TEMPERATURE}}
@@ -130,8 +130,8 @@ def _his_grid() -> xr.Dataset:
 
 @pytest.fixture
 def one_visit_station_and_his(monkeypatch):
-    import ocean_skill as osk
-    from ocean_skill import catalog
+    import ocean_metrics as om
+    from ocean_metrics import catalog
 
     lanes = {"ctd_station_HV2": _hv2_one_visit_frame(), "his": _his_grid()}
     metas = {
@@ -149,8 +149,8 @@ def one_visit_station_and_his(monkeypatch):
             "geospatial_lat_min": 22.7, "geospatial_lat_max": 22.8,
         },
     }
-    monkeypatch.setattr(osk, "read", lambda name, **kw: lanes[name])
-    monkeypatch.setattr("ocean_skill.sources.read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr(om, "read", lambda name, **kw: lanes[name])
+    monkeypatch.setattr("ocean_metrics.sources.read", lambda name, **kw: lanes[name])
     monkeypatch.setattr(
         catalog, "resolve", lambda name: SimpleNamespace(metadata=metas[name])
     )
@@ -158,7 +158,7 @@ def one_visit_station_and_his(monkeypatch):
 
 
 def test_a_single_surviving_cast_scores_instead_of_crashing(one_visit_station_and_his):
-    from ocean_skill.comparison import Comparison
+    from ocean_metrics.comparison import Comparison
 
     c = Comparison(
         reference="ctd_station_HV2", test="his", variable=TEMPERATURE,
@@ -173,7 +173,7 @@ def test_a_single_surviving_cast_scores_instead_of_crashing(one_visit_station_an
 
 
 def test_compare_does_not_abort_the_whole_batch(one_visit_station_and_his, capsys):
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     with pytest.warns(UserWarning):
         out = comparison.compare(

@@ -15,10 +15,10 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import build, cache, catalog, input_integrity, roms, sources
-from ocean_skill.config import INPUT_DRAWS
-from ocean_skill.input_integrity import InputHealth, bounds, input_health
+import ocean_metrics as om
+from ocean_metrics import build, cache, catalog, input_integrity, roms, sources
+from ocean_metrics.config import INPUT_DRAWS
+from ocean_metrics.input_integrity import InputHealth, bounds, input_health
 from tests.test_run_health import SUBCHUNK, write_run
 
 NY, NX, NS = 5, 6, 3
@@ -144,7 +144,7 @@ def inputs(tmp_path_factory):
     cats = root / "cats"
     cats.mkdir()
     patch = pytest.MonkeyPatch()
-    patch.setenv("OCEAN_SKILL_CATALOGS", str(cats))
+    patch.setenv("OCEAN_METRICS_CATALOGS", str(cats))
     patch.setattr(catalog, "_added_dirs", [])
     patch.setattr(catalog, "_user_dir", lambda: root / "user")
     patch.setattr(catalog, "_legacy_user_dir", lambda: root / "legacy")
@@ -478,7 +478,7 @@ def test_a_restart_with_levels_and_staggered_velocities(inputs, monkeypatch):
 
 
 def test_it_agrees_with_run_health_on_the_same_restart(inputs):
-    from ocean_skill import health
+    from ocean_metrics import health
 
     theirs = health(inputs["run"], cache=False).table().set_index("variable")
     mine = input_health(inputs["run"], cache=False).table().set_index("variable")
@@ -676,7 +676,7 @@ def test_test_mode_is_said_on_the_figure_and_thins_the_steps(inputs):
     assert _row(result, "Tair")["n_steps"] == 2  # one step kept at each end
     ((_, fig),) = result.figures("integrity")
     assert any("Test mode" in t.get_text() for t in fig.texts)
-    assert osk.input_health is input_health
+    assert om.input_health is input_health
 
 
 # ----------------------------------------------------------------------------- speed

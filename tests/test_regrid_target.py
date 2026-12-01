@@ -4,7 +4,7 @@ The time axis has always chosen direction by resolution (a finer test is average
 into the coarser reference's bins); space used to target the reference
 unconditionally, so a coarse model scored against a 4 km satellite product was
 *upsampled* onto millions of satellite cells — inventing subgrid structure and
-paying for it. These tests pin the decision (:func:`ocean_skill.align._regrid_target`),
+paying for it. These tests pin the decision (:func:`ocean_metrics.align._regrid_target`),
 the hysteresis that keeps near-equal grids on the reference, the ``target=``
 override, and that the lanes keep their identities — ``difference`` is
 test − reference no matter which lane moved.
@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import align as A
+from ocean_metrics import align as A
 
 
 def _grid(lon0, lon1, nlon, lat0, lat1, nlat, value=5.0, units="mmol/m^3"):
@@ -34,7 +34,7 @@ def _fine_test(value=10.0):
 
     Kept within ±180 (rather than the more model-typical 0-360) so its natural
     convention is a no-op: ``align()`` harmonizes both lanes to whichever convention
-    keeps the test contiguous (:func:`ocean_skill.align.natural_convention`), and a
+    keeps the test contiguous (:func:`ocean_metrics.align.natural_convention`), and a
     domain that ties between the two keeps ±180. A 0-360 domain here would come back
     relabeled, breaking the literal-coordinate assertions below for no reason the
     test cares about; the antimeridian-specific tests further down use a genuinely

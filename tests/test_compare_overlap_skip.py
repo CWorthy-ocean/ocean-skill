@@ -4,8 +4,8 @@ The motivating hang: a reference list of hundreds of CTD casts against one model
 source, where the vast majority of casts fall outside the model's declared time
 coverage. Without this skip, each such pair still went through a full read of the
 test lane (an empty derived time crop deliberately falls back to uncropped -- see
-``ocean_skill.align.subset_to_time``) before the mismatch was ever discovered, once
-per stray cast. ``osk.catalog.overlap`` already knows this read-free, from metadata
+``ocean_metrics.align.subset_to_time``) before the mismatch was ever discovered, once
+per stray cast. ``om.catalog.overlap`` already knows this read-free, from metadata
 alone -- this module checks that ``compare()`` now acts on that up front instead of
 only warning about it (``Comparison._warn_if_no_overlap``, covered in
 ``tests/test_series.py``).
@@ -24,7 +24,7 @@ from unittest import mock
 
 import pytest
 
-from ocean_skill import comparison
+from ocean_metrics import comparison
 
 TEMPERATURE = "sea_water_potential_temperature"
 
@@ -74,9 +74,9 @@ def _fan_recorded(declared: dict[str, dict], *, forbid_reads: bool = False):
     """Stub the catalog and record each fanned pair align() would otherwise read.
 
     Yields the ``formed`` list -- one ``(test_name, reference_name)`` tuple per
-    comparison that actually reached :meth:`~ocean_skill.comparison.Comparison.align`.
+    comparison that actually reached :meth:`~ocean_metrics.comparison.Comparison.align`.
     With ``forbid_reads=True``, also fails the test outright if
-    :func:`ocean_skill.sources.read` is ever called -- proving a skip happened
+    :func:`ocean_metrics.sources.read` is ever called -- proving a skip happened
     *before* the reference was opened, not merely that no comparison came out.
     """
     formed: list[tuple[str, str]] = []
@@ -89,13 +89,13 @@ def _fan_recorded(declared: dict[str, dict], *, forbid_reads: bool = False):
 
     patches = [
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: SimpleNamespace(metadata=declared[n]),
         ),
         mock.patch.object(comparison.Comparison, "align", _record),
     ]
     if forbid_reads:
-        patches.append(mock.patch("ocean_skill.sources.read", _forbidden_read))
+        patches.append(mock.patch("ocean_metrics.sources.read", _forbidden_read))
     with ExitStack() as stack:
         for patch in patches:
             stack.enter_context(patch)

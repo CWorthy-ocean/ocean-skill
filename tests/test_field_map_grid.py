@@ -4,8 +4,8 @@ Mirrors ``tests/test_field_time_depth.py``'s grid section (the reference-free,
 multi-member, per-panel-scale precedent this family follows) and
 ``tests/test_renderers.py``'s ``skill_map`` colorbar tests (the per-quantity
 colorbar convention this family borrows) -- but for
-:class:`~ocean_skill.field.FieldSet`'s own map composition
-(:meth:`ocean_skill.field.Field._map_item`), not a comparison.
+:class:`~ocean_metrics.field.FieldSet`'s own map composition
+(:meth:`ocean_metrics.field.Field._map_item`), not a comparison.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def stub_by_variable(monkeypatch):
     same field, several of these tests need distinct values/units per member
     to tell "each panel has its own colour scale" apart at all.
     """
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     def use(by_marker: dict[str, xr.DataArray]):
         def fake(source, variable, *a, **k):
@@ -72,7 +72,7 @@ def stub_by_variable(monkeypatch):
 
 
 def _make_set(variables, **kwargs):
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     return make_field("stub", variables, **kwargs)
 
@@ -107,7 +107,7 @@ def test_a_one_element_list_of_maps_draws_a_single_clean_map(stub_by_variable):
     """A one-variable map list routes through ``field_facet`` itself, the same
     one-element shortcut a line ``FieldSet`` takes -- one map, one colorbar.
     """
-    from ocean_skill.field import FieldSet
+    from ocean_metrics.field import FieldSet
 
     stub_by_variable({"nitrate": _map("nitrate", 5.0)})
     fs = _make_set([NITRATE])
@@ -218,13 +218,13 @@ def _map_item(source, variable, value, *, units="mmol m-3", time=None):
 
 
 def _spec(items, **options):
-    from ocean_skill.plot.spec import PlotSpec
+    from ocean_metrics.plot.spec import PlotSpec
 
     return PlotSpec(family="field_map_grid", items=items, options=options)
 
 
 def test_rows_variable_cols_source_builds_the_grid_in_both_renderers():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [
         _map_item("run_a", NITRATE, 5.0),
@@ -255,7 +255,7 @@ def test_rows_variable_cols_source_builds_the_grid_in_both_renderers():
 
 
 def test_transposing_rows_and_cols_transposes_the_grid():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [
         _map_item("run_a", NITRATE, 5.0),
@@ -274,7 +274,7 @@ def test_transposing_rows_and_cols_transposes_the_grid():
 
 
 def test_a_sparse_variable_source_product_hides_the_missing_cell():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [
         _map_item("run_a", NITRATE, 5.0),
@@ -302,7 +302,7 @@ def test_a_single_facet_stacks_one_row_per_variable():
     uneven member counts per variable pads the ragged row with a hidden
     blank, and each drawn cell titles by its own source.
     """
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [
         _map_item("run_a", NITRATE, 5.0),
@@ -319,7 +319,7 @@ def test_a_single_facet_stacks_one_row_per_variable():
 
 
 def test_ncols_with_a_facet_is_refused():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [
         _map_item("run_a", NITRATE, 5.0),
@@ -330,7 +330,7 @@ def test_ncols_with_a_facet_is_refused():
 
 
 def test_faceting_a_map_grid_by_an_unknown_key_says_what_is_allowed():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [
         _map_item("run_a", NITRATE, 5.0),
@@ -341,7 +341,7 @@ def test_faceting_a_map_grid_by_an_unknown_key_says_what_is_allowed():
 
 
 def test_a_duplicate_variable_source_pair_in_a_map_grid_is_refused():
-    from ocean_skill.plot.matplotlib_renderer import field_map_grid
+    from ocean_metrics.plot.matplotlib_renderer import field_map_grid
 
     item = _map_item("run_a", NITRATE, 5.0)
     with pytest.raises(ValueError, match="land in the same cell"):
@@ -351,13 +351,13 @@ def test_a_duplicate_variable_source_pair_in_a_map_grid_is_refused():
 def test_the_shared_instant_lifts_to_the_suptitle():
     """Every member drawn at the same instant carries it in the suptitle.
 
-    The :class:`~ocean_skill.field.FieldSet` counterpart of a single
-    :class:`~ocean_skill.field.Field`'s own ``variable · depth · time`` (see
+    The :class:`~ocean_metrics.field.FieldSet` counterpart of a single
+    :class:`~ocean_metrics.field.Field`'s own ``variable · depth · time`` (see
     ``tests/test_facet.py``'s ``test_a_collapsed_single_map_also_carries_when``),
-    now that :func:`~ocean_skill.field.Field._map_item` fills in the item's own
+    now that :func:`~ocean_metrics.field.Field._map_item` fills in the item's own
     ``"time"`` key rather than leaving it unset.
     """
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [
         {**_map_item("stub", NITRATE, 5.0, time="2012-03-01"), "depth": "surface"},
@@ -371,7 +371,7 @@ def test_the_shared_instant_lifts_to_the_suptitle():
 
 
 def test_members_at_different_instants_carry_no_time_in_the_suptitle():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [
         {**_map_item("stub", NITRATE, 5.0, time="2012-01-01"), "depth": "surface"},
@@ -389,7 +389,7 @@ def test_a_collapsing_mean_over_a_window_names_its_span_in_the_suptitle(
     ``aggregate={"time": "mean"}`` drops the coordinate entirely -- verified
     empirically, ``xr.DataArray.mean("time")`` leaves no scalar coordinate
     behind at all -- so the window has to come from ``select``/``aggregate``
-    themselves (:func:`~ocean_skill.field._map_time_label`) rather than from
+    themselves (:func:`~ocean_metrics.field._map_time_label`) rather than from
     anything left standing on the data.
     """
     stub_by_variable(
@@ -416,10 +416,10 @@ def test_a_collapsing_mean_over_a_window_names_its_span_in_the_suptitle(
 def test_a_one_element_monthly_list_draws_one_panel_per_month(stub_by_variable):
     """A one-variable ``variables:`` list used to be refused outright.
 
-    :meth:`~ocean_skill.field.Field._map_item` used to raise on the standing
-    monthly axis before :class:`~ocean_skill.field.FieldSet.plot`'s own
+    :meth:`~ocean_metrics.field.Field._map_item` used to raise on the standing
+    monthly axis before :class:`~ocean_metrics.field.FieldSet.plot`'s own
     one-member shortcut ever got a chance to run. Now the shortcut hands a lone
-    member straight to its own :meth:`~ocean_skill.field.Field.plot`, which
+    member straight to its own :meth:`~ocean_metrics.field.Field.plot`, which
     facets the months exactly as a bare ``Field`` already does
     (``docs/guide/suites.md``'s own monthly-means suite page: one variable per page,
     several months per page).
@@ -441,7 +441,7 @@ def test_a_one_element_monthly_list_draws_one_panel_per_month(stub_by_variable):
 
 
 def test_shared_depth_still_lifts_to_the_suptitle_when_faceted():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [
         {**_map_item("run_a", NITRATE, 5.0), "depth": "surface"},
@@ -501,7 +501,7 @@ def test_a_size_one_facet_axis_is_not_a_refusal(stub_by_variable):
 
 
 def test_gets_a_basemap_on_every_panel_by_default_interactively():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [_map_item("run_a", NITRATE, 5.0), _map_item("run_a", SILICATE, 20.0)]
     obj = render(_spec(items), renderer="holoviews")
@@ -513,7 +513,7 @@ def test_gets_a_basemap_on_every_panel_by_default_interactively():
 
 def test_tiles_false_is_the_offline_coastline_interactively():
     """Both panels overlay the one coastline ``Path`` the figure built, by identity."""
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [_map_item("run_a", NITRATE, 5.0), _map_item("run_a", SILICATE, 20.0)]
     obj = render(_spec(items, tiles=False), renderer="holoviews")
@@ -526,7 +526,7 @@ def test_tiles_false_is_the_offline_coastline_interactively():
 
 
 def test_static_accepts_tiles_with_a_warning():
-    from ocean_skill.plot.registry import render
+    from ocean_metrics.plot.registry import render
 
     items = [_map_item("run_a", NITRATE, 5.0)]
     with pytest.warns(UserWarning, match="only affect the interactive renderer"):
@@ -548,7 +548,7 @@ def test_movie_refuses_a_map_set_with_a_map_aware_message(stub_by_variable):
 
 
 def test_fieldset_save_writes_one_figure_for_a_map_set(tmp_path, stub_by_variable):
-    from ocean_skill import outputs
+    from ocean_metrics import outputs
 
     outputs.set_base(tmp_path)
     try:
@@ -565,6 +565,6 @@ def test_fieldset_save_writes_one_figure_for_a_map_set(tmp_path, stub_by_variabl
 
 
 def test_field_map_grid_is_a_registered_family():
-    from ocean_skill.plot.spec import FAMILIES
+    from ocean_metrics.plot.spec import FAMILIES
 
     assert "field_map_grid" in FAMILIES

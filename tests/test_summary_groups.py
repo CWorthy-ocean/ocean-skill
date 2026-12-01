@@ -12,7 +12,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot.summary import paired, target, taylor
+from ocean_metrics.plot.summary import paired, target, taylor
 
 
 class _FakeComparison:
@@ -106,7 +106,7 @@ def test_paired_shares_one_group_legend(comparisons):
 
 
 def _interactive_target(items, **kwargs):
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     return _target(items, **kwargs)
 

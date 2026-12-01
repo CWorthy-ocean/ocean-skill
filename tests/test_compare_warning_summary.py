@@ -2,14 +2,14 @@
 
 A notebook ``compare()`` over many references, tests and variables raised the same
 warning once per pair -- thousands of lines, nearly all one message with a different
-reference name or number in it. :class:`~ocean_skill.comparison._PairLog` records what
+reference name or number in it. :class:`~ocean_metrics.comparison._PairLog` records what
 the pair loop warns and re-emits each distinct warning once, noting how many pairs it
 hit; this checks the grouping rule itself, the wiring through ``compare()``, and that
 nothing is swallowed when the loop ends on an error.
 
 Also here: the "catalog metadata may be stale" warning must not fire for a position
 that is inside the reference's own declared extent
-(:meth:`~ocean_skill.comparison.Comparison._within_declared_extent`).
+(:meth:`~ocean_metrics.comparison.Comparison._within_declared_extent`).
 
 Mirrors ``tests/test_compare_overlap_skip.py``'s fan-shape mocking:
 ``catalog.resolve`` is stubbed and ``Comparison.align`` raises the warnings a real
@@ -25,8 +25,8 @@ from unittest import mock
 
 import pytest
 
-from ocean_skill import _stacklevel, comparison
-from ocean_skill.comparison import _summarize_warnings, _warning_template
+from ocean_metrics import _stacklevel, comparison
+from ocean_metrics.comparison import _summarize_warnings, _warning_template
 from tests.test_series import (
     STATION,
     _coarse_grid,
@@ -145,7 +145,7 @@ def _warns_per_pair(declared: dict[str, dict], *, fail_on: str | None = None):
     with ExitStack() as stack:
         stack.enter_context(
             mock.patch(
-                "ocean_skill.catalog.resolve",
+                "ocean_metrics.catalog.resolve",
                 lambda n: SimpleNamespace(metadata=declared[n]),
             )
         )
@@ -165,7 +165,7 @@ def test_compare_emits_one_summary_per_repeated_warning():
     [drift] = [t for t in texts if "drifts" in t]
     assert "×2 pairs: cast_1, cast_22" in drift
     assert len([t for t in texts if t.startswith("an unrelated notice")]) == 1
-    # Blamed on this test file, not on ocean-skill's internals.
+    # Blamed on this test file, not on ocean-metrics's internals.
     assert all(w.filename == __file__ for w in log)
 
 
@@ -190,7 +190,7 @@ def test_a_library_deprecation_stays_hidden_under_the_callers_filters():
     declared = {"his": _META, "cast_1": _META, "cast_2": _META}
     with (
         mock.patch(
-            "ocean_skill.catalog.resolve",
+            "ocean_metrics.catalog.resolve",
             lambda n: SimpleNamespace(metadata=declared[n]),
         ),
         mock.patch.object(comparison.Comparison, "align", _align),

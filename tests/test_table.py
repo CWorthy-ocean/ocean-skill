@@ -1,7 +1,7 @@
-"""The metrics table: ``osk.table`` / ``ComparisonSet.table`` and :class:`MetricsTable`.
+"""The metrics table: ``om.table`` / ``ComparisonSet.table`` and :class:`MetricsTable`.
 
 What these defend: the table is the metric records pivoted (same pooling as
-``osk.summary``, same duplicate-cell refusal as the portrait), that the one internal
+``om.summary``, same duplicate-cell refusal as the portrait), that the one internal
 layout -- merged cells included -- is what every writer renders, and that the
 paper-table features (seasonal sub-rows, ``R² (surface / column)`` joined cells,
 notes) land where they are asked to.
@@ -15,9 +15,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import ocean_skill as osk
-from ocean_skill.comparison import ComparisonSet
-from ocean_skill.table import MetricsTable
+import ocean_metrics as om
+from ocean_metrics.comparison import ComparisonSet
+from ocean_metrics.table import MetricsTable
 
 TEMP = "sea_water_temperature"
 SALT = "sea_water_salinity"
@@ -146,21 +146,21 @@ def test_default_table_is_one_row_per_comparison_with_default_metrics():
     assert list(df.index) == ["a", "b"]
 
 
-def test_osk_table_is_callable_and_still_the_module():
-    # `import ocean_skill.table` makes the submodule a package attribute; the package
+def test_om_table_is_callable_and_still_the_module():
+    # `import ocean_metrics.table` makes the submodule a package attribute; the package
     # keeps it callable so the function and the module can share one name
-    assert callable(osk.table)
-    assert osk.table.MetricsTable is MetricsTable
-    assert "table" in osk.__all__ and "MetricsTable" in osk.__all__
+    assert callable(om.table)
+    assert om.table.MetricsTable is MetricsTable
+    assert "table" in om.__all__ and "MetricsTable" in om.__all__
 
 
-def test_osk_table_pools_sets_and_a_lone_comparison_like_summary():
+def test_om_table_pools_sets_and_a_lone_comparison_like_summary():
     a = ComparisonSet(
         [_Fake("x", variable=TEMP, depth=0), _Fake("y", variable=SALT, depth=0)]
     )
     b = ComparisonSet([_Fake("x", variable=TEMP, depth=50)])
     lone = _Fake("z", variable=ALK, depth=0)
-    t = osk.table([a, [b], lone], metrics=("bias",))
+    t = om.table([a, [b], lone], metrics=("bias",))
     labels = list(t.to_dataframe().index)
     assert len(labels) == 4
     assert len(set(labels)) == 4  # pooled names tell the members apart
@@ -171,7 +171,7 @@ def test_dict_keys_are_labels_and_the_group_field():
         [_Fake("t", variable=TEMP, depth=0), _Fake("s", variable=SALT, depth=0)]
     )
     fore = ComparisonSet([_Fake("t", variable=TEMP, depth=0, test="fc", bias=0.9)])
-    t = osk.table(
+    t = om.table(
         {"hindcast": hind, "forecast": fore},
         rows="variable",
         cols="group",
@@ -182,7 +182,7 @@ def test_dict_keys_are_labels_and_the_group_field():
     assert df[("bias", "forecast")].dropna().iloc[0] == pytest.approx(0.9)
     # without cols the keys name the rows
     assert list(
-        osk.table({"hindcast": hind[0], "forecast": fore}, metrics=("bias",))
+        om.table({"hindcast": hind[0], "forecast": fore}, metrics=("bias",))
         .to_dataframe()
         .index
     ) == [
@@ -484,7 +484,7 @@ def test_info_columns_follow_the_metrics_and_span_the_row():
 
 
 def test_notes_do_not_enter_the_cache_key_or_identity():
-    from ocean_skill.comparison import Comparison, _identity
+    from ocean_metrics.comparison import Comparison, _identity
 
     kw = {"reference": "obs", "test": "roms", "variable": TEMP, "select": {"depth": 0}}
     a, b = Comparison(**kw), Comparison(**kw)
@@ -501,7 +501,7 @@ def test_compare_notes_reaches_the_metrics_record(monkeypatch):
     """
     import inspect
 
-    from ocean_skill import comparison as cmp
+    from ocean_metrics import comparison as cmp
 
     assert "notes" in inspect.signature(cmp.compare).parameters
     assert "notes" not in inspect.signature(cmp.Comparison.__init__).parameters
@@ -637,7 +637,7 @@ def test_target_example_end_to_end():
 
 
 def test_r2_is_corr_squared_and_registered_after_corr():
-    from ocean_skill.metrics import REGISTRY, compute
+    from ocean_metrics.metrics import REGISTRY, compute
 
     names = list(REGISTRY)
     assert names.index("r2") == names.index("corr") + 1

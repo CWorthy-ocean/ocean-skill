@@ -1,4 +1,4 @@
-"""Tests for :mod:`ocean_skill.depth_convention` -- how a source says where its zero is.
+"""Tests for :mod:`ocean_metrics.depth_convention` -- how a source says where its zero is.
 
 A source's vertical values become ``d``: metres, positive down, below an origin that is
 either the moving free surface or a fixed position. These tests pin the vocabulary
@@ -24,7 +24,7 @@ import numpy as np
 import pydantic
 import pytest
 
-from ocean_skill import depth_convention as dc
+from ocean_metrics import depth_convention as dc
 
 # -- helpers ------------------------------------------------------------------------
 

@@ -12,7 +12,7 @@ moorings (``ComparisonSet.average(by="variable")``) can be built from each moori
 saved basic comparison, without reading the model again.
 
 These run the real ``Comparison.align`` pipeline against a small synthetic ROMS grid
-(``tests/_tidal_roms.py``), with only ``osk.read``/``catalog.resolve`` stubbed (see
+(``tests/_tidal_roms.py``), with only ``om.read``/``catalog.resolve`` stubbed (see
 ``tests/test_compare_from_pairs.py``, whose fixtures this reuses).
 """
 
@@ -25,9 +25,9 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill import cache, comparison
-from ocean_skill.align import TIME_DEPTH_OVER
-from ocean_skill.comparison import (
+from ocean_metrics import cache, comparison
+from ocean_metrics.align import TIME_DEPTH_OVER
+from ocean_metrics.comparison import (
     SURFACE_DEPTH_TOLERANCE_M,
     Comparison,
     _instrument_depth,
@@ -759,14 +759,14 @@ def test_a_direct_comparisons_axis_is_the_same_before_and_after_align(
     def _no_reads(name, **kw):
         raise AssertionError(f"{name!r} was read while constructing a Comparison")
 
-    import ocean_skill as osk
+    import ocean_metrics as om
 
-    monkeypatch.setattr(osk, "read", _no_reads)
-    monkeypatch.setattr("ocean_skill.sources.read", _no_reads)
+    monkeypatch.setattr(om, "read", _no_reads)
+    monkeypatch.setattr("ocean_metrics.sources.read", _no_reads)
     c = Comparison(reference=reference, test="his", variable=TEMPERATURE)
     before = (c.over, c.over_reason)
-    monkeypatch.setattr(osk, "read", world._read)
-    monkeypatch.setattr("ocean_skill.sources.read", world._read)
+    monkeypatch.setattr(om, "read", world._read)
+    monkeypatch.setattr("ocean_metrics.sources.read", world._read)
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

@@ -3,7 +3,7 @@
 The holoviews twin of ``tests/test_map_contours_static.py``, on the same stress case: a
 dateline-straddling comparison row stored in +-180, the seam inside its own array. Bokeh
 has no contour primitive, so the lines are ``hv.Contours`` from
-:func:`ocean_skill.plot.section.contour_paths`, their vertices moved into the panel's
+:func:`ocean_metrics.plot.section.contour_paths`, their vertices moved into the panel's
 180-centred frame by the transform the domain ring takes. The object is rendered through
 bokeh: holoviews' failures here show only at render.
 """
@@ -14,8 +14,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 hv = pytest.importorskip("holoviews")
 pytest.importorskip("hvplot")

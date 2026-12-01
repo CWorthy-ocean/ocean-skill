@@ -19,10 +19,10 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from ocean_skill.operators import aggregate, select
-from ocean_skill.plot import typography as tg
-from ocean_skill.plot.registry import render
-from ocean_skill.plot.spec import PlotSpec
+from ocean_metrics.operators import aggregate, select
+from ocean_metrics.plot import typography as tg
+from ocean_metrics.plot.registry import render
+from ocean_metrics.plot.spec import PlotSpec
 
 # Every test here draws a real figure through one or both renderers (~77s total).
 # Skipped by default (`pytest.ini`'s `-m "not slow"`); run explicitly with
@@ -90,7 +90,7 @@ def _mpl_titles(fig):
         ax.get_title()
         for ax in fig.axes
         if ax.get_visible()
-        and not getattr(ax, "_osk_cbar_parents", None)
+        and not getattr(ax, "_om_cbar_parents", None)
         and ax.get_title()
     ]
 
@@ -153,7 +153,7 @@ def test_the_panels_say_which_reduction_made_them(daily):
     This is the whole defence against confusing the two once the figure leaves the
     session that made it.
     """
-    from ocean_skill.plot.matplotlib_renderer import facet_labels
+    from ocean_metrics.plot.matplotlib_renderer import facet_labels
 
     consecutive = aggregate(daily, MONTHLY)
     climatology = aggregate(daily, CLIMATOLOGY)
@@ -168,7 +168,7 @@ def test_a_season_groupby_labels_panels_in_calendar_order():
     whatever order it was given. A full two years (not the six-month ``daily``
     fixture, which does not cover every season) so every default season has
     data and none is dropped."""
-    from ocean_skill.plot.matplotlib_renderer import facet_labels
+    from ocean_metrics.plot.matplotlib_renderer import facet_labels
 
     two_years = _daily(731)
     seasonal = aggregate(two_years, {"time": {"groupby": "season", "reduce": "mean"}})
@@ -192,11 +192,11 @@ def test_a_level_labels_attr_wins_the_row_labels():
 
     The coordinate itself must stay numeric (the lane cache is zarr), so
     ``["surface", 50, 100]`` rides its spelling in a ``level_labels`` attr — see
-    ``ocean_skill.comparison._surface_and_levels``. Honoured only at full length: a
+    ``ocean_metrics.comparison._surface_and_levels``. Honoured only at full length: a
     subset no longer knows which label belongs to which level, and falls back to the
     numeric spelling rather than mislabelling a row.
     """
-    from ocean_skill.plot.matplotlib_renderer import facet_labels
+    from ocean_metrics.plot.matplotlib_renderer import facet_labels
 
     z = xr.DataArray(
         [0.0, -50.0, -100.0],
@@ -215,7 +215,7 @@ def test_panels_finer_than_a_month_are_titled_finer_than_a_month(daily):
     axis standing, where ``"%b %Y"`` names the month all three share and none of the
     panels. A title that fits every panel identifies none of them.
     """
-    from ocean_skill.plot.matplotlib_renderer import facet_labels
+    from ocean_metrics.plot.matplotlib_renderer import facet_labels
 
     days = select(daily, {"time": slice("2012-01-16", "2012-01-18")})
     assert facet_labels(days["time"]) == ["2012-01-16", "2012-01-17", "2012-01-18"]
@@ -392,7 +392,7 @@ def test_the_title_sits_over_the_panels_not_over_the_canvas(daily):
     panels = [
         ax.get_window_extent(renderer)
         for ax in fig.axes
-        if ax.get_visible() and not getattr(ax, "_osk_cbar_parents", None)
+        if ax.get_visible() and not getattr(ax, "_om_cbar_parents", None)
     ]
     middle = (min(b.x0 for b in panels) + max(b.x1 for b in panels)) / 2 / width
     assert fig._suptitle.get_position()[0] == pytest.approx(middle, abs=0.01)
@@ -418,14 +418,14 @@ def test_a_single_wide_map_keeps_its_title_close_to_the_map(daily):
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
 
-    cbar_axes = [ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]
+    cbar_axes = [ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]
     assert len(cbar_axes) == 1
-    assert cbar_axes[0]._osk_cbar_horizontal is True
+    assert cbar_axes[0]._om_cbar_horizontal is True
 
     panels = [
         ax
         for ax in fig.axes
-        if ax.get_visible() and not getattr(ax, "_osk_cbar_parents", None)
+        if ax.get_visible() and not getattr(ax, "_om_cbar_parents", None)
     ]
     panel_top = max(ax.get_window_extent(renderer).y1 for ax in panels) / fig.dpi
     sup_bottom = fig._suptitle.get_window_extent(renderer).y0 / fig.dpi
@@ -493,7 +493,7 @@ def test_a_big_facet_panel_is_rasterized_and_a_small_one_is_not():
     same per-cell Python loop a big field_row does without rasterize="auto" -- see
     tests/test_movie.py's identical guard for the movie families that share this code.
     """
-    from ocean_skill.plot.holoviews_renderer import RASTERIZE_ABOVE_CELLS
+    from ocean_metrics.plot.holoviews_renderer import RASTERIZE_ABOVE_CELLS
 
     def facet(shape):
         ny, nx = shape
@@ -534,14 +534,14 @@ def _no_dims(**coords):
 
 
 def test_field_suptitle_drops_the_time_of_day_when_it_is_midnight():
-    from ocean_skill.plot.matplotlib_renderer import field_suptitle
+    from ocean_metrics.plot.matplotlib_renderer import field_suptitle
 
     field = _no_dims(time=np.datetime64("2013-01-30T00:00:00"))
     assert field_suptitle(field, standard_name=NITRATE) == "nitrate · 2013-01-30"
 
 
 def test_field_suptitle_keeps_the_time_of_day_when_it_is_not_midnight():
-    from ocean_skill.plot.matplotlib_renderer import field_suptitle
+    from ocean_metrics.plot.matplotlib_renderer import field_suptitle
 
     field = _no_dims(time=np.datetime64("2013-01-30T14:00:00"))
     assert field_suptitle(field, standard_name=NITRATE) == "nitrate · 2013-01-30 14:00"
@@ -550,14 +550,14 @@ def test_field_suptitle_keeps_the_time_of_day_when_it_is_not_midnight():
 def test_field_suptitle_formats_a_cftime_scalar_without_raising():
     import cftime
 
-    from ocean_skill.plot.matplotlib_renderer import field_suptitle
+    from ocean_metrics.plot.matplotlib_renderer import field_suptitle
 
     field = _no_dims(time=cftime.DatetimeNoLeap(2013, 1, 30, 14, 30, 0))
     assert field_suptitle(field, standard_name=NITRATE) == "nitrate · 2013-01-30 14:30"
 
 
 def test_field_suptitle_has_no_stray_separator_with_no_variable_name():
-    from ocean_skill.plot.matplotlib_renderer import field_suptitle
+    from ocean_metrics.plot.matplotlib_renderer import field_suptitle
 
     field = _no_dims()
     assert field_suptitle(field, standard_name=None, depth="surface") == "surface"
@@ -565,7 +565,7 @@ def test_field_suptitle_has_no_stray_separator_with_no_variable_name():
 
 
 def test_field_suptitle_says_nothing_of_time_with_no_time_coord():
-    from ocean_skill.plot.matplotlib_renderer import field_suptitle
+    from ocean_metrics.plot.matplotlib_renderer import field_suptitle
 
     field = _no_dims()
     assert field_suptitle(field, standard_name=NITRATE, depth="surface") == (
@@ -574,7 +574,7 @@ def test_field_suptitle_says_nothing_of_time_with_no_time_coord():
 
 
 def test_field_suptitle_prefixes_the_source_label():
-    from ocean_skill.plot.matplotlib_renderer import field_suptitle
+    from ocean_metrics.plot.matplotlib_renderer import field_suptitle
 
     field = _no_dims()
     assert field_suptitle(
@@ -585,7 +585,7 @@ def test_field_suptitle_prefixes_the_source_label():
 
 
 def test_suptitle_text_elides_one_over_long_part_without_dropping_the_others():
-    from ocean_skill.plot.matplotlib_renderer import suptitle_text
+    from ocean_metrics.plot.matplotlib_renderer import suptitle_text
 
     short = suptitle_text(NITRATE, ("surface", "2013-01-30"))
     assert short == "nitrate · surface · 2013-01-30"
@@ -618,7 +618,7 @@ def test_every_panel_shares_one_colour_scale(daily):
     norms = {
         (im.norm.vmin, im.norm.vmax)
         for ax in fig.axes
-        if ax.get_visible() and not getattr(ax, "_osk_cbar_parents", None)
+        if ax.get_visible() and not getattr(ax, "_om_cbar_parents", None)
         for im in ax.collections
         if isinstance(im, QuadMesh)
     }
@@ -630,9 +630,9 @@ def test_every_panel_shares_one_colour_scale(daily):
 def test_only_one_colorbar_is_drawn(daily):
     field = aggregate(daily, MONTHLY)
     fig = render(PlotSpec(family="field_facet", items=[_item(field, "time")]))
-    bars = [ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]
+    bars = [ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]
     assert len(bars) == 1
-    assert len(bars[0]._osk_cbar_parents) == 6, "the bar must describe every panel"
+    assert len(bars[0]._om_cbar_parents) == 6, "the bar must describe every panel"
 
 
 def test_blank_cells_are_hidden_not_drawn():
@@ -641,7 +641,7 @@ def test_blank_cells_are_hidden_not_drawn():
     seven = aggregate(_daily(213), MONTHLY)
     assert seven.sizes["time"] == 7
     fig = render(PlotSpec(family="field_facet", items=[_item(seven, "time")]))
-    panels = [ax for ax in fig.axes if not getattr(ax, "_osk_cbar_parents", None)]
+    panels = [ax for ax in fig.axes if not getattr(ax, "_om_cbar_parents", None)]
     assert sum(ax.get_visible() for ax in panels) == 7
     assert len(panels) == 8
 
@@ -693,7 +693,7 @@ def test_holoviews_draws_a_single_map_with_no_facet_axis(daily):
 @pytest.fixture
 def prepared(monkeypatch, daily):
     """Stub the source out, so these exercise the lane rather than the catalog."""
-    from ocean_skill import comparison
+    from ocean_metrics import comparison
 
     field = aggregate(daily, MONTHLY)
     monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (field, None))
@@ -702,14 +702,14 @@ def prepared(monkeypatch, daily):
 
 def test_the_leftover_axis_becomes_the_panels(prepared):
     """Nobody has to name the facet axis: what the reduction left standing is it."""
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     assert make_field("stub", "nitrate").facet_dim == "time"
 
 
 def test_a_fully_collapsed_field_has_no_facet_axis(monkeypatch, daily):
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     flat = aggregate(daily, {"time": "mean"})
     monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (flat, None))
@@ -722,8 +722,8 @@ def test_two_leftover_axes_become_a_grid_with_depth_down_the_rows(monkeypatch, d
     Depth reads top-to-bottom and time left-to-right; that is a convention, not
     something to be re-derived from whichever arrangement fits the page better.
     """
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     monkeypatch.setattr(
         comparison, "prepare_source", lambda *a, **k: (_by_depth(daily), None)
@@ -733,8 +733,8 @@ def test_two_leftover_axes_become_a_grid_with_depth_down_the_rows(monkeypatch, d
 
 def test_three_leftover_axes_are_refused(monkeypatch, daily):
     """A figure has rows and columns; a third axis would have to be dropped silently."""
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     extra = _by_depth(daily).expand_dims(member=[1, 2])
     monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (extra, None))
@@ -749,8 +749,8 @@ def test_a_bare_select_says_what_to_write_instead(factory):
     Both entry points, because the slip is the same one either side and a helpful
     error in only half of them is a coin toss from the caller's point of view.
     """
-    from ocean_skill.comparison import Comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.comparison import Comparison
+    from ocean_metrics.field import field as make_field
 
     call = (
         (lambda: make_field("stub", "nitrate", select="surface"))
@@ -764,8 +764,8 @@ def test_a_bare_select_says_what_to_write_instead(factory):
 
 
 def test_a_missing_variable_is_reported_against_its_source(monkeypatch):
-    from ocean_skill import comparison
-    from ocean_skill.field import field as make_field
+    from ocean_metrics import comparison
+    from ocean_metrics.field import field as make_field
 
     monkeypatch.setattr(comparison, "prepare_source", lambda *a, **k: (None, None))
     with pytest.raises(KeyError, match="stub"):
@@ -776,7 +776,7 @@ def test_field_plot_draws_the_facet_family(prepared, monkeypatch):
     """``aggregate`` names the panels explicitly -- a genuinely *bare* select on a
     multi-step time axis is refused instead (see
     tests/test_field_grid_defaults.py)."""
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     fig = make_field(
         "stub",
@@ -796,11 +796,11 @@ def test_field_plot_draws_no_domain_box_even_with_one_declared(monkeypatch):
     """
     from types import SimpleNamespace
 
-    from ocean_skill.field import field as make_field
+    from ocean_metrics.field import field as make_field
 
     entry = SimpleNamespace(metadata={"domain_outline": [[1.0, 1.0], [9.0, 1.0]]})
     monkeypatch.setattr(
-        "ocean_skill.catalog.resolve",
+        "ocean_metrics.catalog.resolve",
         lambda source: entry if source == "curvi" else (_ for _ in ()).throw(
             KeyError(source)
         ),
@@ -830,7 +830,7 @@ def test_field_plot_draws_no_domain_box_even_with_one_declared(monkeypatch):
 
 
 def _mpl_panels(fig):
-    return [ax for ax in fig.axes if not getattr(ax, "_osk_cbar_parents", None)]
+    return [ax for ax in fig.axes if not getattr(ax, "_om_cbar_parents", None)]
 
 
 def test_the_depth_by_month_grid(daily):
@@ -866,9 +866,9 @@ def test_the_depth_by_month_grid(daily):
         "Jun 2012",
     ]
     labels = [
-        ax._osk_row_label.get_text()
+        ax._om_row_label.get_text()
         for ax in panels
-        if getattr(ax, "_osk_row_label", None) is not None
+        if getattr(ax, "_om_row_label", None) is not None
     ]
     assert labels == ["0 m", "50 m", "100 m"]
 
@@ -893,9 +893,9 @@ def test_the_depth_by_month_grid(daily):
     assert len({next(iter(s)) for s in per_row}) == 3, "rows share one scale"
 
     # One colorbar per depth row, each spanning that row's six months.
-    bars = [ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]
+    bars = [ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]
     assert len(bars) == 3
-    assert all(len(b._osk_cbar_parents) == 6 for b in bars)
+    assert all(len(b._om_cbar_parents) == 6 for b in bars)
 
     # Every panel must skip matplotlib's automatic title placement, titled or not.
     #
@@ -931,7 +931,7 @@ def test_shared_limits_collapses_to_one_scale_and_one_bar(daily):
         for im in ax.collections
         if isinstance(im, QuadMesh)
     }
-    bars = [ax for ax in fig.axes if getattr(ax, "_osk_cbar_parents", None)]
+    bars = [ax for ax in fig.axes if getattr(ax, "_om_cbar_parents", None)]
     assert len(scales) == 1
     assert len(bars) == 1
 
@@ -1010,9 +1010,9 @@ def test_titles_with_a_row_dim_only_covers_the_top_row_statically(daily):
         "Jan 2012", "My Feb", "Mar 2012", "Apr 2012", "May 2012", "Jun 2012",
     ]
     labels = [
-        ax._osk_row_label.get_text()
+        ax._om_row_label.get_text()
         for ax in fig.axes
-        if getattr(ax, "_osk_row_label", None) is not None
+        if getattr(ax, "_om_row_label", None) is not None
     ]
     assert labels == ["0 m", "50 m", "100 m"], "row labels are untouched by titles="
 
@@ -1046,7 +1046,7 @@ def test_both_renderers_arrange_the_panels_the_same_way(daily):
     field = aggregate(daily, MONTHLY)
     spec = PlotSpec(family="field_facet", items=[_item(field, "time")])
     fig = render(spec, renderer="matplotlib")
-    panels = [ax for ax in fig.axes if not getattr(ax, "_osk_cbar_parents", None)]
+    panels = [ax for ax in fig.axes if not getattr(ax, "_om_cbar_parents", None)]
     static_ncols = len({round(ax.get_subplotspec().colspan.start) for ax in panels})
 
     obj = render(spec, renderer="holoviews")

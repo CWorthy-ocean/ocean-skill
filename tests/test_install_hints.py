@@ -4,9 +4,9 @@ import sys
 
 import pytest
 
-from ocean_skill.align import _require_xesmf
-from ocean_skill.plot import registry
-from ocean_skill.plot.registry import get_renderer, side_by_side
+from ocean_metrics.align import _require_xesmf
+from ocean_metrics.plot import registry
+from ocean_metrics.plot.registry import get_renderer, side_by_side
 
 
 def test_missing_xesmf_names_the_conda_install(monkeypatch):
@@ -22,7 +22,7 @@ def test_missing_interactive_extra_names_the_extra(monkeypatch, missing):
     # Another test in this worker may already have loaded (and registered) the
     # holoviews renderer; get_renderer only checks the stack before a first load.
     monkeypatch.delitem(registry._RENDERERS, "holoviews", raising=False)
-    with pytest.raises(ImportError, match=r"ocean-skill\[interactive\]"):
+    with pytest.raises(ImportError, match=r"ocean-metrics\[interactive\]"):
         get_renderer("holoviews")
-    with pytest.raises(ImportError, match=r"ocean-skill\[interactive\]"):
+    with pytest.raises(ImportError, match=r"ocean-metrics\[interactive\]"):
         side_by_side(None)

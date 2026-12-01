@@ -1,6 +1,6 @@
 """A horizontal aggregate on the test lane must not shrink the reference's crop.
 
-:meth:`ocean_skill.comparison.Comparison.align` crops the reference lane to the test
+:meth:`ocean_metrics.comparison.Comparison.align` crops the reference lane to the test
 lane's horizontal extent before the reference is read in full. When the test's own
 aggregate reduces lon and/or lat (a domain mean), the *prepared* test lane is already
 one centroid, and cropping the reference to that left its "domain mean" the value
@@ -23,9 +23,9 @@ import numpy as np
 import pytest
 import xarray as xr
 
-import ocean_skill as osk
-from ocean_skill import catalog, comparison, roms
-from ocean_skill.comparison import _reduces_horizontal
+import ocean_metrics as om
+from ocean_metrics import catalog, comparison, roms
+from ocean_metrics.comparison import _reduces_horizontal
 
 VAR = "sea_water_potential_temperature"
 DOMAIN_MEAN = {"lon": "mean", "lat": "mean"}
@@ -92,8 +92,8 @@ def patched(monkeypatch):
 
     def install(sources):
         pairs = {n: v if isinstance(v, tuple) else (v, {}) for n, v in sources.items()}
-        monkeypatch.setattr(osk, "read", lambda n, **kw: pairs[n][0])
-        import ocean_skill.sources as sources_module
+        monkeypatch.setattr(om, "read", lambda n, **kw: pairs[n][0])
+        import ocean_metrics.sources as sources_module
 
         monkeypatch.setattr(sources_module, "read", lambda n, **kw: pairs[n][0])
         monkeypatch.setattr(
@@ -108,7 +108,7 @@ def patched(monkeypatch):
 def _metrics(**kwargs):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        c = osk.Comparison(cache=False, **kwargs)
+        c = om.Comparison(cache=False, **kwargs)
         return c.metrics()
 
 
@@ -141,7 +141,7 @@ def _comparison(patched, sources, **overrides):
         test="a", reference="b", variable=VAR, aggregate=DOMAIN_MEAN, cache=False
     )
     kwargs.update(overrides)
-    return osk.Comparison(**kwargs)
+    return om.Comparison(**kwargs)
 
 
 def test_the_extent_is_the_whole_grid_for_a_rectilinear_domain_mean(patched):
@@ -296,7 +296,7 @@ def test_a_lone_lon_mean_slab_still_compares_clean(patched):
     patched({"a": ds, "b": ds.copy(deep=True)})
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        c = osk.Comparison(
+        c = om.Comparison(
             test="a",
             reference="b",
             variable=VAR,
@@ -320,7 +320,7 @@ def test_a_horizontal_aggregate_carries_a_crop_marker_in_the_aligned_pair_key(
     )
 
     def key():
-        return osk.Comparison(
+        return om.Comparison(
             test="a", reference="b", variable=VAR, aggregate=DOMAIN_MEAN, cache=False
         )._cache_key
 
@@ -332,12 +332,12 @@ def test_a_horizontal_aggregate_carries_a_crop_marker_in_the_aligned_pair_key(
     patched(
         {"a": _rectilinear(130, 250, -50, 60, 2), "b": _rectilinear(0, 360, -80, 80, 1)}
     )
-    time_key = osk.Comparison(
+    time_key = om.Comparison(
         test="a", reference="b", variable=VAR, aggregate={"time": "mean"}, cache=False
     )._cache_key
     monkeypatch.setattr(comparison, "_reduces_horizontal", lambda agg: False)
     assert (
-        osk.Comparison(
+        om.Comparison(
             test="a",
             reference="b",
             variable=VAR,

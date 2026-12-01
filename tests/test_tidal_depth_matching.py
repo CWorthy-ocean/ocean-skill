@@ -3,7 +3,7 @@
 Built on ``tests/_tidal_roms.py`` -- 3 x 3 columns, ``h = 20``, ten 2 m layers,
 ``zeta = 3 * [1, 0, -1, 0]`` over four hourly steps, ``level`` = the ``s_rho`` index and
 ``height`` = ``z_rho`` -- whose answers are sums you can do by hand (its docstring has
-the worked numbers). What is under test is :mod:`ocean_skill.roms` alone: the model side
+the worked numbers). What is under test is :mod:`ocean_metrics.roms` alone: the model side
 of "a depth is measured below the instantaneous surface" vs "a position fixed in space".
 Reading a source's convention and routing it here is the comparison layer's business,
 not this file's: ``convention`` is a plain mapping.
@@ -11,7 +11,7 @@ not this file's: ``convention`` is a plain mapping.
 The point of the exercise, in numbers: a CTD cast 1 m below the surface is compared
 with the model's cell nearest ``z = -1`` -- a different cell at every state of the
 tide, and no water at all at low tide -- instead of with the one that is really 1 m
-below the moving surface. See the module docstring of :mod:`ocean_skill.roms`.
+below the moving surface. See the module docstring of :mod:`ocean_metrics.roms`.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from ocean_skill import roms
+from ocean_metrics import roms
 from tests._tidal_roms import tidal_roms
 
 # The warnings the matcher owes its caller are asserted where they matter (through
@@ -503,7 +503,7 @@ def test_a_land_column_is_nan_and_counted_as_neither_above_nor_below():
 
 
 def test_a_riding_spread_follows_the_same_per_step_levels_as_the_data():
-    from ocean_skill.operators import SPREAD_COORD
+    from ocean_metrics.operators import SPREAD_COORD
 
     ds, meta = tidal_roms()
     ds = ds.assign_coords({SPREAD_COORD: 3.0 + 0.5 * ds["level"]})

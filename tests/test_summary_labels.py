@@ -11,7 +11,7 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import pytest
 
-from ocean_skill.plot.summary import paired, target, taylor
+from ocean_metrics.plot.summary import paired, target, taylor
 
 
 class _FakeComparison:
@@ -150,7 +150,7 @@ def test_an_unknown_label_mode_is_rejected(comparisons):
 
 
 def test_grid_is_a_recognized_label_mode():
-    from ocean_skill.plot.summary import LABEL_MODES
+    from ocean_metrics.plot.summary import LABEL_MODES
 
     assert "grid" in LABEL_MODES
 
@@ -185,7 +185,7 @@ def test_grid_renders_rows_by_colour_and_columns_by_marker(diagram, crossed_comp
 def test_grid_cell_glyphs_cross_colour_and_marker(crossed_comparisons):
     import matplotlib.colors as mcolors
 
-    from ocean_skill.plot.style import variable_colors
+    from ocean_metrics.plot.style import variable_colors
 
     # a row's colour is its variable's own, not its position in the grid
     colors = variable_colors(["alk", "dic"])
@@ -280,7 +280,7 @@ def items(comparisons):
 
 
 def _interactive_target(items, **kwargs):
-    from ocean_skill.plot.holoviews_renderer import _target
+    from ocean_metrics.plot.holoviews_renderer import _target
 
     return _target(items, **kwargs)
 
@@ -355,7 +355,7 @@ def test_interactive_target_grid_warns_and_falls_back_to_combined_legend(
 )
 def test_both_renderers_agree_on_legend_entries(comparisons, items, grouping):
     """The same call must key the same groups whichever renderer draws it."""
-    from ocean_skill.plot.summary import _group_styles
+    from ocean_metrics.plot.summary import _group_styles
 
     recs = [
         dict(c.metrics(), label=c.label, run="A" if i < 2 else "B")
@@ -374,7 +374,7 @@ def test_both_renderers_use_the_same_colours(comparisons, items):
     """COLOR_CYCLE by level index in both, so a diagram keeps its colours across renderers."""
     import matplotlib.colors as mcolors
 
-    from ocean_skill.plot.summary import _group_styles
+    from ocean_metrics.plot.summary import _group_styles
 
     recs = [dict(c.metrics(), label=c.label) for c in comparisons]
     styles = _group_styles(recs, "variable", None)
@@ -392,7 +392,7 @@ def test_more_than_ten_comparisons_still_get_distinct_colours():
     12 comparisons, one point each (no ``color_by``/``marker_by``), must produce 12
     distinct colours now that the cycle has 20 entries.
     """
-    from ocean_skill.plot.summary import _group_styles
+    from ocean_metrics.plot.summary import _group_styles
 
     recs = [{"label": f"c{i}"} for i in range(12)]
     styles = _group_styles(recs)

@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
-URL = "https://github.com/CWorthy-ocean/ocean-skill/pull"
+URL = "https://github.com/CWorthy-ocean/ocean-metrics/pull"
 
 _SPEC = importlib.util.spec_from_file_location(
     "number_fragments", REPO / "ci" / "number_fragments.py"

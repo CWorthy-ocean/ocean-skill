@@ -17,7 +17,7 @@ ocean-metrics-run my-suite.yaml --smoke         # quick test on a few time steps
 ocean-metrics-run my-suite.yaml --only "Mixed layer*"   # one section or page
 ```
 
-```{program-output} ocean-skill-run --help
+```{program-output} ocean-metrics-run --help
 ```
 
 A few of the options deserve a note:
@@ -54,7 +54,7 @@ ocean-metrics-suite new mid-run-check --run /path/to/run --name my_run \
     --output-dir /path/to/reports
 ```
 
-```{program-output} ocean-skill-suite new --help
+```{program-output} ocean-metrics-suite new --help
 ```
 
 The templates are `mid-run-check` and `input-check`. The two other shipped suites
