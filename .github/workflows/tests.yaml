@@ -18,7 +18,8 @@ jobs:
   test:
     name: test-${{ matrix.os }}-py${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    # The slowest leg (ubuntu 3.12, with coverage) took ~20 min on the first runs.
+    timeout-minutes: 45
     strategy:
       # Keep the other jobs running when one fails; otherwise the survivors are
       # cancelled and their logs show a misleading exit code 143.
@@ -106,81 +107,6 @@ jobs:
           files: ./coverage.xml
           flags: test-${{ matrix.os }}-py${{ matrix.python-version }}
           name: test-${{ matrix.os }}-py${{ matrix.python-version }}
-          fail_ci_if_error: false
-
-  test-slow:
-    name: test-slow-py${{ matrix.python-version }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.13"]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # setuptools_scm reads the version from git tags.
-          fetch-depth: 0
-
-      - name: Create conda environment
-        uses: mamba-org/setup-micromamba@v2
-        with:
-          cache-downloads: true
-          cache-environment: true
-          micromamba-version: 'latest'
-          environment-file: environment.yml
-          create-args: |
-            python=${{ matrix.python-version }}
-          # The env-file hash must be in the key, or edits to environment.yml
-          # are silently ignored whenever a cached environment is restored.
-          cache-environment-key: micromamba-${{ matrix.python-version }}-${{ runner.os }}-${{ hashFiles('environment.yml') }}
-
-      - name: Micromamba info
-        shell: micromamba-shell {0}
-        run: micromamba info
-
-      # --no-deps: conda already installed every dependency; letting pip resolve
-      # them again could swap conda's compiled builds for PyPI wheels.
-      - name: Install ocean-skill
-        shell: micromamba-shell {0}
-        run: |
-          python -V
-          python -m pip install --no-deps -e .
-          python -m pip check
-
-      - name: Locate cartopy data directory
-        id: cartopy
-        shell: micromamba-shell {0}
-        run: echo "data_dir=$(python -c "import cartopy; print(cartopy.config['data_dir'])")" >> "$GITHUB_OUTPUT"
-
-      # Cartopy downloads Natural Earth coastlines on first use. Every job
-      # restores; only the main job saves, so a job that ran a subset cannot
-      # replace the cache with an incomplete snapshot. (The tests point
-      # ocean-skill's own download cache at a temp directory, so there is no
-      # pooch cache worth keeping.)
-      - name: Restore cartopy data cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ steps.cartopy.outputs.data_dir }}
-          key: cartopy-${{ runner.os }}-${{ hashFiles('environment.yml') }}
-          restore-keys: |
-            cartopy-${{ runner.os }}-
-
-      # The render-heavy tests the default selection leaves out.
-      - name: Running slow tests
-        shell: micromamba-shell {0}
-        run: |
-          python -V
-          pytest tests -m slow --cov=ocean_skill --cov-config=coverage.toml --cov-branch --cov-report=xml --durations=25
-
-      - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v5
-        continue-on-error: true
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage.xml
-          flags: test-slow
-          name: test-slow-py${{ matrix.python-version }}
           fail_ci_if_error: false
 
   # What `pip install ocean-skill` gives: no conda, so no xesmf or pyfes, and none

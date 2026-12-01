@@ -51,6 +51,10 @@ The default run skips tests marked `slow` (real data, regridding, heavy renderin
 runs in parallel with `pytest-xdist`. To run everything, clear the marker filter with an
 empty selector, and to run only the slow tests select them:
 
+CI does not run the slow tests (they take over half an hour on GitHub's runners), so run
+them yourself before you open or update a pull request that touches plotting, the suites
+or regridding:
+
 ```bash
 pytest tests -m ""        # the full suite
 pytest tests -m slow      # only the slow tests

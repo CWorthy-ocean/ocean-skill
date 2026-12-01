@@ -43,7 +43,8 @@ pytest tests/test_cache.py   # while iterating, run only what you touched
   cache at a temp dir for every test (`isolated_cache`); a test run from elsewhere
   can read and pollute the user's real cache, and pass because of it.
 - The suite runs under pytest-xdist (`-n auto`); the slow marker covers rendering
-  and movies.
+  and movies. CI does not run the slow tests: run `pytest tests -m slow` locally
+  before finishing a change to plotting, suites or regridding, and report the result.
 - An interactive-plot test must render (`hv.render`), not just build the
   holoviews object: some holoviews bugs only appear at bokeh render time.
 - Release-script tests live in `ci/` and run with `pytest ci/`.
