@@ -277,8 +277,10 @@ def test_each_table_summary_writes_its_own_csv_beside_metrics_csv(
     )
     result = run_suite(path)
 
-    table_csv = result.metrics.parent / "scoped_part.csv"
-    assert table_csv.exists()
+    # The file name keeps the page title's case, like the figures do. Compare names
+    # from the listing: ``exists()`` ignores case on macOS, so it would pass either way.
+    table_csv = result.metrics.parent / "scoped_Part.csv"
+    assert table_csv.name in {p.name for p in table_csv.parent.iterdir()}
     frame = pd.read_csv(table_csv)
     assert list(frame.columns[:2]) == ["row", "units"]
     assert len(frame) == 1
@@ -294,7 +296,9 @@ def test_a_diagram_only_summary_writes_no_table_csv(tmp_path, monkeypatch):
         _suite(tmp_path, [{"title": "Part", "summary": {"kind": "target"}}]),
     )
     result = run_suite(path)
-    assert not (result.metrics.parent / "scoped_part.csv").exists()
+    # Case-insensitive, so the check means the same on Linux and macOS.
+    names = {p.name.lower() for p in result.metrics.parent.iterdir()}
+    assert "scoped_part.csv" not in names
 
 
 def test_tall_rows_end_a_figure_before_it_outgrows_a_page():
