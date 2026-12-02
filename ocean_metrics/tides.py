@@ -46,15 +46,29 @@ _CONSTITUENT_DIMS = ("ntides", "con", "nc", "constituent")
 _CHUNK_BYTES = 100e6
 
 
+# pyFES 2026.2 is the first release with the API used here (known_constituents,
+# wave_table_factory, DARWIN); older ones import fine and then fail mid-fit.
+_PYFES_MIN = "2026.2"
+
+
 def _require_pyfes():
-    """Import :mod:`pyfes`, or raise a clear install hint."""
+    """Import :mod:`pyfes`, or raise a clear install hint (missing or too old)."""
+    hint = f"`conda install -c conda-forge 'pyfes>={_PYFES_MIN}'`"
     try:
         import pyfes
     except ImportError as exc:
         raise ImportError(
-            "tidal harmonic analysis needs the 'pyfes' package -- install it with "
-            "`conda install -c conda-forge pyfes`."
+            f"tidal harmonic analysis needs the 'pyfes' package -- install it with {hint}."
         ) from exc
+    if not all(
+        hasattr(pyfes, n)
+        for n in ("known_constituents", "wave_table_factory", "DARWIN")
+    ):
+        raise ImportError(
+            f"tidal harmonic analysis needs pyfes {_PYFES_MIN} or newer; this environment "
+            f"has pyfes {getattr(pyfes, '__version__', '(unknown version)')}. Update it "
+            f"with {hint}."
+        )
     return pyfes
 
 

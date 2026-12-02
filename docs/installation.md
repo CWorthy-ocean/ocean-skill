@@ -51,8 +51,8 @@ offer them:
 - **Regridding gridded data** (`xesmf`, through `esmpy`). Comparisons that need a
   conservative or bilinear regrid between two grids, such as model against a gridded
   satellite product, need conda. Comparisons against point observations do not.
-- **Tidal harmonic analysis** (`pyfes`), used by the `tidal_amplitude` and `tidal_phase`
-  calculators. (The `tides` extra covers only the low-pass filter.)
+- **Tidal harmonic analysis** (`pyfes` 2026.2 or newer), used by the `tidal_amplitude` and
+  `tidal_phase` calculators. (The `tides` extra covers only the low-pass filter.)
 
 If one of these is missing, ocean-metrics raises an error that names the package at the
 moment you ask for the feature, never at import time.

@@ -26,3 +26,25 @@ def test_missing_interactive_extra_names_the_extra(monkeypatch, missing):
         get_renderer("holoviews")
     with pytest.raises(ImportError, match=r"ocean-metrics\[interactive\]"):
         side_by_side(None)
+
+
+def test_missing_pyfes_names_the_conda_install(monkeypatch):
+    from ocean_metrics.tides import _require_pyfes
+
+    monkeypatch.setitem(sys.modules, "pyfes", None)
+    with pytest.raises(
+        ImportError, match=r"conda install -c conda-forge 'pyfes>=2026.2'"
+    ):
+        _require_pyfes()
+
+
+def test_old_pyfes_names_the_minimum_version(monkeypatch):
+    import types
+
+    from ocean_metrics.tides import _require_pyfes
+
+    old = types.ModuleType("pyfes")
+    old.__version__ = "2024.6.0"
+    monkeypatch.setitem(sys.modules, "pyfes", old)
+    with pytest.raises(ImportError, match=r"pyfes 2026\.2 or newer.*2024\.6\.0"):
+        _require_pyfes()

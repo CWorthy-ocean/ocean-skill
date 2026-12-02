@@ -267,8 +267,8 @@ corrupts a derivative, and warns. Native s-levels left standing are refused.
   a TPXO atlas's `hRe`/`hIm`: amplitude is `hypot(Re, Im)`, with exact zeros read as land;
 - an **SSH time series** (ROMS `zeta`): harmonic analysis with
   [pyFES](https://github.com/CNES/aviso-fes), cell by cell, as a joint least-squares fit over
-  several constituents, so K1 is not contaminated by O1. pyFES is optional and needs conda
-  (`conda install -c conda-forge pyfes`).
+  several constituents, so K1 is not contaminated by O1. pyFES is optional, needs conda, and
+  must be 2026.2 or newer (`conda install -c conda-forge 'pyfes>=2026.2'`).
 
 ```python
 om.compare(test="his", reference="iceland_tides_frc",
