@@ -17,9 +17,7 @@ concurrency:
 jobs:
   build-artifacts:
     runs-on: ubuntu-latest
-    # Both names until the GitHub repository is renamed ocean-skill -> ocean-metrics (rename: keep);
-    # drop the old one afterwards. These lines are marked so the rename script leaves them alone.
-    if: github.repository == 'CWorthy-ocean/ocean-skill' || github.repository == 'CWorthy-ocean/ocean-metrics'  # rename: keep
+    if: github.repository == 'CWorthy-ocean/ocean-metrics'
     steps:
       - uses: actions/checkout@v4
         with:
