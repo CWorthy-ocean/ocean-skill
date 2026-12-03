@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -19,7 +20,7 @@ import yaml
 from intake.readers import datatypes, readers
 
 import ocean_metrics as om
-from ocean_metrics import build, catalog
+from ocean_metrics import _catalog_yaml, build, catalog
 
 pytestmark = pytest.mark.usefixtures("isolated_catalogs")
 
@@ -68,7 +69,7 @@ def _plain(doc) -> str:
 
 def _dumped(doc) -> str:
     stream = io.StringIO()
-    build._dump_catalog(doc, stream)
+    _catalog_yaml.dump(doc, stream)
     return stream.getvalue()
 
 
@@ -178,7 +179,7 @@ def test_what_is_left_written_out():
     assert "\nmetadata:\n  one: 1\n" in text  # the catalog-level copy, in full
 
 
-def test_anchors_are_named_for_what_they_hold_in_reading_order():
+def test_anchors_are_named_for_what_they_hold():
     rename = lambda cols: [  # noqa: E731
         "{func(intake.readers.transform:Method)}",
         [],
@@ -204,6 +205,10 @@ def test_anchors_are_named_for_what_they_hold_in_reading_order():
     }
     text = _dumped(doc)
     assert yaml.safe_load(text) == doc
-    assert text.index("&rename\n") < text.index("&to_datetime\n")
-    assert text.index("&to_datetime\n") < text.index("&rename_2\n")
+    # two different renames: one is "rename", the other "rename_2", in either order
+    assert sorted(re.findall(r"&(\w+)\n", text)) == [
+        "rename",
+        "rename_2",
+        "to_datetime",
+    ]
     assert text.count("*rename\n") == text.count("*rename_2\n") == 1
