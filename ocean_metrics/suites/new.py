@@ -691,7 +691,7 @@ def render(
     lines += build(args, roots, name, output_dir, catalog, check, warn)
 
     template = TEMPLATE.with_name(f"{args.template}.yaml")
-    text = template.read_text()
+    text = template.read_text(encoding="utf-8")
     opened = re.search(r"^# >>> setup.*\n", text, re.MULTILINE)
     closed = re.search(r"^# <<< setup.*\n", text, re.MULTILINE)
     if opened is None or closed is None:
@@ -712,7 +712,9 @@ def validate(path: Path) -> list[str]:
     from ocean_metrics.config import SuiteConfig
 
     try:
-        suite = SuiteConfig.model_validate(yaml.safe_load(path.read_text()))
+        suite = SuiteConfig.model_validate(
+            yaml.safe_load(path.read_text(encoding="utf-8"))
+        )
     except Exception as exc:
         return [f"the suite does not load: {exc}"]
     problems = []
@@ -789,7 +791,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text)
+    out.write_text(text, encoding="utf-8")
 
     problems = validate(out)
     print(f"Wrote {out}" + (f" ({len(todo)} marked '# TODO check')." if todo else "."))

@@ -21,8 +21,9 @@ The conda package installs everything, including the pieces that cannot come fro
 (see below): regridding with `xesmf` and tidal analysis with `pyfes`.
 
 :::{note}
-The conda package does **not** support Windows, because `xesmf` (through `esmpy`) and
-`pyfes` have no Windows builds on conda-forge. On Windows, use WSL2 and install inside it.
+Windows is not tested. conda-forge has Windows builds of everything the package needs,
+though its `xesmf` there is an older release (0.8). If something fails on Windows, WSL2
+with the Linux install is the tested route.
 :::
 
 ## PyPI

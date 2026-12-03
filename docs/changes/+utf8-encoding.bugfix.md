@@ -1,0 +1,1 @@
+`import ocean_metrics` no longer fails on Windows with a `UnicodeDecodeError`. The package now reads and writes every text file (its own source, suite YAML, catalogs, reports) as UTF-8 instead of the platform's default encoding, which on Windows is usually cp1252.

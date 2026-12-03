@@ -1266,7 +1266,7 @@ def _write_reference(vds, out: Path, fmt: str) -> None:
     if fmt == "json":
         import ujson
 
-        with open(out, "w") as fh:
+        with open(out, "w", encoding="utf-8") as fh:
             ujson.dump(refs, fh)
     elif fmt == "parquet":
         from kerchunk.df import refs_to_dataframe
@@ -1308,7 +1308,7 @@ def _trim_parquet_padding(out: Path) -> None:
 
     import pandas as pd
 
-    meta = json.loads((out / ".zmetadata").read_text())
+    meta = json.loads((out / ".zmetadata").read_text(encoding="utf-8"))
     record_size = meta["record_size"]
     for key, zarray in meta["metadata"].items():
         if not key.endswith("/.zarray"):
@@ -4040,7 +4040,7 @@ def _read_sidecar(
     if not side.is_file():
         return None
     try:
-        state = json.loads(side.read_text())
+        state = json.loads(side.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     return state if isinstance(state, dict) else None
@@ -4158,7 +4158,7 @@ def _forcing_reference(
             "works for uncompressed (netCDF-3) files."
         ) from exc
     tmp = side.with_name(side.name + ".tmp")
-    tmp.write_text(json.dumps(want, indent=1))
+    tmp.write_text(json.dumps(want, indent=1), encoding="utf-8")
     os.replace(tmp, side)
     return ref
 
@@ -5207,7 +5207,7 @@ def ensure_catalog(
         raw = None
         if old is None:
             try:
-                raw = json.loads(side.read_text())
+                raw = json.loads(side.read_text(encoding="utf-8"))
                 if not isinstance(raw, dict):
                     raw = None
             except (OSError, ValueError):
@@ -5258,7 +5258,7 @@ def ensure_catalog(
             say(f"{path} looks unfinished ({why}); the next call will rebuild")
     else:
         tmp = side.with_name(side.name + ".tmp")
-        tmp.write_text(json.dumps(want, indent=1))
+        tmp.write_text(json.dumps(want, indent=1), encoding="utf-8")
         os.replace(tmp, side)
     return out
 
