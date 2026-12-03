@@ -1,1 +1,0 @@
-Tidal harmonic analysis (`tidal_amplitude`, `tidal_phase`) now needs pyfes 2026.2 or newer, and raises an error that says so when an older pyfes is installed; before, an older pyfes imported fine and then failed partway through the fit. `environment.yml` now requires `pyfes>=2026.2`.
