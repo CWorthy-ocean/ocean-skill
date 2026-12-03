@@ -824,7 +824,7 @@ def _write_manifest(
             for p in pages
         ],
     }
-    path.write_text(json.dumps(payload, indent=2, default=str))
+    path.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
 
 
 def _resolve_catalog_dirs(entries: list[str], suite_path: Path) -> list[Path]:
@@ -1248,7 +1248,7 @@ def run_suite(
     from ocean_metrics.suites import pages as _pages
 
     path = Path(path).expanduser()
-    raw = yaml.safe_load(path.read_text())
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     suite = SuiteConfig.model_validate(raw)
 
     if smoke is not None and smoke < 1:
@@ -1480,7 +1480,9 @@ def run_suite(
         if not suite.timestamped_dir:
             _clear_previous_report(report_dir)
         cap.attach(report_dir / "run.log")
-        (report_dir / "suite.yaml").write_text(path.read_text())
+        (report_dir / "suite.yaml").write_text(
+            path.read_text(encoding="utf-8"), encoding="utf-8"
+        )
 
         from ocean_metrics.suites import cover
 
@@ -1693,7 +1695,7 @@ def run_suite(
 
         if not mode_tag:  # a smoke/self-check/partial report is not "the latest report"
             latest_path = output_dir / "latest.txt"
-            latest_path.write_text(str(report_dir))
+            latest_path.write_text(str(report_dir), encoding="utf-8")
             latest_link = output_dir / "latest"
             try:
                 if latest_link.is_symlink() or latest_link.exists():

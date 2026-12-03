@@ -37,7 +37,7 @@ _F = TypeVar("_F", bound=Callable)
 def _parsed(rel_path: str) -> ast.Module:
     """Parse ``ocean_metrics/<rel_path>`` once, cached by path."""
     path = _PKG / rel_path
-    return ast.parse(path.read_text(), filename=str(path))
+    return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 
 def _extract_docstring(rel_path: str, func_name: str) -> str:

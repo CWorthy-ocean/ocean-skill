@@ -86,7 +86,7 @@ class RunInfo:
 def _load(path: Path) -> dict | None:
     """Parse ``path`` as a YAML mapping, or warn and return None."""
     try:
-        data = yaml.safe_load(path.read_text())
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError, UnicodeDecodeError) as exc:
         warnings.warn(f"cover: cannot read {path}: {exc}", stacklevel=3)
         return None
@@ -132,7 +132,7 @@ def newest_blueprint(run_dir: Path) -> Path | None:
     ]
     for path in sorted(files, key=lambda p: p.stat().st_mtime, reverse=True):
         try:
-            data = yaml.safe_load(path.read_text())
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
         except (OSError, yaml.YAMLError, UnicodeDecodeError):
             continue
         if isinstance(data, dict) and (
@@ -161,7 +161,7 @@ def find_workplan(run_dir: Path) -> Path | None:
     hits = []
     for path in sorted(run_dir.parent.parent.glob("*.yaml")):
         try:
-            data = yaml.safe_load(path.read_text())
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
         except (OSError, yaml.YAMLError, UnicodeDecodeError):
             continue
         steps = data.get("steps") if isinstance(data, dict) else None

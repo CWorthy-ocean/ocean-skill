@@ -621,5 +621,5 @@ def write(records: list[dict], out_dir: str | Path, stem: str = "metrics") -> Pa
     df = pd.DataFrame(records)
     csv = d / f"{stem}.csv"
     df.to_csv(csv, index=False)
-    (d / f"{stem}.txt").write_text(df.to_string(index=False) + "\n")
+    (d / f"{stem}.txt").write_text(df.to_string(index=False) + "\n", encoding="utf-8")
     return csv
