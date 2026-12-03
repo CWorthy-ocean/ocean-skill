@@ -1690,9 +1690,12 @@ def _sample_test_at_instant(test, reference, over, tolerance=None):
 #: stamped 00:00 — and rebinning would only relabel what pairing already matches.
 COARSER_BY = 1.5
 
-#: Fraction of the coarser cadence a nearest-match reaches across when the caller names
-#: no tolerance. Half a bin, so at most one candidate can claim each stamp and the
-#: pairing is unambiguous rather than merely closest.
+#: Fraction of the *moving* lane's step a nearest-match reaches across when the caller
+#: names no tolerance -- the lane sampled at the frame's instants, whose steps are the
+#: ones shifted. Half its step: every frame instant inside that lane's record has a
+#: step this close, and one beyond the record's end (a cruise a week after the run
+#: stopped) has none, so it goes unmatched instead of borrowing the last step. The
+#: frame's own cadence is no bound: casts weeks apart would let a step move weeks.
 NEAREST_TOLERANCE_FRACTION = 0.5
 
 #: A nearest-match shift under this many seconds is stamp noise, not a convention
@@ -1864,10 +1867,17 @@ def resolve_match_method(
     ``"reference"`` and names the lane whose axis is the frame — the temporal twin of
     a regrid's destination grid. The reason is recorded in the aligned result's attrs
     so the choice is on paper rather than in someone's memory.
+
+    The default ``tolerance`` of a ``"nearest"`` match is
+    :data:`NEAREST_TOLERANCE_FRACTION` of the step of the lane that moves -- the test
+    when the reference is the frame, the reference when the test is -- never of the
+    frame's cadence.
     """
     ct, cr = _cadence(test_values), _cadence(reference_values)
     if ct is None or cr is None:
-        # one lane is a single step: there is nothing to bin, only something to pair
+        # one lane is a single step: there is nothing to bin, only something to pair.
+        # The test moves onto the reference here, so its step bounds the reach; only a
+        # single-step test, which has no step to measure, falls back on the reference's.
         known = ct or cr
         if known is None:
             return "exact", "neither lane has a measurable cadence", None, "reference"
@@ -1905,7 +1915,8 @@ def resolve_match_method(
                 f"the test is an instantaneous product every "
                 f"{_duration(ct, calendar)}; the reference steps every "
                 f"{_duration(cr, calendar)} and is sampled at those instants",
-                tolerance if tolerance is not None else NEAREST_TOLERANCE_FRACTION * ct,
+                # the reference is the lane that moves, so its step bounds the shift
+                tolerance if tolerance is not None else NEAREST_TOLERANCE_FRACTION * cr,
                 "test",
             )
         warnings.warn(
@@ -1945,7 +1956,8 @@ def resolve_match_method(
                 f"the reference is an instantaneous product every "
                 f"{_duration(cr, calendar)}; the test steps every "
                 f"{_duration(ct, calendar)} and is sampled at those instants",
-                tolerance if tolerance is not None else NEAREST_TOLERANCE_FRACTION * cr,
+                # the test moves: its step, not the casts' weeks, bounds the shift
+                tolerance if tolerance is not None else NEAREST_TOLERANCE_FRACTION * ct,
                 "reference",
             )
         return (
@@ -1959,9 +1971,8 @@ def resolve_match_method(
         "nearest",
         f"both lanes step about every {_duration(cr, calendar)}, so their steps are "
         "paired rather than rebinned",
-        tolerance
-        if tolerance is not None
-        else NEAREST_TOLERANCE_FRACTION * max(ct, cr),
+        # the test moves onto the reference's stamps, so its step bounds the shift
+        tolerance if tolerance is not None else NEAREST_TOLERANCE_FRACTION * ct,
         "reference",
     )
 

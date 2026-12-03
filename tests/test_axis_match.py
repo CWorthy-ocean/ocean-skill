@@ -139,6 +139,110 @@ def test_daily_stamps_offset_by_a_convention_are_paired_not_rebinned():
     assert (test.time.values == midnight.time.values).all()
 
 
+#: CTD cruises roughly monthly, a few casts each at different hours; the last cruise
+#: falls a week after the model's last daily snapshot
+CRUISES = pd.to_datetime(
+    [
+        "2024-04-10T10:00",
+        "2024-04-10T14:30",
+        "2024-05-02T09:15",
+        "2024-05-30T11:00",
+        "2024-06-25T13:40",
+        "2024-07-24T10:20",
+        "2024-08-20T15:00",
+        "2024-09-18T09:30",
+        "2024-10-15T12:10",
+        "2024-11-21T10:00",
+        "2024-11-21T13:30",
+    ]
+)
+
+
+def _casts_and_daily_run():
+    casts = _field(CRUISES, 1, attrs={"units": "degC", "cell_methods": "time: point"})
+    # daily restart snapshots whose run stopped short, on 2024-11-14
+    run = _field(pd.date_range("2024-04-01", "2024-11-14", freq="D"))
+    return run, casts
+
+
+def test_casts_after_the_run_ends_are_dropped_not_paired_with_its_last_step():
+    """The reach of a nearest match comes from the test's step, not the reference's.
+
+    Casts a week past a daily run's last snapshot were paired with that snapshot: the
+    default reach was half the casts' multi-week cadence, so the 7.5-day shift fit.
+    """
+    run, casts = _casts_and_daily_run()
+    with pytest.warns(UserWarning, match="2 reference steps had no test step within"):
+        test, reference, report = A.match_axis(run, casts, over="time")
+
+    assert report["match_method"] == "nearest"
+    assert report["match_tolerance"] == 0.5 * 86400
+    assert report["steps_unmatched"] == 2
+    assert report["offset_max"] <= 12 * 3600
+    assert reference.time.values.max() < np.datetime64("2024-11-15")
+    assert test.sizes["time"] == reference.sizes["time"] == len(CRUISES) - 2
+
+
+def test_a_named_tolerance_still_reaches_past_the_run():
+    run, casts = _casts_and_daily_run()
+    with pytest.warns(UserWarning, match="shifting each by up to"):
+        _, reference, report = A.match_axis(
+            run, casts, over="time", tolerance=8 * 86400
+        )
+    assert report["match_tolerance"] == 8 * 86400
+    assert report["steps_unmatched"] == 0
+    assert reference.sizes["time"] == len(CRUISES)
+
+
+DAY, HOUR = 86400.0, 3600.0
+
+
+@pytest.mark.parametrize(
+    ("test_values", "reference_values", "kwargs", "reach"),
+    [
+        # a daily test sampled at irregular, multi-week instants: the test's day
+        (
+            np.arange(200) * DAY,
+            np.array([3.4, 25.1, 53.5, 79.6, 108.4]) * DAY,
+            {"composite": False},
+            0.5 * DAY,
+        ),
+        # an hourly reference sampled at a snapshot test's daily instants: the hour
+        (
+            np.arange(10) * DAY,
+            np.arange(240) * HOUR,
+            {"composite": None, "test_composite": False},
+            0.5 * HOUR,
+        ),
+        # similar cadences, the reference a little coarser: still the test's step
+        (
+            np.arange(30) * DAY,
+            np.arange(20) * 1.4 * DAY,
+            {"composite": False},
+            0.5 * DAY,
+        ),
+        # a single-step reference: the test's own step is all there is
+        (np.arange(10) * DAY, np.array([3.2 * DAY]), {"composite": False}, 0.5 * DAY),
+    ],
+    ids=["coarse-instants", "finer-reference", "similar-cadence", "single-reference"],
+)
+def test_the_default_reach_is_half_the_moving_lanes_step(
+    test_values, reference_values, kwargs, reach
+):
+    """A nearest match shifts the lane that moves, so that lane's step bounds the shift."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        method, _, tolerance, _ = A.resolve_match_method(
+            test_values, reference_values, **kwargs
+        )
+        assert method == "nearest"
+        assert tolerance == reach
+        named = A.resolve_match_method(
+            test_values, reference_values, tolerance=7 * DAY, **kwargs
+        )
+    assert named[2] == 7 * DAY
+
+
 def test_a_step_with_nothing_near_it_is_dropped():
     reference = _field(pd.to_datetime(["2012-01-01", "2012-01-02", "2012-06-01"]), 1)
     with warnings.catch_warnings():

@@ -249,11 +249,11 @@ How the two sources meet in time follows the same rule as space: the finer lane 
 | Situation | What happens |
 |---|---|
 | test much finer (hourly model, daily product) | test steps are averaged into the reference's bins |
-| comparable cadences, offset stamps | steps are paired by nearest match within half a bin |
-| reference is instantaneous, not a composite | the test is sampled at those instants |
+| comparable cadences, offset stamps | steps are paired by nearest match within half a test step |
+| reference is instantaneous, not a composite | the test is sampled at those instants; an instant with no test step within half a step (a cruise after the run ends) is dropped, with a warning |
 | reference finer than the test (a mooring against a monthly product) | reference steps are averaged into the test's bins, with a warning |
 
-Bin edges come from the coarser lane's stamps, with `bin_anchor="start"`/`"center"` to override. Composite or snapshot is read from `cell_methods`, then the catalog's `period`, and failing both the finer lane is assumed to be a composite, with a warning (`time_method="nearest"` overrides). Everything it decided is in `scored[0].aligned.attrs`: `match_method`, `match_reason`, `n_matched`.
+Bin edges come from the coarser lane's stamps, with `bin_anchor="start"`/`"center"` to override. Composite or snapshot is read from `cell_methods`, then the catalog's `period`, and failing both the finer lane is assumed to be a composite, with a warning (`time_method="nearest"` overrides). `tolerance=` (seconds) widens a nearest match. Everything it decided is in `scored[0].aligned.attrs`: `match_method`, `match_reason`, `n_matched`.
 
 ### Maps of station metrics
 
