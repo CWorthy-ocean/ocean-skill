@@ -46,7 +46,7 @@ dependencies:
                       # calculator body
   - oceans            # PL33 tidal low-pass filter (oceans.filters.pl33tn), scoped to
                       # ocean_metrics.detide -- imported inside the module body
-  - pyfes             # tidal harmonic analysis (ocean_metrics.tides), imported lazily;
+  - pyfes>=2026.2     # tidal harmonic analysis (ocean_metrics.tides), imported lazily;
                       # conda-only (sdist-only on PyPI)
   # --- metrics ---
   - xskillscore
