@@ -19,6 +19,7 @@ earlier, with a collision warning):
 
 from __future__ import annotations
 
+import copy
 import difflib
 import fnmatch
 import hashlib
@@ -209,10 +210,15 @@ def _entry_metadata(cat, name: str) -> dict[str, Any]:
     imports and instantiates the entry's reader class (network-capable for
     ERDDAP entries), and the description already carries the full metadata
     contract our builders write.
+
+    A deep copy: a catalog saved by :func:`ocean_metrics.build.save` writes a repeated
+    part (``standard_names``, ``units``, ...) once and refers back to it, and YAML
+    loads those references as one object shared by every entry. Each source's
+    metadata has to be its own, so a change to one never shows up in another.
     """
     try:
         key = cat.aliases.get(name, name)
-        return dict(cat.entries[key].metadata or {})
+        return copy.deepcopy(dict(cat.entries[key].metadata or {}))
     except Exception:  # pragma: no cover - defensive
         return {}
 

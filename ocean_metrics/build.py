@@ -2018,9 +2018,240 @@ def save(cat, path: str | Path) -> Path:
     _validate_catalog_name(path.stem, path)
     path.parent.mkdir(parents=True, exist_ok=True)
     _rollup_metadata(cat)
-    cat.to_yaml_file(str(path))
+    with open(path, "w", encoding="utf-8") as stream:
+        _dump_catalog(cat.to_dict(), stream)
     _print_match_summary(path, cat)
     return path
+
+
+#: The sections of a catalog document whose repeats :func:`_dump_catalog` writes once.
+#: The catalog-level ``metadata`` is left out: it is the summary a reader looks for, and
+#: an alias there would point into some entry.
+_SHARED_SECTIONS = ("data", "entries")
+
+#: The fewest lines a repeated mapping or list must take, written out, before
+#: :func:`_dump_catalog` writes it once and refers back to it. Below this an anchor
+#: and an alias cost the reader more than the lines they save.
+_MIN_SHARED_LINES = 3
+
+
+def _dump_catalog(doc: dict[str, Any], stream) -> None:
+    """Write an intake v2 catalog document as YAML, each repeated part written once.
+
+    A catalog with one entry per station repeats the same metadata (``standard_names``,
+    ``units``, ``qc``, ...) and the same reading steps (a column rename, a filter, a
+    time conversion) for every entry. Here a mapping or list that appears more than once
+    in ``data`` or ``entries`` and takes at least :data:`_MIN_SHARED_LINES` lines is
+    written in full where it first appears, under a YAML anchor named for it
+    (``&standard_names``), and later copies are aliases (``*standard_names``).
+
+    Anchors and aliases are plain YAML, resolved by the parser: the file loads, in
+    intake or any YAML reader, to exactly the document a plain dump would. So
+    nothing reads differently, and :func:`ocean_metrics.catalog.fingerprint` -- which
+    hashes the parsed document -- gives every entry the cache key it had before.
+    """
+    import yaml
+
+    names: dict[int, str] = {}
+    shared = dict(doc)
+    canonical: dict[Any, Any] = {}
+    counts = _subtree_counts([doc.get(s) for s in _SHARED_SECTIONS])
+    for section in _SHARED_SECTIONS:
+        if section in doc:
+            shared[section] = _share(doc[section], (section,), counts, canonical, names)
+
+    class Dumper(yaml.SafeDumper):
+        def represent(self, data):
+            node = self.represent_data(data)
+            self._anchors = _reading_order_anchors(
+                node, self.represented_objects, names
+            )
+            self.serialize(node)
+            self.represented_objects = {}
+            self.object_keeper = []
+            self.alias_key = None
+
+        def generate_anchor(self, node):
+            return self._anchors.get(id(node)) or super().generate_anchor(node)
+
+    yaml.dump(shared, stream, Dumper=Dumper, default_flow_style=False)
+
+
+def _reading_order_anchors(
+    root, represented: dict[int, Any], names: dict[int, str]
+) -> dict[int, str]:
+    """``{id(node): anchor}`` for each shared node, numbered in the order it is read.
+
+    ``represented`` is PyYAML's ``{id(object): node}``; ``names`` the base name
+    :func:`_share` gave each shared object. A second ``standard_names`` gets ``_2``
+    where it first appears in the file, which is not the order PyYAML itself would
+    name them in.
+    """
+    from yaml import MappingNode, SequenceNode
+
+    base = {
+        id(represented[key]): name for key, name in names.items() if key in represented
+    }
+    seen: dict[int, int] = {}
+    order: list[Any] = []
+
+    def walk(node) -> None:
+        if id(node) in seen:
+            seen[id(node)] += 1
+            return
+        seen[id(node)] = 1
+        order.append(node)
+        if isinstance(node, SequenceNode):
+            for item in node.value:
+                walk(item)
+        elif isinstance(node, MappingNode):
+            for key, value in node.value:
+                walk(key)
+                walk(value)
+
+    walk(root)
+    anchors: dict[int, str] = {}
+    used: set[str] = set()
+    for node in order:
+        if seen[id(node)] < 2 or id(node) not in base:
+            continue
+        name, n = base[id(node)], 1
+        while name in used:
+            n += 1
+            name = f"{base[id(node)]}_{n}"
+        used.add(name)
+        anchors[id(node)] = name
+    return anchors
+
+
+def _frozen(value: Any) -> Any:
+    """A hashable form of a YAML value: equal only if the two would load the same.
+
+    Scalars carry their type, so ``1``, ``1.0`` and ``True`` -- equal in Python -- stay
+    apart, and so do a mapping and a list of the same items.
+    """
+    if isinstance(value, dict):
+        return ("map", frozenset((_frozen(k), _frozen(v)) for k, v in value.items()))
+    if isinstance(value, (list, tuple)):
+        return ("seq", tuple(_frozen(v) for v in value))
+    return (type(value).__name__, value)
+
+
+def _lines(value: Any) -> int:
+    """How many lines ``value`` takes, written out in YAML's block style."""
+    nested = lambda v: isinstance(v, (dict, list, tuple)) and bool(v)  # noqa: E731
+    if isinstance(value, dict):  # a nested value starts on the line after its key
+        return sum(1 + _lines(v) if nested(v) else 1 for v in value.values())
+    if isinstance(value, (list, tuple)):  # a nested item starts on its own "- " line
+        return sum(_lines(v) if nested(v) else 1 for v in value)
+    return 1
+
+
+def _subtree_counts(roots: list[Any]) -> dict[Any, int]:
+    """How often each mapping and list appears, by value, anywhere under ``roots``."""
+    counts: dict[Any, int] = {}
+
+    def walk(value: Any) -> None:
+        if isinstance(value, dict):
+            children = value.values()
+        elif isinstance(value, (list, tuple)):
+            children = value
+        else:
+            return
+        key = _frozen(value)
+        counts[key] = counts.get(key, 0) + 1
+        for child in children:
+            walk(child)
+
+    for root in roots:
+        walk(root)
+    return counts
+
+
+def _share(
+    value: Any,
+    path: tuple,
+    counts: dict[Any, int],
+    canonical: dict[Any, Any],
+    names: dict[int, str],
+) -> Any:
+    """``value`` rebuilt with each repeated, large-enough part one shared object.
+
+    PyYAML writes an object it meets twice as an anchor and an alias, so making equal
+    parts *the same* object is all :func:`_dump_catalog` has to do; ``names`` records
+    what each shared object's anchor is to be called (before any ``_2`` suffix).
+    """
+    if not isinstance(value, (dict, list, tuple)):
+        return value
+    key = _frozen(value)
+    repeated = (
+        counts.get(key, 0) > 1
+        and _lines(value) >= _MIN_SHARED_LINES
+        and not _is_input_step(value)
+    )
+    if repeated and key in canonical:
+        return canonical[key]
+    if isinstance(value, dict):
+        out: Any = {
+            k: _share(v, (*path, k), counts, canonical, names) for k, v in value.items()
+        }
+    else:
+        out = [
+            _share(v, (*path, i), counts, canonical, names) for i, v in enumerate(value)
+        ]
+    if repeated:
+        canonical[key] = out
+        names[id(out)] = _anchor_name(value, path)
+    return out
+
+
+def _is_input_step(value: Any) -> bool:
+    """Whether ``value`` is a pipeline's first step, ``["{data(<token>)}", [], {}]``.
+
+    Already a reference to the reader it reads, and the token says which; an alias for
+    it would only hide that.
+    """
+    from ocean_metrics.catalog import _ENTITY_REF
+
+    return (
+        isinstance(value, list)
+        and len(value) == 3
+        and isinstance(value[0], str)
+        and _ENTITY_REF.match(value[0]) is not None
+        and value[1:] == [[], {}]
+    )
+
+
+#: An intake pipeline step's function, as the catalog writes it: ``{func(module:Name)}``.
+_STEP_FUNC = re.compile(r"^\{func\([\w.]+:(\w+)\)\}$")
+
+
+def _anchor_name(value: Any, path: tuple) -> str:
+    """A readable YAML anchor name for the shared ``value`` found at ``path``.
+
+    A mapping or list is named for the key it sits under (``standard_names``,
+    ``columns``); a pipeline step, which sits in a list, for what it does (``rename``,
+    ``to_datetime``). :func:`_dump_catalog` adds ``_2`` to a second, different value
+    of the same name.
+    """
+    base = None
+    if isinstance(value, list) and len(value) == 3 and isinstance(value[0], str):
+        match = _STEP_FUNC.match(value[0])
+        if match:  # [func, args, kwargs]: one step of an intake Pipeline
+            kwargs = value[2] if isinstance(value[2], dict) else {}
+            func = kwargs.get("func")
+            inner = _STEP_FUNC.match(func) if isinstance(func, str) else None
+            base = str(
+                kwargs.get("method_name")
+                or (inner and inner.group(1))
+                or match.group(1)
+            )
+    if base is None:
+        keys = [p for p in path if isinstance(p, str)]
+        base = keys[-1] if keys else "shared"
+        if isinstance(path[-1], int):
+            base = f"{base}_item"
+    return re.sub(r"[^0-9A-Za-z_-]+", "_", base).strip("_") or "shared"
 
 
 def _print_match_summary(path: Path, cat) -> None:
