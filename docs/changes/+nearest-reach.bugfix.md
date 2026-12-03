@@ -1,0 +1,2 @@
+A nearest time match no longer pairs an observation with a model step far from it: by default it reaches only half a step of the model being sampled, not half the observations' cadence, so a CTD cruise a week after a daily run ends is dropped and reported instead of paired with the run's last snapshot.
+* The same rule now applies when a finer reference is sampled at a snapshot test's instants (half the reference's step) and when two lanes have similar cadences (half the test's step). `tolerance=` still overrides it.
