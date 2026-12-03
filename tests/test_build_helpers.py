@@ -229,6 +229,43 @@ def test_absolute_globs_need_no_root(run_dir):
     assert len(_resolve_files(str(run_dir / "output_his.*.nc"), None)) == 3
 
 
+@pytest.fixture
+def segments(tmp_path):
+    """A run split into segment folders, one output file in each."""
+    for seg, name in {"seg1": "a.nc", "seg2": "b.nc", "other": "c.nc"}.items():
+        (tmp_path / seg / "out").mkdir(parents=True)
+        (tmp_path / seg / "out" / name).touch()
+    return tmp_path
+
+
+def test_absolute_globs_match_wildcards_in_folders(segments):
+    """``.../segment*/output/*.nc`` is how a multi-segment run is globbed."""
+    files = _resolve_files(str(segments / "seg*" / "out" / "*.nc"), None)
+    assert files == [segments / "seg1/out/a.nc", segments / "seg2/out/b.nc"]
+
+
+def test_absolute_and_relative_globs_agree(segments):
+    for pattern in ("seg*/out/*.nc", "**/*.nc", "seg?/out/[ab].nc"):
+        absolute = _resolve_files(str(segments / pattern), None)
+        assert absolute == _resolve_files(pattern, segments), pattern
+        assert absolute  # each pattern matches something
+
+
+def test_a_literal_path_resolves_to_itself_or_nothing(segments):
+    path = segments / "seg1" / "out" / "a.nc"
+    assert _resolve_files(str(path), None) == [path]
+    assert _resolve_files("seg1/out/a.nc", segments) == [path]
+    assert _resolve_files(str(segments / "seg1" / "out" / "z.nc"), None) == []
+
+
+def test_a_wildcard_in_root_is_taken_literally(tmp_path):
+    """Only the pattern globs; ``root`` is a folder name, brackets and all."""
+    root = tmp_path / "run[1]"
+    root.mkdir()
+    (root / "a.nc").touch()
+    assert _resolve_files("*.nc", root) == [root / "a.nc"]
+
+
 def test_an_explicit_file_list_is_accepted(run_dir):
     """Nothing should force a glob when the caller already has the paths."""
     chosen = sorted(run_dir.glob("output_bgc.*.nc"))[:1]

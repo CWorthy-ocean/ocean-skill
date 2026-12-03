@@ -247,3 +247,39 @@ def test_a_deleted_reference_is_rebuilt_and_says_so(run, out, tmp_path, spies, c
     assert "model output changed" not in printed
     assert spies["build"] == 2
     assert _sidecar(out).is_file()
+
+
+@pytest.fixture
+def segmented(tmp_path):
+    """A run split into task segments, one restart-like file in each."""
+    d = tmp_path / "segrun"
+    for i in range(2):
+        (d / "tasks" / f"segment{i + 1}" / "output").mkdir(parents=True)
+        _write(d / "tasks" / f"segment{i + 1}" / "output" / f"rst.000{i}.nc", "temp", i)
+    return d
+
+
+def test_an_absolute_glob_through_segment_folders_builds(segmented, out, spies):
+    """Wildcards in the folders of an absolute glob match, as in a relative one."""
+    import json
+
+    pattern = str(segmented / "tasks" / "segment*" / "output" / "rst.*.nc")
+    ensure_catalog({"rst": pattern}, out=out)
+    rec = json.loads(_sidecar(out).read_text())
+    assert [Path(s["path"]).name for s in rec["streams"]["rst"]] == [
+        "rst.0000.nc",
+        "rst.0001.nc",
+    ]
+    assert spies["build"] == 1
+
+
+def test_the_record_is_the_same_for_an_absolute_or_a_relative_glob(
+    segmented, out, spies, capsys
+):
+    """The sidecar stores resolved file paths, not the pattern that found them."""
+    rel = "tasks/segment*/output/rst.*.nc"
+    ensure_catalog({"rst": str(segmented / rel)}, out=out)
+    capsys.readouterr()
+    ensure_catalog({"rst": rel}, out=out, root=segmented)
+    assert spies["build"] == 1
+    assert "up to date (2 files across 1 streams)" in capsys.readouterr().out

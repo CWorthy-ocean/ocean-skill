@@ -1,0 +1,1 @@
+`ensure_catalog` and `build_kerchunk` now match wildcards in the folder part of an absolute glob, such as `/runs/iceland2/tasks/segment*/output/output_rst.*.nc`, the same way a relative glob given with `root=` does. Before, an absolute glob matched only on the file name, so a pattern across segment folders failed with "no files matched".

@@ -63,6 +63,7 @@ import contextlib
 import functools
 import importlib
 import os
+import re
 import struct
 import warnings
 from collections.abc import Mapping, Sequence
@@ -4998,14 +4999,31 @@ def build_catalog(
     return save(cat, out)
 
 
+#: A path part holding a glob wildcard (what the ``glob`` module calls "magic").
+_GLOB_MAGIC = re.compile(r"[*?[]")
+
+
 def _resolve_files(spec, root: str | Path | None) -> list[Path]:
-    """Turn a glob, a path, or an iterable of paths into a sorted file list."""
+    """Turn a glob, a path, or an iterable of paths into a sorted file list.
+
+    A relative glob resolves against ``root`` (default: the working directory), an
+    absolute one against its own leading folders. Either way the wildcards may sit in
+    any part, folders included (``tasks/segment*/output/*.nc``, ``**``).
+    """
     if isinstance(spec, str | Path):
         pattern = Path(spec).expanduser()
         if pattern.is_absolute():
-            return sorted(pattern.parent.glob(pattern.name))
-        base = Path(root).expanduser() if root is not None else Path()
-        return sorted(base.glob(str(spec)))
+            base, parts = Path(pattern.anchor), pattern.parts[1:]
+        else:
+            base = Path(root).expanduser() if root is not None else Path()
+            parts = pattern.parts
+        # glob from the last folder before the first wildcard: Path.glob takes only
+        # a relative pattern, and the literal leading folders need no searching
+        first = next((i for i, p in enumerate(parts) if _GLOB_MAGIC.search(p)), None)
+        if first is None:
+            path = base.joinpath(*parts)
+            return [path] if path.exists() else []
+        return sorted(base.joinpath(*parts[:first]).glob(str(Path(*parts[first:]))))
     return sorted(Path(f) for f in spec)
 
 
