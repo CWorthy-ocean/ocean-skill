@@ -1,0 +1,2 @@
+Catalogs written by `ocean_metrics.build.save` (and so by `build_catalog` and `ensure_catalog`) are much shorter: a part that repeats across entries, such as `standard_names`, `units`, `qc` or a column-rename step, is written once under a YAML anchor and referred to by an alias after that. The five SEANOE Hvalfjörður catalogs go from 12,537 lines to 5,312.
+* The file loads, in intake or any YAML reader, to exactly the document it did before, so every entry reads the same and existing caches stay valid.

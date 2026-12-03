@@ -70,7 +70,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from ocean_metrics import _stacklevel, depth_convention, time_zone
+from ocean_metrics import _catalog_yaml, _stacklevel, depth_convention, time_zone
 from ocean_metrics.cf import find_coord
 
 __all__ = [
@@ -2018,7 +2018,9 @@ def save(cat, path: str | Path) -> Path:
     _validate_catalog_name(path.stem, path)
     path.parent.mkdir(parents=True, exist_ok=True)
     _rollup_metadata(cat)
-    cat.to_yaml_file(str(path))
+    with open(path, "w", encoding="utf-8") as stream:
+        # each part repeated across entries written once (YAML anchors); loads the same
+        _catalog_yaml.dump(cat.to_dict(), stream)
     _print_match_summary(path, cat)
     return path
 

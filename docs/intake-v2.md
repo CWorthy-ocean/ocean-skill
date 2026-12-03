@@ -84,6 +84,49 @@ md = cat.entries["woa23_nitrate_annual"].metadata  # reliable metadata access
 ```
 Access metadata via `cat.entries[name].metadata` — `.describe()` can hang in Take2.
 
+## Repeated parts are written once
+A catalog with one entry per station or instrument repeats the same metadata
+(`standard_names`, `units`, `qc`, `axes`, ...) and the same reading steps (a column rename,
+a filter, a time conversion) in every entry. `ocean_metrics.build.save` writes each such
+part once, under a YAML anchor named for it, and every later copy as an alias:
+
+```yaml
+  ctd_mooring_HVIN1_CTDox_28m:
+    kwargs:
+      steps:
+      - - '{data(328197580805d546)}'
+        - []
+        - {}
+      - &rename
+        - '{func(intake.readers.transform:Method)}'
+        - ...                               # the column map, written out in full
+    metadata:
+      standard_names: &standard_names
+        Oxygen[mL/L]: Oxygen
+        ...
+  ctd_mooring_HVNA2_CTDox_24m:
+    kwargs:
+      steps:
+      - - '{data(0e876c2aeb3bbde0)}'
+        - []
+        - {}
+      - *rename                             # the same step as above
+    metadata:
+      standard_names: *standard_names       # the same mapping as above
+```
+A part is shared when it repeats within `data` or `entries` and takes at least three
+lines; a second, different value under the same name is `&standard_names_2`. The
+catalog-level `metadata` and a pipeline's first step (`{data(...)}`, which names its
+input) are always written out.
+
+Anchors and aliases are plain YAML that the parser resolves, so the file loads, in intake
+or any YAML reader, to exactly the document a plain dump would. Entries read the same, and
+the cache keys (`ocean_metrics.catalog.fingerprint`, a hash of the parsed document) are
+unchanged, so existing caches stay valid. One consequence: YAML loads an alias as the
+anchored object itself, so after `intake.from_yaml_file` two entries can hold the *same*
+`standard_names` dict. Copy an entry's metadata (`copy.deepcopy`) before changing it in
+place; ocean-metrics's own index already does.
+
 ## Custom reader (v2 way — subclass BaseReader)
 ```python
 from intake.readers.readers import BaseReader
